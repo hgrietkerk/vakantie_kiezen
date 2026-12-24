@@ -1,8 +1,9 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { Gezinslid, Locatie, Plaats, Reis, Route, Stop } from '../data/types';
-import { LOCATIES, REIS, ROUTES } from '../data/voorbeeld';
-import { GEZIN } from './opslag';
-import { useOpslag } from './useOpslag';
+import { LOCATIES, ROUTES } from '../data/voorbeeld';
+import { GEZIN, STANDAARD_REIS } from './opslag';
+import { isBezig, maakLocatie } from './uitslag';
+import { useOpslag, type Fout } from './useOpslag';
 
 interface Planner {
   /** Het gezinslid dat dit apparaat gebruikt; null zolang dat niet gekozen is. */
@@ -14,15 +15,23 @@ interface Planner {
   zetReis: (reis: Reis) => void;
   stemmen: Record<string, Gezinslid[]>;
   wisselStem: (id: string) => void;
-  /** Plaatsen die het gezin zelf heeft toegevoegd, op naam. */
-  plaatsen: Plaats[];
+  /** Plaatsen die het gezin zelf heeft toegevoegd, op naam; met prijzen als ze zijn uitgezocht. */
+  plaatsen: (Plaats | Locatie)[];
   /** De plaats op de lijst die hiermee overeenkomt, als die er al is. */
   bestaande: (p: Pick<Plaats, 'id' | 'naam' | 'land'>) => Plaats | undefined;
   voegToe: (p: Omit<Plaats, 'door'>) => void;
   verwijder: (id: string) => void;
+  zoekUit: (id: string) => void;
+  zoekstand: (id: string) => { bezig: boolean; fout: boolean };
   routes: Route[];
   zetStops: (id: string, stops: Stop[]) => void;
 }
+
+const MELDING: Record<Fout, string> = {
+  laden: 'Geen verbinding. Je ziet mogelijk niet de laatste keuzes.',
+  bewaren: 'Je laatste wijziging is niet bewaard. Probeer het opnieuw.',
+  limiet: 'Claude heeft vandaag het maximum aantal plaatsen uitgezocht. Morgen kan het weer.',
+};
 
 const PlannerContext = createContext<Planner | null>(null);
 
@@ -43,7 +52,9 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
   const planner = useMemo<Planner | null>(() => {
     if (!opslag) return null;
     const naam = (lid: Gezinslid) => opslag.namen[lid] || lid;
-    const plaatsen = Object.values(opslag.plaatsen).sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
+    const plaatsen = Object.values(opslag.plaatsen)
+      .map((p) => (opslag.uitslagen[p.id] ? maakLocatie(p, opslag.uitslagen[p.id]) : p))
+      .sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
     const alles: Plaats[] = [...LOCATIES, ...plaatsen];
     const stemmen = Object.fromEntries(alles.map((l) => [l.id, opslag.stemmen[l.id] ?? []]));
     return {
@@ -58,7 +69,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       },
       naam,
       zetNaam: (lid, nieuw) => wijzig({ soort: 'naam', lid, naam: nieuw }),
-      reis: opslag.reis ?? REIS,
+      reis: opslag.reis ?? STANDAARD_REIS,
       zetReis: (reis) => wijzig({ soort: 'reis', reis }),
       stemmen,
       wisselStem: (locatie) =>
@@ -68,6 +79,12 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       voegToe: ({ id, naam, land, lat, lon }) =>
         ik && wijzig({ soort: 'plaats', plaats: { id, naam, land, lat, lon, door: ik } }),
       verwijder: (id) => wijzig({ soort: 'plaatsWeg', id }),
+      zoekUit: (id) => wijzig({ soort: 'uitzoeken', id }),
+      zoekstand: (id) => {
+        const stand = opslag.uitzoeken[id];
+        const bezig = isBezig(stand);
+        return { bezig, fout: !!stand && !bezig };
+      },
       routes: ROUTES.map((r) => ({ ...r, ...opslag.routes[r.id] })),
       zetStops: (route, stops) => ik && wijzig({ soort: 'route', route, stops, door: ik }),
     };
@@ -92,9 +109,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       {children}
       {fout && (
         <p className="melding" role="alert">
-          {fout === 'bewaren'
-            ? 'Je laatste wijziging is niet bewaard. Probeer het opnieuw.'
-            : 'Geen verbinding. Je ziet mogelijk niet de laatste keuzes.'}
+          {MELDING[fout]}
         </p>
       )}
     </PlannerContext>

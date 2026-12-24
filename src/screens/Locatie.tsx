@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { Keuze } from '../components/Keuze';
 import { Pagina } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
+import { PlaatsActies, Zoekmelding } from '../components/Uitzoeken';
 import type { Categorie, Locatie as LocatieType, Onderzoek } from '../data/types';
 import { GEZIN } from '../lib/opslag';
 import { initiaal, usePlanner, vindLocatie } from '../lib/planner';
@@ -11,7 +12,8 @@ import { Plaats } from './Plaats';
 
 function Activiteiten({ onderzoek }: { onderzoek: Onderzoek }) {
   const [filter, setFilter] = useState<'Alles' | Categorie>('Alles');
-  const filters = ['Alles', 'Avontuur', 'Strand', 'Natuur'] as const;
+  const soorten = (['Avontuur', 'Strand', 'Natuur', 'Cultuur'] as const).filter((s) => onderzoek.activiteiten.some((a) => a.type === s));
+  const filters = ['Alles' as const, ...soorten];
   return (
     <section className="stapel-16">
       <div className="tussen">
@@ -102,6 +104,20 @@ function Kosten({ onderzoek: o }: { onderzoek: Onderzoek }) {
   );
 }
 
+export function Bronnen({ onderzoek: o }: { onderzoek: Onderzoek }) {
+  if (!o.bronnen?.length) return null;
+  return (
+    <section className="stapel-8">
+      <h2 className="kop-20">Bronnen</h2>
+      <ul className="bronnen">
+        {o.bronnen.map((b) => (
+          <li key={b.url}><a href={b.url} target="_blank" rel="noreferrer">{b.titel}</a></li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Uitgezocht({ locatie: l, onderzoek: o }: { locatie: LocatieType; onderzoek: Onderzoek }) {
   return (
     <div className="kolommen">
@@ -117,7 +133,7 @@ function Uitgezocht({ locatie: l, onderzoek: o }: { locatie: LocatieType; onderz
         <Stemmen id={l.id} />
         <Kosten onderzoek={o} />
         <section className="blok stapel-12">
-          <h2>Goedkoopste vlucht</h2>
+          <h2>{o.reis ? 'Vlucht' : 'Goedkoopste vlucht'}</h2>
           <div className="vluchtregel">
             <span className="stapel">
               <strong>{o.vlucht.traject}</strong>
@@ -126,8 +142,9 @@ function Uitgezocht({ locatie: l, onderzoek: o }: { locatie: LocatieType; onderz
             </span>
             <strong className="vluchtregel__prijs">{euro(l.vlucht)} p.p.</strong>
           </div>
-          <Link to={`/locatie/${l.id}/vluchten`} className="knop">Alle vluchten en link toevoegen</Link>
+          {!o.reis && <Link to={`/locatie/${l.id}/vluchten`} className="knop">Alle vluchten en link toevoegen</Link>}
         </section>
+        <Bronnen onderzoek={o} />
       </aside>
     </div>
   );
@@ -160,9 +177,9 @@ function AlleenPrijs({ locatie: l }: { locatie: LocatieType }) {
 export function Locatie() {
   const { routes, naam, plaatsen } = usePlanner();
   const { id } = useParams();
-  const l = vindLocatie(id);
   const plaats = plaatsen.find((p) => p.id === id);
-  if (plaats) return <Plaats key={plaats.id} plaats={plaats} />;
+  if (plaats && !('totaal' in plaats)) return <Plaats key={plaats.id} plaats={plaats} />;
+  const l = plaats ?? vindLocatie(id);
   if (!l) return <Navigate to="/" replace />;
   const o = l.onderzoek;
   const heeftRoute = routes.some((r) => r.id === l.id);
@@ -180,10 +197,11 @@ export function Locatie() {
           </span>
         </div>
         <div className="knoppen">
-          <button type="button" className="knop">Opnieuw uitzoeken</button>
-          <Link to={heeftRoute ? `/routes/${l.id}` : '/routes'} className="knop knop--accent">Maak reisroute</Link>
+          {plaats && <PlaatsActies plaats={plaats} opnieuw />}
+          {!plaats && <Link to={heeftRoute ? `/routes/${l.id}` : '/routes'} className="knop knop--accent">Maak reisroute</Link>}
         </div>
       </div>
+      {plaats && <Zoekmelding id={plaats.id} reis={o?.reis} />}
       {o ? <Uitgezocht locatie={l} onderzoek={o} /> : <AlleenPrijs locatie={l} />}
     </Pagina>
   );

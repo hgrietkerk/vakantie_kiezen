@@ -13,7 +13,7 @@ import { euro } from '../lib/tekst';
 import { usePlaatsKiezen } from '../lib/usePlaatsKiezen';
 
 function Kaartje({ plaats: p }: { plaats: Plaats | Locatie }) {
-  const { stemmen, naam } = usePlanner();
+  const { stemmen, naam, zoekstand } = usePlanner();
   const bekend = 'totaal' in p;
   return (
     <article className="kaartje">
@@ -23,7 +23,7 @@ function Kaartje({ plaats: p }: { plaats: Plaats | Locatie }) {
           <small>{bekend ? `Vlucht ${euro(p.vlucht)} p.p.` : p.land || 'Hele land'}</small>
           <small>Toegevoegd door {naam(p.door)}</small>
         </span>
-        {bekend ? <strong className="kaartje__prijs">{euro(p.totaal)}</strong> : <span className="bezig">Nog niet uitgezocht</span>}
+        {bekend ? <strong className="kaartje__prijs">{euro(p.totaal)}</strong> : <span className="bezig">{zoekstand(p.id).bezig ? 'Claude is bezig' : 'Nog niet uitgezocht'}</span>}
       </Link>
       <div className="kaartje__onder">
         <div className="stemmers">{stemmen[p.id].map((g) => <span key={g} title={naam(g)}>{initiaal(naam(g))}</span>)}</div>
@@ -58,7 +58,7 @@ export function Kaart() {
         <div className="tussen">
           <div className="stapel">
             <h2>Onze {locaties.length} locaties</h2>
-            <small>Totaal voor 4 personen, 3 weken. Voorbeeldbedragen.</small>
+            <small>Schattingen van Claude voor plaatsen die jullie toevoegden. De andere bedragen zijn voorbeelden voor 4 personen, 3 weken.</small>
           </div>
           <Keuze
             variant="sorteer"

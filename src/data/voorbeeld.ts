@@ -1,12 +1,10 @@
 import baliLombok from '../assets/bali-lombok.svg';
 import costaRica from '../assets/costa-rica.svg';
 import sriLanka from '../assets/sri-lanka.svg';
-import type { Locatie, Reis, Route, Stop } from './types';
+import type { Locatie, Route, Stop } from './types';
 
 // Voorbeeldgegevens uit het ontwerp. Wat het gezin kiest, staat in Netlify Blobs
 // (zie lib/opslag.ts) en gaat voor op deze beginwaarden.
-
-export const REIS: Reis = { vertrek: '2027-07-10', speling: 2, dagen: 21, personen: 4 };
 
 export const LOCATIES: Locatie[] = [
   { id: 'sl', naam: 'Sri Lanka', door: 'A', vlucht: 780, totaal: 6215, land: '', lat: 7.6, lon: 80.7 },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LOCATIES, REIS, ROUTES } from '../data/voorbeeld';
-import { LEEG, leesWijziging, LOCATIE_IDS, pasToe, ROUTE_IDS } from './opslag';
+import { LOCATIES, ROUTES } from '../data/voorbeeld';
+import { LEEG, leesWijziging, LOCATIE_IDS, pasToe, ROUTE_IDS, STANDAARD_REIS as REIS } from './opslag';
 
 const PLAATS = { id: 'r41977', naam: 'Toscane', land: 'Italië', lat: 43.4, lon: 11.1, door: 'B' } as const;
 
@@ -14,6 +14,7 @@ describe('leesWijziging', () => {
     { soort: 'reis', reis: REIS },
     { soort: 'plaats', plaats: PLAATS },
     { soort: 'plaatsWeg', id: 'r41977' },
+    { soort: 'uitzoeken', id: 'r41977' },
     { soort: 'stem', locatie: 'r41977', lid: 'A', voor: true },
     { soort: 'naam', lid: 'A', naam: 'Test' },
     { soort: 'stem', locatie: 'vn', lid: 'A', voor: true },
@@ -27,6 +28,7 @@ describe('leesWijziging', () => {
     { soort: 'plaats', plaats: { ...PLAATS, id: 'sl' } },
     { soort: 'plaats', plaats: { ...PLAATS, lat: 91 } },
     { soort: 'plaatsWeg', id: 'vn' },
+    { soort: 'uitzoeken', id: 'vn' },
     { soort: 'stem', locatie: '../reis', lid: 'A', voor: true },
     { soort: 'stem', locatie: 'vn', lid: 'E', voor: true },
     { soort: 'naam', lid: 'A', naam: 'x'.repeat(31) },

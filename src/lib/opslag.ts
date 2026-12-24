@@ -1,7 +1,10 @@
 import type { Gezinslid, Plaats, Reis, Stop } from '../data/types';
+import type { Uitslag, Uitzoekstand } from './uitslag';
 
 // Gedeeld door de app en de Netlify-functie: wat er wordt opgeslagen en welke
 // wijzigingen zijn toegestaan. Importeer hier geen afbeeldingen of React.
+
+export const STANDAARD_REIS: Reis = { vertrek: '2027-07-10', speling: 2, dagen: 21, personen: 4 };
 
 export const GEZIN: Gezinslid[] = ['A', 'B', 'C', 'D'];
 export const LOCATIE_IDS = ['sl', 'vn', 'za', 'ba', 'cr'];
@@ -14,6 +17,9 @@ export interface Opslag {
   stemmen: Record<string, Gezinslid[]>;
   /** Plaatsen die het gezin zelf heeft toegevoegd. */
   plaatsen: Record<string, Plaats>;
+  /** Plaatsen waar Claude mee bezig is of die mislukten. */
+  uitzoeken: Record<string, Uitzoekstand>;
+  uitslagen: Record<string, Uitslag>;
   routes: Record<string, { stops: Stop[]; door: Gezinslid }>;
 }
 
@@ -21,11 +27,12 @@ export type Wijziging =
   | { soort: 'reis'; reis: Reis }
   | { soort: 'plaats'; plaats: Plaats }
   | { soort: 'plaatsWeg'; id: string }
+  | { soort: 'uitzoeken'; id: string }
   | { soort: 'naam'; lid: Gezinslid; naam: string }
   | { soort: 'stem'; locatie: string; lid: Gezinslid; voor: boolean }
   | { soort: 'route'; route: string; stops: Stop[]; door: Gezinslid };
 
-export const LEEG: Opslag = { namen: {}, stemmen: {}, plaatsen: {}, routes: {} };
+export const LEEG: Opslag = { namen: {}, stemmen: {}, plaatsen: {}, uitzoeken: {}, uitslagen: {}, routes: {} };
 
 export function pasToe(o: Opslag, w: Wijziging): Opslag {
   switch (w.soort) {
@@ -36,8 +43,12 @@ export function pasToe(o: Opslag, w: Wijziging): Opslag {
     case 'plaatsWeg': {
       const { [w.id]: _plaats, ...plaatsen } = o.plaatsen;
       const { [w.id]: _stemmen, ...stemmen } = o.stemmen;
-      return { ...o, plaatsen, stemmen };
+      const { [w.id]: _stand, ...uitzoeken } = o.uitzoeken;
+      const { [w.id]: _uitslag, ...uitslagen } = o.uitslagen;
+      return { ...o, plaatsen, stemmen, uitzoeken, uitslagen };
     }
+    case 'uitzoeken':
+      return { ...o, uitzoeken: { ...o.uitzoeken, [w.id]: { stand: 'bezig', sinds: new Date().toISOString() } } };
     case 'naam':
       return { ...o, namen: { ...o.namen, [w.lid]: w.naam } };
     case 'stem': {
@@ -96,7 +107,8 @@ export function leesWijziging(x: unknown): Wijziging | null {
       return plaats && { soort: 'plaats', plaats };
     }
     case 'plaatsWeg':
-      return isPlaatsId(x.id) ? { soort: 'plaatsWeg', id: x.id } : null;
+    case 'uitzoeken':
+      return isPlaatsId(x.id) ? { soort: x.soort, id: x.id } : null;
     case 'naam':
       return isLid(x.lid) && isTekst(x.naam, 30) ? { soort: 'naam', lid: x.lid, naam: x.naam.trim() } : null;
     case 'stem':
