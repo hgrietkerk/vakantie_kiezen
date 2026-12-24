@@ -11,7 +11,6 @@ import { MobielLocatie } from './screens/MobielLocatie';
 import { MobielReisroute } from './screens/MobielReisroute';
 import { Reisroute } from './screens/Reisroute';
 import { Reisroutes } from './screens/Reisroutes';
-import { Vluchten } from './screens/Vluchten';
 
 export function App() {
   const mobiel = useMobiel();
@@ -30,7 +29,6 @@ export function App() {
       <Route path="/gezin" element={<Gezin terug="/" />} />
       <Route path="/instellingen" element={<Instellingen />} />
       <Route path="/locatie/:id" element={mobiel ? <MobielLocatie /> : <Locatie />} />
-      <Route path="/locatie/:id/vluchten" element={<Vluchten />} />
       <Route path="/routes" element={<Reisroutes />} />
       <Route path="/routes/:id" element={mobiel ? <MobielReisroute /> : <Reisroute />} />
       <Route path="*" element={<Navigate to="/" replace />} />

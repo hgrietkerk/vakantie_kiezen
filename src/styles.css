@@ -47,12 +47,10 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 .pagina { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 .vol { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .inhoud { width: 100%; max-width: 1392px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
-.inhoud--ruim { gap: 28px; }
 .kolommen { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 40px; }
 .hoofd { flex: 999 1 560px; min-width: 0; }
 .zij { min-width: 0; }
 .zij--440 { flex: 1 1 440px; }
-.zij--380 { flex: 1 1 380px; }
 .titel { font-size: 36px; line-height: 1.1; }
 .titel-groot { font-size: 44px; line-height: 1.1; }
 .kop-20 { font-size: 20px; }
@@ -128,7 +126,6 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 .plek { display: block; width: 20px; height: 20px; border: 5px solid var(--accent); border-radius: 50%; background: var(--wit); pointer-events: none; }
 
 .speld { display: flex; flex-direction: column; align-items: center; text-decoration: none; }
-.speld--onder { flex-direction: column-reverse; }
 .speld__label { display: flex; flex-direction: column; padding: 6px 12px; border: var(--lijn); border-radius: var(--hoek); background: var(--wit); white-space: nowrap; }
 .speld__regel { font-size: 13px; display: flex; align-items: center; gap: 5px; }
 .speld__lijn { width: 1.5px; height: 14px; background: var(--inkt); }
@@ -154,14 +151,12 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 .stemmers { display: flex; gap: 4px; }
 .stemmers span { width: 26px; height: 26px; border-radius: 50%; background: var(--inkt); color: var(--wit); display: grid; place-items: center; font-size: 13px; font-weight: 600; }
 
-/* Locatie en vluchten */
+/* Locatie */
 .foto { width: 100%; height: 260px; background: #dce4e8; border: var(--lijn); border-radius: var(--hoek); display: grid; place-items: center; font-size: 14px; color: #33434e; }
 .foto--mobiel { height: 130px; border-radius: 0; border-inline: 0; }
 .blok { padding: 20px; border: var(--lijn); border-radius: var(--hoek); }
 .tip { padding: 18px 20px; background: var(--vlak); border-radius: var(--hoek); display: flex; flex-direction: column; gap: 6px; }
 .tip h2 { font-size: 18px; }
-.tip--4 { gap: 4px; }
-.tip--4 strong { font-weight: 700; }
 .activiteiten { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 0 32px; }
 .activiteiten div { display: flex; flex-direction: column; gap: 3px; padding: 14px 0; border-top: var(--lijn); }
 .activiteiten strong { font-size: 18px; }
@@ -183,27 +178,20 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 .kosten tbody th, .kosten tbody td { padding: 12px 0; }
 .kosten tbody th, .kosten tbody td:last-child { font-weight: 600; }
 .kosten tfoot th, .kosten tfoot td { padding: 14px 0 0; font-size: 18px; font-weight: 700; }
-.vluchten { min-width: 800px; }
-.vluchten thead th:nth-child(1) { width: 13%; }
-.vluchten thead th:nth-child(2) { width: 14%; }
-.vluchten thead th:nth-child(3) { width: 20%; }
-.vluchten thead th:nth-child(4) { width: 12%; }
-.vluchten thead th:nth-child(5) { width: 15%; }
-.vluchten thead th:nth-child(6) { width: 17%; }
-.vluchten thead th:nth-child(7) { width: 9%; }
-.vluchten tbody th, .vluchten tbody td { padding: 16px 12px 16px 0; }
-.vluchten tbody th { font-size: 18px; font-weight: 700; }
-.vluchten .oordeel { font-weight: 600; }
-.vluchten .afgekeurd { color: var(--grijs); }
-.vluchten .afgekeurd .oordeel { color: var(--accent); }
-.vluchten a { display: inline-block; padding: 8px 0; }
-.vertrekdagen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 10px; }
-.vertrekdagen button { min-height: 72px; padding: 8px; border: var(--lijn); border-radius: var(--hoek); font: 500 15px var(--letter); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-.vertrekdagen button[aria-pressed='true'] { background: var(--inkt); color: var(--wit); }
-.vertrekdagen strong { font-size: 18px; font-weight: 700; }
+.weer { display: flex; flex-direction: column; gap: 14px; }
+.weer__blokken { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 42vw), 1fr)); gap: 12px; }
+.weer__blokken > div { min-width: 0; padding: 14px 16px; background: var(--vlak); border-radius: var(--hoek); display: flex; flex-direction: column; gap: 6px; }
+.weer dt { font-weight: 600; }
+.weer dd { margin: 0; font-size: 14px; }
+.weer__waarde strong { font-size: 28px; font-weight: 700; line-height: 1.1; }
+.weer .weer__balk { height: 8px; margin: 4px 0; border-radius: 4px; background: #d3dce0; overflow: hidden; }
+.weer__balk span { display: block; height: 100%; border-radius: 4px; background: var(--inkt); }
+.weer .weer__balk--zon { background: #f0d3c5; }
+.weer__balk--zon span { background: var(--accent); }
+.weer .weer__balk--regen, .weer .weer__balk--vocht { background: var(--zee); }
+.weer__balk--regen span, .weer__balk--vocht span { background: #2b6a8a; }
 .bronnen { margin: 0; padding-left: 20px; }
 .bronnen li { padding: 4px 0; overflow-wrap: anywhere; }
-.controle { padding-top: 16px; border-top: 1px solid var(--haarlijn); display: flex; flex-direction: column; gap: 10px; }
 
 /* Instellingen */
 .instellingen { max-width: 640px; min-height: 860px; margin: 0 auto; padding: 32px; font-size: 16px; display: flex; flex-direction: column; gap: 28px; }
@@ -235,13 +223,9 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 .stop__nachten span { width: 80px; text-align: center; }
 .stop--huis { flex-wrap: nowrap; border-bottom: 0; }
 
-.routekaart { position: relative; width: 100%; aspect-ratio: 640 / 600; border: var(--lijn); border-radius: var(--hoek); overflow: hidden; }
-.routekaart > img, .routekaart > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.routekaart .nummer { position: absolute; transform: translate(-50%, -50%); }
 
 .routekolommen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 24px; }
 .routekolom { min-width: 0; border: var(--lijn); border-radius: var(--hoek); overflow: hidden; display: flex; flex-direction: column; }
-.routekolom .routekaart { border-width: 0 0 1.5px; border-radius: 0; }
 .routekolom .nummer { width: 26px; height: 26px; font-size: 13px; }
 .routekolom__inhoud { flex: 1; padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
 .routekolom__onder { margin-top: auto; }
@@ -283,6 +267,7 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 .m-lijst__kop h2, .m-lijst__kop strong { font-size: 20px; font-weight: 700; }
 .m-kosten { display: grid; grid-template-columns: 1fr auto 76px; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--haarlijn); }
 .m-kosten strong:last-child { text-align: right; }
+.m-toelichting { padding-top: 10px; }
 .m-activiteit { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--haarlijn); }
 .m-acties { padding: 14px 16px; margin-top: auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
 

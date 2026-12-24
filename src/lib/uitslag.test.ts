@@ -16,8 +16,8 @@ it('telt de kosten op voor het hele gezelschap', () => {
   const l = maakLocatie(PLAATS, UITSLAG);
   expect(l.vlucht).toBe(1000);
   expect(l.totaal).toBe(4 * 1000 + 20 * 100 + 21 * 10 + 21 * 80);
-  expect(l.onderzoek!.activiteiten.filter((a) => a.kort)).toHaveLength(5);
-  expect(l.onderzoek!.uitgezochtOp).toBe('24 december');
+  expect(l.onderzoek.activiteiten.filter((a) => a.kort)).toHaveLength(5);
+  expect(l.onderzoek.uitgezochtOp).toBe('24 december');
 });
 
 it('geeft het op als Claude te lang niets laat horen', () => {

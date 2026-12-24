@@ -59,7 +59,7 @@ async function bewaar(store: Store, w: Exclude<Wijziging, { soort: 'uitzoeken' }
     case 'plaats':
       return store.setJSON(`plaatsen/${w.plaats.id}`, w.plaats);
     case 'plaatsWeg': {
-      await Promise.all(['plaatsen', 'uitzoeken', 'uitslagen'].map((soort) => store.delete(`${soort}/${w.id}`)));
+      await Promise.all(['plaatsen', 'uitzoeken', 'uitslagen', 'routes'].map((soort) => store.delete(`${soort}/${w.id}`)));
       const { blobs } = await store.list({ prefix: `stemmen/${w.id}/` });
       return Promise.all(blobs.map(({ key }) => store.delete(key)));
     }

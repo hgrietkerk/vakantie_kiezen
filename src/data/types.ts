@@ -28,9 +28,9 @@ export interface Onderzoek {
   kostenToelichting: string;
   vlucht: { traject: string; vertrek: string; overstap: string };
   bestemming: string;
-  /** De reis waarvoor de bedragen gelden; ontbreekt bij de voorbeelden. */
-  reis?: Reis;
-  bronnen?: { titel: string; url: string }[];
+  /** De reis waarvoor de bedragen gelden. */
+  reis: Reis;
+  bronnen: { titel: string; url: string }[];
 }
 
 /** Een plaats op de kaart waarop het gezin kan stemmen. */
@@ -44,30 +44,25 @@ export interface Plaats {
   door: Gezinslid;
 }
 
-/** Een plaats waarvan ook de kosten bekend zijn. */
+/** Een plaats die Claude heeft uitgezocht. */
 export interface Locatie extends Plaats {
   vlucht: number;
   totaal: number;
-  /** Zet het label op de kaart onder het punt. */
-  onder?: boolean;
-  onderzoek?: Onderzoek;
+  onderzoek: Onderzoek;
 }
 
 export interface Stop {
   naam: string;
   wat: string;
   nachten: number;
-  /** Positie op de routekaart, in procenten. */
-  x: number;
-  y: number;
   aanZee: boolean;
 }
 
+/** Een route hoort bij de plaats met hetzelfde id. */
 export interface Route {
   id: string;
+  naam: string;
   door: Gezinslid;
-  kaart: string;
-  huis: string;
   stops: Stop[];
 }
 

@@ -7,9 +7,8 @@ import { StemKnop } from '../components/StemKnop';
 import { KaartVak } from '../components/KaartVak';
 import { Zoeken } from '../components/Zoeken';
 import type { Locatie, Plaats } from '../data/types';
-import { LOCATIES } from '../data/voorbeeld';
 import { initiaal, usePlanner } from '../lib/planner';
-import { euro } from '../lib/tekst';
+import { aantal, euro } from '../lib/tekst';
 import { usePlaatsKiezen } from '../lib/usePlaatsKiezen';
 
 function Kaartje({ plaats: p }: { plaats: Plaats | Locatie }) {
@@ -40,7 +39,7 @@ export function Kaart() {
 
   // Plaatsen zonder prijs staan achteraan.
   const prijs = (p: Plaats | Locatie) => ('totaal' in p ? p.totaal : Number.MAX_SAFE_INTEGER);
-  const locaties = [...LOCATIES, ...plaatsen].sort(
+  const locaties = [...plaatsen].sort(
     (a, b) => (sorteer === 'stem' ? stemmen[b.id].length - stemmen[a.id].length : 0) || prijs(a) - prijs(b),
   );
 
@@ -57,18 +56,20 @@ export function Kaart() {
       <section className="locaties">
         <div className="tussen">
           <div className="stapel">
-            <h2>Onze {locaties.length} locaties</h2>
-            <small>Schattingen van Claude voor plaatsen die jullie toevoegden. De andere bedragen zijn voorbeelden voor 4 personen, 3 weken.</small>
+            <h2>{locaties.length ? `Onze ${aantal(locaties.length, 'locatie', 'locaties')}` : 'Nog geen locaties'}</h2>
+            <small>{locaties.length ? 'Bedragen zijn schattingen van Claude voor het hele gezelschap.' : 'Zoek een plaats of klik op de kaart om er een toe te voegen.'}</small>
           </div>
-          <Keuze
-            variant="sorteer"
-            opties={[
-              { waarde: 'prijs', label: 'Goedkoopste eerst' },
-              { waarde: 'stem', label: 'Meeste stemmen eerst' },
-            ]}
-            waarde={sorteer}
-            kies={setSorteer}
-          />
+          {locaties.length > 1 && (
+            <Keuze
+              variant="sorteer"
+              opties={[
+                { waarde: 'prijs', label: 'Goedkoopste eerst' },
+                { waarde: 'stem', label: 'Meeste stemmen eerst' },
+              ]}
+              waarde={sorteer}
+              kies={setSorteer}
+            />
+          )}
         </div>
         <div className="kaartjes">
           {locaties.map((p) => <Kaartje key={p.id} plaats={p} />)}
