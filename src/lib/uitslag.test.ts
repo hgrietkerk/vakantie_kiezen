@@ -20,8 +20,14 @@ it('telt de kosten op voor het hele gezelschap', () => {
   expect(l.onderzoek.uitgezochtOp).toBe('24 december');
 });
 
+it('telt vluchten ter plaatse mee voor iedereen', () => {
+  const l = maakLocatie(PLAATS, { ...UITSLAG, bereik: 'land', binnenlandsPerPersoon: 250 });
+  expect(l.totaal - maakLocatie(PLAATS, UITSLAG).totaal).toBe(4 * 250);
+  expect(l.vlucht).toBe(1000);
+});
+
 it('geeft het op als Claude te lang niets laat horen', () => {
-  const stand = { stand: 'bezig', sinds: '2026-12-24T12:00:00Z' } as const;
+  const stand = { stand: 'bezig', sinds: '2026-12-24T12:00:00Z', bereik: 'stad' } as const;
   expect(isBezig(stand, Date.parse('2026-12-24T12:10:00Z'))).toBe(true);
   expect(isBezig(stand, Date.parse('2026-12-24T12:17:00Z'))).toBe(false);
   expect(isBezig({ stand: 'mislukt', reden: '' })).toBe(false);

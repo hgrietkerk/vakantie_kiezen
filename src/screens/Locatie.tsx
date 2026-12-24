@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { Keuze } from '../components/Keuze';
 import { Pagina } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
-import { PlaatsActies, Zoekmelding } from '../components/Uitzoeken';
+import { PlaatsActies, Reisplan, Zoekmelding } from '../components/Uitzoeken';
 import { Weer } from '../components/Weer';
 import type { Categorie, Locatie as LocatieType, Onderzoek } from '../data/types';
 import { GEZIN } from '../lib/opslag';
@@ -125,8 +125,9 @@ function Uitgezocht({ locatie: l }: { locatie: LocatieType }) {
     <div className="kolommen">
       <div className="hoofd stapel-24">
         <div className="foto">Foto van {l.naam}</div>
+        <Reisplan plaats={l} onderzoek={o} />
         <Activiteiten onderzoek={o} />
-        <Weer plaats={l} toelichting={o.periode} />
+        <Weer plaats={l} toelichting={o.periode} rondreis={o.bereik === 'land'} />
       </div>
       <aside className="zij zij--440 stapel-24">
         <Stemmen id={l.id} />
@@ -166,7 +167,7 @@ export function Locatie() {
             {o.soort}, toegevoegd door {naam(l.door)}. Uitgezocht door Claude op {o.uitgezochtOp}.
           </span>
         </div>
-        <div className="knoppen"><PlaatsActies plaats={l} opnieuw /></div>
+        <div className="knoppen"><PlaatsActies plaats={l} /></div>
       </div>
       <Zoekmelding id={l.id} reis={o.reis} />
       <Uitgezocht locatie={l} />

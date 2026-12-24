@@ -4,7 +4,7 @@ import { plekOp, type Plek } from './plaatsen';
 export type Keuzestap =
   | { stap: 'rust' }
   | { stap: 'zoekt' }
-  | { stap: 'gekozen'; plek: Plek; heelLand: boolean }
+  | { stap: 'gekozen'; plek: Plek }
   | { stap: 'melding'; tekst: string };
 
 export const ZOEKFOUT = 'Opzoeken lukt nu niet. Probeer het zo nog eens.';
@@ -15,14 +15,14 @@ export function usePlaatsKiezen() {
   const [volg, setVolg] = useState(false);
   const laatste = useRef(0);
 
-  const klik = useCallback(async (lat: number, lon: number, niveau: number, ruim: boolean) => {
+  const klik = useCallback(async (lat: number, lon: number, niveau: number) => {
     const dit = ++laatste.current;
     setVolg(false);
     setStand({ stap: 'zoekt' });
     let nieuw: Keuzestap;
     try {
       const plek = await plekOp(lat, lon, niveau);
-      nieuw = plek ? { stap: 'gekozen', plek, heelLand: ruim } : { stap: 'melding', tekst: 'Hier is geen plaats gevonden. Klik op het land of op een plaatsnaam.' };
+      nieuw = plek ? { stap: 'gekozen', plek } : { stap: 'melding', tekst: 'Hier is geen plaats gevonden. Klik op het land of op een plaatsnaam.' };
     } catch (e) {
       console.error(e);
       nieuw = { stap: 'melding', tekst: ZOEKFOUT };
@@ -34,7 +34,7 @@ export function usePlaatsKiezen() {
   const kies = useCallback((plek: Plek) => {
     laatste.current++;
     setVolg(true);
-    setStand({ stap: 'gekozen', plek, heelLand: false });
+    setStand({ stap: 'gekozen', plek });
   }, []);
 
   const sluit = useCallback(() => {

@@ -91,8 +91,7 @@ export interface KaartProps {
   /** De plek die nu gekozen is; de kaart gaat ernaartoe als `volg` waar is. */
   plek: Plek | null;
   volg: boolean;
-  /** `ruim`: er is op een land geklikt terwijl losse plaatsen nog niet te zien zijn. */
-  opKlik: (lat: number, lon: number, niveau: number, ruim: boolean) => void;
+  opKlik: (lat: number, lon: number, niveau: number) => void;
 }
 
 export default function Wereldkaart({ klein, plek, volg, opKlik }: KaartProps) {
@@ -143,10 +142,12 @@ export default function Wereldkaart({ klein, plek, volg, opKlik }: KaartProps) {
         .find((f) => f.sourceLayer === 'place' && f.geometry.type === 'Point' && f.properties.class !== 'continent');
       if (naam?.geometry.type === 'Point') {
         const [lon, lat] = naam.geometry.coordinates;
-        return klik.current(lat, lon, NIVEAU_PER_KLASSE[naam.properties.class] ?? NIVEAU.dorp, false);
+        return klik.current(lat, lon, NIVEAU_PER_KLASSE[naam.properties.class] ?? NIVEAU.dorp);
       }
       const { lat, lng } = e.lngLat.wrap();
-      klik.current(lat, lng, k.getZoom() < 10 ? NIVEAU.stad : NIVEAU.dorp, k.getZoom() < 4);
+      // Losse plaatsen zijn pas te zien als je inzoomt; daarvoor bedoel je het land.
+      const zoom = k.getZoom();
+      klik.current(lat, lng, zoom < 4 ? NIVEAU.land : zoom < 10 ? NIVEAU.stad : NIVEAU.dorp);
     });
     // Helemaal uitgezoomd scrolt het muiswiel de pagina, anders kom je niet bij de lijst eronder.
     const wiel = (e: WheelEvent) => {

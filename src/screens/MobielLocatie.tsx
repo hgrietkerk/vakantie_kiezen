@@ -1,7 +1,7 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { MobielScherm } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
-import { PlaatsActies, Zoekmelding } from '../components/Uitzoeken';
+import { PlaatsActies, Reisplan, Zoekmelding } from '../components/Uitzoeken';
 import { Weer } from '../components/Weer';
 import { usePlanner } from '../lib/planner';
 import { euro } from '../lib/tekst';
@@ -27,6 +27,7 @@ export function MobielLocatie() {
       </header>
       <div className="m-plaats"><Zoekmelding id={l.id} reis={o.reis} /></div>
       <div className="foto foto--mobiel">Foto van {l.naam}</div>
+      {o.reisplan && <div className="m-lijst"><Reisplan plaats={l} onderzoek={o} /></div>}
       <section className="m-lijst">
         <div className="m-lijst__kop">
           <h2>Wat kost het</h2>
@@ -51,10 +52,10 @@ export function MobielLocatie() {
         ))}
       </section>
       <div className="m-lijst m-lijst--tweede stapel-24">
-        <Weer plaats={l} toelichting={o.periode} />
+        <Weer plaats={l} toelichting={o.periode} rondreis={o.bereik === 'land'} />
         <Bronnen onderzoek={o} />
       </div>
-      <div className="m-acties"><PlaatsActies plaats={l} opnieuw /></div>
+      <div className="m-acties"><PlaatsActies plaats={l} /></div>
     </MobielScherm>
   );
 }
