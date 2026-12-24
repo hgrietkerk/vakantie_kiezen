@@ -1,0 +1,99 @@
+import type { Gezinslid, Reis, Stop } from '../data/types';
+
+// Gedeeld door de app en de Netlify-functie: wat er wordt opgeslagen en welke
+// wijzigingen zijn toegestaan. Importeer hier geen afbeeldingen of React.
+
+export const GEZIN: Gezinslid[] = ['A', 'B', 'C', 'D'];
+export const LOCATIE_IDS = ['sl', 'vn', 'za', 'ba', 'cr'];
+export const ROUTE_IDS = ['cr', 'sl', 'ba'];
+
+export type Gebied = 'land' | 'plaats';
+
+/** Alles wat het gezin heeft vastgelegd. Wat ontbreekt, is nog niet gekozen. */
+export interface Opslag {
+  reis?: Reis;
+  /** De nieuwe plaats die Claude moet uitzoeken. */
+  plaats?: { gebied: Gebied; door: Gezinslid };
+  namen: Partial<Record<Gezinslid, string>>;
+  stemmen: Record<string, Gezinslid[]>;
+  routes: Record<string, { stops: Stop[]; door: Gezinslid }>;
+}
+
+export type Wijziging =
+  | { soort: 'reis'; reis: Reis }
+  | { soort: 'plaats'; gebied: Gebied; door: Gezinslid }
+  | { soort: 'naam'; lid: Gezinslid; naam: string }
+  | { soort: 'stem'; locatie: string; lid: Gezinslid; voor: boolean }
+  | { soort: 'route'; route: string; stops: Stop[]; door: Gezinslid };
+
+export const LEEG: Opslag = { namen: {}, stemmen: {}, routes: {} };
+
+export function pasToe(o: Opslag, w: Wijziging): Opslag {
+  switch (w.soort) {
+    case 'reis':
+      return { ...o, reis: w.reis };
+    case 'plaats':
+      return { ...o, plaats: { gebied: w.gebied, door: w.door } };
+    case 'naam':
+      return { ...o, namen: { ...o.namen, [w.lid]: w.naam } };
+    case 'stem': {
+      const anderen = (o.stemmen[w.locatie] ?? []).filter((lid) => lid !== w.lid);
+      return { ...o, stemmen: { ...o.stemmen, [w.locatie]: w.voor ? [...anderen, w.lid].sort() : anderen } };
+    }
+    case 'route':
+      return { ...o, routes: { ...o.routes, [w.route]: { stops: w.stops, door: w.door } } };
+  }
+}
+
+type Onbekend = Record<string, unknown>;
+const isObject = (x: unknown): x is Onbekend => typeof x === 'object' && x !== null && !Array.isArray(x);
+const isTekst = (x: unknown, max: number): x is string => typeof x === 'string' && x.length <= max;
+const isGetal = (x: unknown, min: number, max: number): x is number =>
+  typeof x === 'number' && x >= min && x <= max;
+const isGeheel = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && isGetal(x, min, max);
+const isLid = (x: unknown): x is Gezinslid => GEZIN.includes(x as Gezinslid);
+const isDatum = (x: unknown): x is string =>
+  typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x));
+
+function leesStop(x: unknown): Stop | null {
+  if (!isObject(x)) return null;
+  const { naam, wat, nachten, x: links, y: boven, aanZee } = x;
+  return isTekst(naam, 100) && isTekst(wat, 300) && isGeheel(nachten, 1, 99) &&
+    isGetal(links, 0, 100) && isGetal(boven, 0, 100) && typeof aanZee === 'boolean'
+    ? { naam, wat, nachten, x: links, y: boven, aanZee }
+    : null;
+}
+
+/** Controleert invoer van buiten en laat onbekende velden weg; null als iets niet klopt. */
+export function leesWijziging(x: unknown): Wijziging | null {
+  if (!isObject(x)) return null;
+  switch (x.soort) {
+    case 'reis': {
+      if (!isObject(x.reis)) return null;
+      const { vertrek, speling, dagen, personen } = x.reis;
+      return isDatum(vertrek) && isGeheel(speling, 0, 3) && isGeheel(dagen, 3, 42) && isGeheel(personen, 1, 9)
+        ? { soort: 'reis', reis: { vertrek, speling, dagen, personen } }
+        : null;
+    }
+    case 'plaats':
+      return (x.gebied === 'land' || x.gebied === 'plaats') && isLid(x.door)
+        ? { soort: 'plaats', gebied: x.gebied, door: x.door }
+        : null;
+    case 'naam':
+      return isLid(x.lid) && isTekst(x.naam, 30) ? { soort: 'naam', lid: x.lid, naam: x.naam.trim() } : null;
+    case 'stem':
+      return LOCATIE_IDS.includes(x.locatie as string) && isLid(x.lid) && typeof x.voor === 'boolean'
+        ? { soort: 'stem', locatie: x.locatie as string, lid: x.lid, voor: x.voor }
+        : null;
+    case 'route': {
+      if (!ROUTE_IDS.includes(x.route as string) || !isLid(x.door) || !Array.isArray(x.stops)) return null;
+      if (!x.stops.length || x.stops.length > 40) return null;
+      const stops = x.stops.map(leesStop);
+      return stops.every((s) => s !== null)
+        ? { soort: 'route', route: x.route as string, stops, door: x.door }
+        : null;
+    }
+    default:
+      return null;
+  }
+}

@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useMobiel } from './lib/useMobiel';
+import { usePlanner } from './lib/planner';
+import { Gezin } from './screens/Gezin';
 import { Instellingen } from './screens/Instellingen';
 import { Kaart } from './screens/Kaart';
 import { Locatie } from './screens/Locatie';
@@ -18,12 +20,16 @@ export function App() {
     window.scrollTo(0, 0);
   }, [pathname]);
 
+  const { ik } = usePlanner();
+  if (!ik) return <Gezin />;
+
   const KaartScherm = mobiel ? MobielKaart : Kaart;
   return (
     <Routes>
       <Route path="/" element={<KaartScherm />} />
       <Route path="/bevestigen" element={<KaartScherm paneel="bevestigen" />} />
       <Route path="/uitzoeken" element={<KaartScherm paneel="uitzoeken" />} />
+      <Route path="/gezin" element={<Gezin terug="/" />} />
       <Route path="/instellingen" element={<Instellingen />} />
       <Route path="/locatie/:id" element={mobiel ? <MobielLocatie /> : <Locatie />} />
       <Route path="/locatie/:id/vluchten" element={<Vluchten />} />

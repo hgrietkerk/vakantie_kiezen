@@ -1,24 +1,12 @@
 import baliLombok from '../assets/bali-lombok.svg';
 import costaRica from '../assets/costa-rica.svg';
 import sriLanka from '../assets/sri-lanka.svg';
-import type { Gezinslid, Locatie, Reis, Route, Stop } from './types';
+import type { Locatie, Reis, Route, Stop } from './types';
 
-// Voorbeeldgegevens uit het ontwerp. Er is nog geen backend.
-
-export const GEZIN: Gezinslid[] = ['A', 'B', 'C', 'D'];
-
-/** Het gezinslid dat de app nu gebruikt. */
-export const IK: Gezinslid = 'A';
+// Voorbeeldgegevens uit het ontwerp. Wat het gezin kiest, staat in Netlify Blobs
+// (zie lib/opslag.ts) en gaat voor op deze beginwaarden.
 
 export const REIS: Reis = { vertrek: '2027-07-10', speling: 2, dagen: 21, personen: 4 };
-
-export const STEMMEN: Record<string, Gezinslid[]> = {
-  vn: ['B'],
-  sl: ['B', 'D'],
-  ba: ['C', 'D'],
-  za: ['C'],
-  cr: ['B', 'C'],
-};
 
 /** De plaats die in het ontwerp nog moet worden toegevoegd. */
 export const NIEUW_ID = 'cr';

@@ -10,7 +10,7 @@ import { aantal, dagenTekst, duurTekst, spelingTekst, vluchtPeriode } from '../l
 export function Instellingen() {
   useTitel('Reisinstellingen');
   const navigate = useNavigate();
-  const { reis, zetReis } = usePlanner();
+  const { reis, zetReis, ik, naam } = usePlanner();
   const [concept, setConcept] = useState(reis);
   const zet = (deel: Partial<Reis>) => setConcept((c) => ({ ...c, ...deel }));
 
@@ -24,6 +24,7 @@ export function Instellingen() {
     <main>
       <form className="instellingen" onSubmit={opslaan}>
         <h1>Onze reis</h1>
+        <span className="ik-regel">Jij bent {ik && naam(ik)}. <Link to="/gezin">Gezin aanpassen</Link></span>
         <div className="stapel-8">
           <label htmlFor="datum">Vertrekdatum</label>
           <input

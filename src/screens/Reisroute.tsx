@@ -20,7 +20,7 @@ function Pijl({ richting }: { richting: keyof typeof PIJL }) {
 export function Reisroute() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { reis, zetReis, routes, zetStops } = usePlanner();
+  const { reis, naam: naamVan, zetReis, routes, zetStops } = usePlanner();
   const route = routes.find((r) => r.id === id);
   if (!route) return <Navigate to="/routes" replace />;
 
@@ -46,7 +46,7 @@ export function Reisroute() {
       <div className="tussen tussen--onder route__kop">
         <div className="stapel-4">
           <h1 className="titel">Reisroute {naam}</h1>
-          <span className="grijs">Iedereen kan de route aanpassen. Laatst gewijzigd door {route.door}.</span>
+          <span className="grijs">Iedereen kan de route aanpassen. Laatst gewijzigd door {naamVan(route.door)}.</span>
         </div>
         <div className="reisduur">
           <strong>Reisduur</strong>

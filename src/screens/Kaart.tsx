@@ -7,21 +7,22 @@ import { StemKnop } from '../components/StemKnop';
 import { Wereldkaart } from '../components/Wereldkaart';
 import type { Locatie } from '../data/types';
 import { NIEUW_ID } from '../data/voorbeeld';
-import { KAARTLOCATIES, usePlanner, vindLocatie } from '../lib/planner';
+import { initiaal, KAARTLOCATIES, usePlanner, vindLocatie } from '../lib/planner';
 import { euro } from '../lib/tekst';
 
 function Gegevens({ locatie: l }: { locatie: Locatie }) {
+  const { toegevoegdDoor } = usePlanner();
   return (
     <span className="stapel-2">
       <strong className="kaartje__naam">{l.naam}</strong>
       <small>Vlucht {euro(l.vlucht)} p.p.</small>
-      <small>Toegevoegd door {l.door}</small>
+      <small>Toegevoegd door {toegevoegdDoor(l)}</small>
     </span>
   );
 }
 
 function Kaartje({ locatie: l }: { locatie: Locatie }) {
-  const { stemmen } = usePlanner();
+  const { stemmen, naam } = usePlanner();
   return (
     <article className="kaartje">
       <Link to={`/locatie/${l.id}`} className="kaartje__link">
@@ -29,7 +30,7 @@ function Kaartje({ locatie: l }: { locatie: Locatie }) {
         <strong className="kaartje__prijs">{euro(l.totaal)}</strong>
       </Link>
       <div className="kaartje__onder">
-        <div className="stemmers">{stemmen[l.id].map((g) => <span key={g}>{g}</span>)}</div>
+        <div className="stemmers">{stemmen[l.id].map((g) => <span key={g} title={naam(g)}>{initiaal(naam(g))}</span>)}</div>
         <StemKnop id={l.id} />
       </div>
     </article>

@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import type { Gebied } from '../lib/opslag';
 import { usePlanner } from '../lib/planner';
 
 export type Paneel = 'bevestigen' | 'uitzoeken';
@@ -11,7 +12,7 @@ function Bevestigen() {
       className="paneel paneel--bevestigen"
       onSubmit={(e) => {
         e.preventDefault();
-        startUitzoeken();
+        startUitzoeken(new FormData(e.currentTarget).get('gebied') as Gebied);
         navigate('/uitzoeken');
       }}
     >

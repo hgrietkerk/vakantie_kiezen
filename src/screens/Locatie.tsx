@@ -4,8 +4,8 @@ import { Keuze } from '../components/Keuze';
 import { Pagina } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
 import type { Categorie, Locatie as LocatieType, Onderzoek } from '../data/types';
-import { GEZIN } from '../data/voorbeeld';
-import { usePlanner, vindLocatie } from '../lib/planner';
+import { GEZIN } from '../lib/opslag';
+import { initiaal, usePlanner, vindLocatie } from '../lib/planner';
 import { euro } from '../lib/tekst';
 
 function Activiteiten({ onderzoek }: { onderzoek: Onderzoek }) {
@@ -33,7 +33,7 @@ function Activiteiten({ onderzoek }: { onderzoek: Onderzoek }) {
 }
 
 function Stemmen({ id }: { id: string }) {
-  const { stemmen } = usePlanner();
+  const { stemmen, naam } = usePlanner();
   const stemmers = stemmen[id];
   return (
     <section className="blok stapel-14">
@@ -49,10 +49,11 @@ function Stemmen({ id }: { id: string }) {
               <span
                 key={g}
                 role="img"
-                aria-label={`${g} heeft ${gestemd ? '' : 'nog niet '}gestemd`}
+                title={naam(g)}
+                aria-label={`${naam(g)} heeft ${gestemd ? '' : 'nog niet '}gestemd`}
                 className={gestemd ? 'gestemd' : undefined}
               >
-                {g}
+                {initiaal(naam(g))}
               </span>
             );
           })}
@@ -156,7 +157,7 @@ function AlleenPrijs({ locatie: l }: { locatie: LocatieType }) {
 }
 
 export function Locatie() {
-  const { routes } = usePlanner();
+  const { routes, toegevoegdDoor } = usePlanner();
   const l = vindLocatie(useParams().id);
   if (!l) return <Navigate to="/" replace />;
   const o = l.onderzoek;
@@ -170,8 +171,8 @@ export function Locatie() {
           <h1 className="titel-groot">{l.naam}</h1>
           <span className="grijs">
             {o
-              ? `${o.soort}, toegevoegd door ${l.door}. Uitgezocht door Claude op ${o.uitgezochtOp}.`
-              : `Toegevoegd door ${l.door}.`}
+              ? `${o.soort}, toegevoegd door ${toegevoegdDoor(l)}. Uitgezocht door Claude op ${o.uitgezochtOp}.`
+              : `Toegevoegd door ${toegevoegdDoor(l)}.`}
           </span>
         </div>
         <div className="knoppen">
