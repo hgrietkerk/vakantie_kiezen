@@ -1,0 +1,25 @@
+import type { Reis } from '../data/types';
+
+export const euro = (bedrag: number) => '€ ' + bedrag.toLocaleString('nl-NL');
+
+export const aantal = (n: number, enkel: string, meer: string) => `${n} ${n === 1 ? enkel : meer}`;
+
+export const stemmenTekst = (n: number) => aantal(n, 'stem', 'stemmen');
+export const dagenTekst = (n: number) => aantal(n, 'dag', 'dagen');
+export const spelingTekst = (n: number) => (n ? `± ${dagenTekst(n)}` : 'Exact');
+export const duurTekst = (dagen: number) =>
+  dagen % 7 ? dagenTekst(dagen) : aantal(dagen / 7, 'week', 'weken');
+
+export function datum(iso: string, plusDagen: number, opties: Intl.DateTimeFormatOptions) {
+  const d = new Date(iso + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + plusDagen);
+  return d.toLocaleDateString('nl-NL', { ...opties, timeZone: 'UTC' });
+}
+
+/** De dagen waarop een vlucht mag vallen, bv. "tussen do 8 juli en ma 12 juli". */
+export function vluchtPeriode({ vertrek, speling }: Reis, plusDagen: number) {
+  const dag = (n: number) => datum(vertrek, n, { weekday: 'short', day: 'numeric', month: 'long' });
+  return speling
+    ? `tussen ${dag(plusDagen - speling)} en ${dag(plusDagen + speling)}`
+    : `precies op ${dag(plusDagen)}`;
+}
