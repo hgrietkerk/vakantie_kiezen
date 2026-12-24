@@ -6,7 +6,7 @@ import { LEEG, leesWijziging, pasToe, type Opslag, type Wijziging } from '../../
 // Elk gegeven heeft een eigen sleutel. Blobs kent geen transacties, dus zo
 // overschrijven gezinsleden die tegelijk iets wijzigen elkaar niet:
 //   reis                  reisinstellingen
-//   plaats                de nieuwe plaats die uitgezocht wordt
+//   plaatsen/<id>         een plaats die het gezin heeft toegevoegd
 //   namen/<lid>           naam van een gezinslid
 //   stemmen/<loc>/<lid>   bestaat zolang iemand op de locatie stemt
 //   routes/<id>           stops en wie de route het laatst wijzigde
@@ -27,7 +27,7 @@ async function lees(store: Store): Promise<Opslag> {
       const waarde = await store.get(key, { type: 'json' });
       if (waarde === null) return null; // net verwijderd
       if (soort === 'reis') return { soort: 'reis', reis: waarde };
-      if (soort === 'plaats') return { soort: 'plaats', ...waarde };
+      if (soort === 'plaatsen') return { soort: 'plaats', plaats: waarde };
       if (soort === 'namen') return { soort: 'naam', lid: id, naam: waarde };
       if (soort === 'routes') return { soort: 'route', route: id, ...waarde };
       return null;
@@ -41,7 +41,12 @@ async function bewaar(store: Store, w: Wijziging) {
     case 'reis':
       return store.setJSON('reis', w.reis);
     case 'plaats':
-      return store.setJSON('plaats', { gebied: w.gebied, door: w.door });
+      return store.setJSON(`plaatsen/${w.plaats.id}`, w.plaats);
+    case 'plaatsWeg': {
+      await store.delete(`plaatsen/${w.id}`);
+      const { blobs } = await store.list({ prefix: `stemmen/${w.id}/` });
+      return Promise.all(blobs.map(({ key }) => store.delete(key)));
+    }
     case 'naam':
       return store.setJSON(`namen/${w.lid}`, w.naam);
     case 'stem': {

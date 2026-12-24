@@ -3,7 +3,8 @@ import { Pagina } from '../components/Pagina';
 import { Routekaart } from '../components/Routekaart';
 import { StemKnop } from '../components/StemKnop';
 import type { Route } from '../data/types';
-import { KAARTLOCATIES, usePlanner, vindLocatie } from '../lib/planner';
+import { LOCATIES } from '../data/voorbeeld';
+import { usePlanner, vindLocatie } from '../lib/planner';
 import { planRoute, routeStatus } from '../lib/route';
 import { aantal, dagenTekst, euro, stemmenTekst } from '../lib/tekst';
 
@@ -62,7 +63,7 @@ function RouteKolom({ route }: { route: Route }) {
 
 export function Reisroutes() {
   const { reis, routes, stemmen } = usePlanner();
-  const zonderRoute = KAARTLOCATIES.filter((l) => !routes.some((r) => r.id === l.id)).sort(
+  const zonderRoute = LOCATIES.filter((l) => !routes.some((r) => r.id === l.id)).sort(
     (a, b) => a.totaal - b.totaal,
   );
   return (

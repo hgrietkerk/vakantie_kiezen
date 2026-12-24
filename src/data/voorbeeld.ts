@@ -8,21 +8,20 @@ import type { Locatie, Reis, Route, Stop } from './types';
 
 export const REIS: Reis = { vertrek: '2027-07-10', speling: 2, dagen: 21, personen: 4 };
 
-/** De plaats die in het ontwerp nog moet worden toegevoegd. */
-export const NIEUW_ID = 'cr';
-
 export const LOCATIES: Locatie[] = [
-  { id: 'sl', naam: 'Sri Lanka', door: 'A', vlucht: 780, totaal: 6215, kaart: { x: 69.4, y: 59.3 } },
-  { id: 'vn', naam: 'Vietnam', door: 'B', vlucht: 850, totaal: 6185, kaart: { x: 76.9, y: 54.3, mobielY: 52.3 } },
-  { id: 'za', naam: 'Zuid-Afrika', door: 'C', vlucht: 820, totaal: 7710, kaart: { x: 52.1, y: 84.2, mobielY: 82 } },
-  { id: 'ba', naam: 'Bali en Lombok', door: 'D', vlucht: 940, totaal: 6850, kaart: { x: 79.2, y: 68.5, onder: true } },
+  { id: 'sl', naam: 'Sri Lanka', door: 'A', vlucht: 780, totaal: 6215, land: '', lat: 7.6, lon: 80.7 },
+  { id: 'vn', naam: 'Vietnam', door: 'B', vlucht: 850, totaal: 6185, land: '', lat: 15.6, lon: 108.1 },
+  { id: 'za', naam: 'Zuid-Afrika', door: 'C', vlucht: 820, totaal: 7710, land: '', lat: -33.6, lon: 19.6 },
+  { id: 'ba', naam: 'Bali en Lombok', door: 'D', vlucht: 940, totaal: 6850, land: 'Indonesië', lat: -8.6, lon: 115.8, onder: true },
   {
     id: 'cr',
     naam: 'Costa Rica',
     door: 'B',
     vlucht: 890,
     totaal: 8400,
-    kaart: { x: 23.4, y: 57.5 },
+    land: '',
+    lat: 9.9,
+    lon: -84.2,
     onderzoek: {
       soort: 'Rondreis',
       uitgezochtOp: '24 december',

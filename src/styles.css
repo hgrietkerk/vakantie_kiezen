@@ -97,58 +97,59 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 
 /* Wereldkaart */
 .wereld { position: relative; background: var(--zee); }
-.wereld__venster { overflow: auto; width: 100%; aspect-ratio: 1440 / 700; min-height: 467px; }
-.wereld__kaart { position: relative; aspect-ratio: 1440 / 700; overflow: hidden; }
-.wereld__kaart > img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.zoek { position: absolute; left: 24px; top: 24px; display: flex; flex-direction: column; gap: 8px; width: 300px; }
-.zoek label { align-self: flex-start; padding: 4px 10px; border-radius: 6px; background: var(--wit); font-weight: 600; }
+.wereld { width: 100%; aspect-ratio: 1440 / 700; min-height: 520px; }
+/* MapLibre zet zelf position: relative op de kaart. */
+.wereld .wereld__kaart, .m-wereld .wereld__kaart { position: absolute; inset: 0; font: inherit; }
+.wereld__fout { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.wereld__zij { position: absolute; z-index: 2; left: 24px; top: 24px; width: 350px; max-height: calc(100% - 48px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
+.wereld__zij > * { pointer-events: auto; }
+.zoek { display: flex; flex-direction: column; gap: 8px; }
+.zoek label { align-self: flex-start; font-weight: 600; }
+.wereld .zoek label { padding: 4px 10px; border-radius: 6px; background: var(--wit); }
+.zoek__regel { display: flex; gap: 8px; }
+.zoek__regel .veld { flex: 1; min-width: 0; }
+.zoek__melding { padding: 10px 14px; border-radius: var(--hoek); background: var(--vlak); }
+.zoek__lijst { list-style: none; margin: 0; padding: 0; border: var(--lijn); border-radius: var(--hoek); background: var(--wit); overflow: hidden; }
+.zoek__lijst li + li { border-top: 1px solid var(--haarlijn); }
+.zoek__lijst button { width: 100%; min-height: 44px; padding: 8px 14px; border: 0; font: inherit; text-align: left; display: flex; flex-direction: column; }
+.zoek__lijst button:hover { background: var(--vlak); }
+.zoek__lijst button:focus-visible { outline-offset: -3px; }
+.m-locaties .zoek { padding-bottom: 8px; }
+.maplibregl-ctrl-attrib { font: 12px var(--letter); }
 .zoom { position: absolute; right: 24px; bottom: 24px; display: flex; flex-direction: column; border: var(--lijn); border-radius: var(--hoek); overflow: hidden; }
 .zoom button { width: 44px; height: 44px; border: 0; font: 600 20px var(--letter); }
 .zoom button:first-child { border-bottom: var(--lijn); }
 .zoom button:focus-visible { outline-offset: -3px; }
 
-.thuis { position: absolute; transform: translate(-50%, -50%); width: 12px; height: 12px; border: 2.5px solid var(--inkt); background: var(--wit); }
-.thuis__naam { position: absolute; transform: translate(-100%, -50%); margin-left: -12px; padding: 2px 7px; border-radius: 6px; background: var(--wit); font-size: 13px; font-weight: 600; }
-.klikplek { position: absolute; transform: translate(-50%, -50%); width: 44px; height: 44px; border: 2px dashed var(--accent); border-radius: 50%; display: grid; place-items: center; }
-.klikplek span { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-.plek { position: absolute; transform: translate(-50%, -50%); width: 20px; height: 20px; border: 5px solid var(--accent); border-radius: 50%; background: var(--wit); }
-a.plek::after { content: ''; position: absolute; inset: -17px; }
+.thuis { display: flex; align-items: center; gap: 6px; margin-right: -6px; pointer-events: none; }
+.thuis span { padding: 2px 7px; border-radius: 6px; background: var(--wit); font-size: 13px; font-weight: 600; }
+.thuis i { width: 12px; height: 12px; border: 2.5px solid var(--inkt); background: var(--wit); }
+.plek { display: block; width: 20px; height: 20px; border: 5px solid var(--accent); border-radius: 50%; background: var(--wit); pointer-events: none; }
 
-.speld { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; text-decoration: none; }
-.speld--onder { transform: translate(-50%, 0); flex-direction: column-reverse; }
+.speld { display: flex; flex-direction: column; align-items: center; text-decoration: none; }
+.speld--onder { flex-direction: column-reverse; }
 .speld__label { display: flex; flex-direction: column; padding: 6px 12px; border: var(--lijn); border-radius: var(--hoek); background: var(--wit); white-space: nowrap; }
 .speld__regel { font-size: 13px; display: flex; align-items: center; gap: 5px; }
 .speld__lijn { width: 1.5px; height: 14px; background: var(--inkt); }
 
 .paneel { padding: 20px; border: var(--lijn); border-radius: var(--hoek); background: var(--wit); display: flex; flex-direction: column; gap: 14px; }
-.wereld .paneel { position: absolute; left: 25.6%; z-index: 2; width: 350px; }
-.wereld .paneel--bevestigen { top: 33%; }
-.wereld .paneel--uitzoeken { top: 30%; }
-/* Op smallere schermen is de kaart lager: houd het paneel erbinnen en naast het zoekveld. */
-@media (max-width: 1240px) {
-  .wereld .paneel { top: auto; bottom: 16px; left: max(25.6%, 340px); }
-}
 .paneel h2 { font-size: 20px; }
 .paneel .knoppen { flex-wrap: nowrap; }
 .paneel fieldset { padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .paneel legend { padding: 0 0 8px; font-size: 14px; color: var(--grijs); }
 .gebied { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: var(--lijn); border-radius: var(--hoek); }
 .gebied input[type='radio'] { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); }
-.gebied span, .stappen span { display: flex; flex-direction: column; }
-.stappen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.stappen li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; }
+.gebied span { display: flex; flex-direction: column; }
 
 .locaties { padding: 20px 24px 24px; border-top: var(--lijn); display: flex; flex-direction: column; gap: 14px; }
 .locaties h2 { font-size: 19px; }
 .locaties .tussen { gap: 10px 24px; }
 .kaartjes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; }
-.kaartjes--smal { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
 .kaartje { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 14px 16px; border: var(--lijn); border-radius: var(--hoek); }
 .kaartje__link { display: flex; justify-content: space-between; gap: 12px; text-decoration: none; }
 .kaartje__naam { font-size: 17px; }
 .kaartje__prijs { font-size: 20px; font-weight: 700; white-space: nowrap; }
 .kaartje__onder { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
-.kaartje--bezig { flex-direction: row; gap: 12px; border: 1.5px dashed var(--accent); text-decoration: none; }
 .stemmers { display: flex; gap: 4px; }
 .stemmers span { width: 26px; height: 26px; border-radius: 50%; background: var(--inkt); color: var(--wit); display: grid; place-items: center; font-size: 13px; font-weight: 600; }
 
@@ -258,11 +259,10 @@ a.plek::after { content: ''; position: absolute; inset: -17px; }
 .m-kop h1 { font-size: 22px; }
 .m-kop a { min-height: 44px; padding: 0 14px; border: var(--lijn); border-radius: var(--hoek); display: flex; align-items: center; justify-content: space-between; text-decoration: none; }
 .m-wereld { position: relative; flex: none; box-sizing: content-box; height: 330px; overflow: hidden; background: var(--zee); border-block: var(--lijn); }
-/* Rechts uitgelijnd op dezelfde uitsnede als het ontwerp van 390px breed. */
-.m-wereld > div { position: absolute; left: calc(100% - 850px); top: -124px; width: 1000px; height: 486px; }
-.m-wereld img { width: 100%; height: 100%; }
-.m-wereld a { position: absolute; transform: translate(-50%, -50%); padding: 11px 0; text-decoration: none; }
-.m-wereld a span { display: block; padding: 3px 7px; border: var(--lijn); border-radius: var(--hoek); background: var(--wit); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.speldje { display: block; padding: 11px 0; text-decoration: none; }
+.speldje span { display: block; padding: 3px 7px; border: var(--lijn); border-radius: var(--hoek); background: var(--wit); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.m-wereld .zoom { right: 12px; top: 12px; bottom: auto; }
+.m-plaats { padding: 14px 16px; }
 .vol > .paneel { margin: 14px 16px; }
 .m-locaties { padding: 14px 16px 0; display: flex; flex-direction: column; }
 .m-locatie { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--haarlijn); }

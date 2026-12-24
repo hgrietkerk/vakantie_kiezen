@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import type { Gezinslid, Locatie, Reis, Route, Stop } from '../data/types';
-import { LOCATIES, NIEUW_ID, REIS, ROUTES } from '../data/voorbeeld';
-import { GEZIN, type Gebied } from './opslag';
+import type { Gezinslid, Locatie, Plaats, Reis, Route, Stop } from '../data/types';
+import { LOCATIES, REIS, ROUTES } from '../data/voorbeeld';
+import { GEZIN } from './opslag';
 import { useOpslag } from './useOpslag';
 
 interface Planner {
@@ -14,13 +14,14 @@ interface Planner {
   zetReis: (reis: Reis) => void;
   stemmen: Record<string, Gezinslid[]>;
   wisselStem: (id: string) => void;
-  /** Of Claude bezig is de nieuwe plaats uit te zoeken. */
-  bezig: boolean;
-  startUitzoeken: (gebied: Gebied) => void;
+  /** Plaatsen die het gezin zelf heeft toegevoegd, op naam. */
+  plaatsen: Plaats[];
+  /** De plaats op de lijst die hiermee overeenkomt, als die er al is. */
+  bestaande: (p: Pick<Plaats, 'id' | 'naam' | 'land'>) => Plaats | undefined;
+  voegToe: (p: Omit<Plaats, 'door'>) => void;
+  verwijder: (id: string) => void;
   routes: Route[];
   zetStops: (id: string, stops: Stop[]) => void;
-  /** Wie de locatie heeft toegevoegd. */
-  toegevoegdDoor: (locatie: Locatie) => string;
 }
 
 const PlannerContext = createContext<Planner | null>(null);
@@ -42,7 +43,9 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
   const planner = useMemo<Planner | null>(() => {
     if (!opslag) return null;
     const naam = (lid: Gezinslid) => opslag.namen[lid] || lid;
-    const stemmen = Object.fromEntries(LOCATIES.map((l) => [l.id, opslag.stemmen[l.id] ?? []]));
+    const plaatsen = Object.values(opslag.plaatsen).sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
+    const alles: Plaats[] = [...LOCATIES, ...plaatsen];
+    const stemmen = Object.fromEntries(alles.map((l) => [l.id, opslag.stemmen[l.id] ?? []]));
     return {
       ik,
       kiesIk: (lid) => {
@@ -60,11 +63,13 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       stemmen,
       wisselStem: (locatie) =>
         ik && wijzig({ soort: 'stem', locatie, lid: ik, voor: !stemmen[locatie].includes(ik) }),
-      bezig: !!opslag.plaats,
-      startUitzoeken: (gebied) => ik && wijzig({ soort: 'plaats', gebied, door: ik }),
+      plaatsen,
+      bestaande: (p) => alles.find((a) => a.id === p.id || (a.naam === p.naam && a.land === p.land)),
+      voegToe: ({ id, naam, land, lat, lon }) =>
+        ik && wijzig({ soort: 'plaats', plaats: { id, naam, land, lat, lon, door: ik } }),
+      verwijder: (id) => wijzig({ soort: 'plaatsWeg', id }),
       routes: ROUTES.map((r) => ({ ...r, ...opslag.routes[r.id] })),
       zetStops: (route, stops) => ik && wijzig({ soort: 'route', route, stops, door: ik }),
-      toegevoegdDoor: (l) => naam((l.id === NIEUW_ID && opslag.plaats?.door) || l.door),
     };
   }, [opslag, ik, wijzig]);
 
@@ -103,9 +108,6 @@ export function usePlanner() {
 }
 
 export const vindLocatie = (id?: string): Locatie | undefined => LOCATIES.find((l) => l.id === id);
-
-/** De locaties waarvan de prijs al bekend is op de kaart. */
-export const KAARTLOCATIES = LOCATIES.filter((l) => l.id !== NIEUW_ID);
 
 export const initiaal = (naam: string) => [...naam][0].toUpperCase();
 

@@ -1,16 +1,19 @@
 import { Link } from 'react-router-dom';
-import wereld from '../assets/wereld.webp';
+import { KaartVak } from '../components/KaartVak';
 import { MobielScherm } from '../components/Pagina';
-import { PlaatsPaneel, type Paneel } from '../components/PlaatsPaneel';
+import { PlaatsPaneel } from '../components/PlaatsPaneel';
 import { StemKnop } from '../components/StemKnop';
-import { NIEUW_ID } from '../data/voorbeeld';
-import { KAARTLOCATIES, usePlanner, vindLocatie } from '../lib/planner';
+import { Zoeken } from '../components/Zoeken';
+import type { Locatie, Plaats } from '../data/types';
+import { LOCATIES } from '../data/voorbeeld';
+import { usePlanner } from '../lib/planner';
 import { datum, duurTekst, euro, spelingTekst } from '../lib/tekst';
+import { usePlaatsKiezen } from '../lib/usePlaatsKiezen';
 
-export function MobielKaart({ paneel }: { paneel?: Paneel }) {
-  const { reis, bezig } = usePlanner();
-  const locaties = [...KAARTLOCATIES].sort((a, b) => a.totaal - b.totaal);
-  if (bezig) locaties.push(vindLocatie(NIEUW_ID)!);
+export function MobielKaart() {
+  const { reis, plaatsen } = usePlanner();
+  const { stand, plek, volg, klik, kies, sluit } = usePlaatsKiezen();
+  const locaties: (Plaats | Locatie)[] = [...[...LOCATIES].sort((a, b) => a.totaal - b.totaal), ...plaatsen];
 
   return (
     <MobielScherm titel="Kaart" tab="kaart">
@@ -23,33 +26,21 @@ export function MobielKaart({ paneel }: { paneel?: Paneel }) {
         </Link>
       </header>
       <div className="m-wereld">
-        <div>
-          <img src={wereld} alt="Wereldkaart" />
-          {KAARTLOCATIES.map((l) => (
-            <Link
-              key={l.id}
-              to={`/locatie/${l.id}`}
-              aria-label={`${l.naam}, ${euro(l.totaal)}`}
-              style={{ left: `${l.kaart.x}%`, top: `${l.kaart.mobielY ?? l.kaart.y}%` }}
-            >
-              <span>{euro(l.totaal)}</span>
-            </Link>
-          ))}
-        </div>
+        <KaartVak klein plek={plek} volg={volg} opKlik={klik} />
       </div>
-      {paneel ? (
-        <PlaatsPaneel soort={paneel} />
+      {stand.stap !== 'rust' ? (
+        <PlaatsPaneel stand={stand} sluit={sluit} />
       ) : (
         <section className="m-locaties">
-          <Link to={bezig ? '/uitzoeken' : '/bevestigen'} className="knop knop--accent">Locatie toevoegen</Link>
+          <Zoeken kies={kies} begin={sluit} />
           {locaties.map((l) => (
             <div key={l.id} className="m-locatie">
               <Link to={`/locatie/${l.id}`}>
                 <span className="stapel">
                   <strong>{l.naam}</strong>
-                  <small>Vlucht {euro(l.vlucht)} p.p.</small>
+                  <small>{'totaal' in l ? `Vlucht ${euro(l.vlucht)} p.p.` : l.land || 'Hele land'}</small>
                 </span>
-                {l.id === NIEUW_ID ? <span className="bezig">Bezig</span> : <strong className="m-locatie__prijs">{euro(l.totaal)}</strong>}
+                {'totaal' in l ? <strong className="m-locatie__prijs">{euro(l.totaal)}</strong> : <span className="bezig">Nieuw</span>}
               </Link>
               <StemKnop id={l.id} toon="aantal" />
             </div>

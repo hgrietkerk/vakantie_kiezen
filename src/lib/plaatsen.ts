@@ -1,0 +1,83 @@
+// Plaatsen opzoeken bij Nominatim, de zoekdienst van OpenStreetMap.
+// Die staat hooguit één verzoek per seconde toe en geen zoeken tijdens het typen.
+
+const API = 'https://nominatim.openstreetmap.org';
+const TUSSENPOOS_MS = 1000;
+
+/** Een plaats op de kaart die nog niet is toegevoegd. */
+export interface Plek {
+  id: string;
+  naam: string;
+  /** Leeg als de plek zelf een land is. */
+  land: string;
+  /** Streek of gemeente, om gelijknamige plaatsen uit elkaar te houden. */
+  streek: string;
+  lat: number;
+  lon: number;
+  /** West, zuid, oost, noord. */
+  vak: [number, number, number, number];
+}
+
+export interface Resultaat {
+  osm_type: string;
+  osm_id: number;
+  category: string;
+  addresstype: string;
+  name: string;
+  lat: string;
+  lon: string;
+  address?: Record<string, string>;
+  boundingbox: [string, string, string, string];
+}
+
+const knip = (tekst: string) => tekst.slice(0, 100);
+
+export function leesPlek(r: Resultaat): Plek | null {
+  if (!r.name || !['place', 'boundary', 'natural'].includes(r.category)) return null;
+  const [zuid, noord, west, oost] = r.boundingbox.map(Number);
+  const { country = '', state, county } = r.address ?? {};
+  const streek = [state, county].find((s) => s && s !== r.name) ?? '';
+  return {
+    id: `${r.osm_type[0]}${r.osm_id}`,
+    naam: knip(r.name),
+    land: r.addresstype === 'country' ? '' : knip(country),
+    streek,
+    lat: Number(r.lat),
+    lon: Number(r.lon),
+    vak: [west, zuid, oost, noord],
+  };
+}
+
+let rij: Promise<unknown> = Promise.resolve();
+
+function vraag<T>(pad: string, velden: Record<string, string | number>): Promise<T> {
+  const antwoord = rij.then(async () => {
+    const zoek = new URLSearchParams({ format: 'jsonv2', addressdetails: '1', 'accept-language': 'nl,en', layer: 'address,natural' });
+    for (const [veld, waarde] of Object.entries(velden)) zoek.set(veld, String(waarde));
+    const r = await fetch(`${API}/${pad}?${zoek}`);
+    if (!r.ok) throw new Error(`Plaats opzoeken mislukt (${r.status})`);
+    return r.json() as Promise<T>;
+  });
+  rij = antwoord.catch(() => {}).then(() => new Promise((klaar) => setTimeout(klaar, TUSSENPOOS_MS)));
+  return antwoord;
+}
+
+export async function zoekPlekken(tekst: string): Promise<Plek[]> {
+  const gevonden = await vraag<Resultaat[]>('search', { q: tekst, limit: 6 });
+  const uniek = new Map<string, Plek>();
+  for (const plek of gevonden.map(leesPlek)) {
+    if (!plek) continue;
+    const sleutel = `${plek.naam}|${plek.streek}|${plek.land}`;
+    if (!uniek.has(sleutel)) uniek.set(sleutel, plek);
+  }
+  return [...uniek.values()];
+}
+
+/** Hoe precies een punt wordt opgezocht: van land tot dorp. */
+export const NIVEAU = { land: 3, streek: 5, stad: 10, dorp: 13 };
+
+/** De plaats op dit punt; null op zee. */
+export async function plekOp(lat: number, lon: number, niveau: number): Promise<Plek | null> {
+  const r = await vraag<Resultaat | { error: string }>('reverse', { lat, lon, zoom: niveau, layer: 'address' });
+  return 'error' in r ? null : leesPlek(r);
+}

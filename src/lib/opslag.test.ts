@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { LOCATIES, REIS, ROUTES } from '../data/voorbeeld';
 import { LEEG, leesWijziging, LOCATIE_IDS, pasToe, ROUTE_IDS } from './opslag';
 
+const PLAATS = { id: 'r41977', naam: 'Toscane', land: 'Italië', lat: 43.4, lon: 11.1, door: 'B' } as const;
+
 it('kent dezelfde locaties en routes als de voorbeeldgegevens', () => {
   expect(LOCATIE_IDS).toEqual(LOCATIES.map((l) => l.id));
   expect(ROUTE_IDS).toEqual(ROUTES.map((r) => r.id));
@@ -10,7 +12,9 @@ it('kent dezelfde locaties en routes als de voorbeeldgegevens', () => {
 describe('leesWijziging', () => {
   it.each([
     { soort: 'reis', reis: REIS },
-    { soort: 'plaats', gebied: 'land', door: 'B' },
+    { soort: 'plaats', plaats: PLAATS },
+    { soort: 'plaatsWeg', id: 'r41977' },
+    { soort: 'stem', locatie: 'r41977', lid: 'A', voor: true },
     { soort: 'naam', lid: 'A', naam: 'Test' },
     { soort: 'stem', locatie: 'vn', lid: 'A', voor: true },
     ...ROUTES.map((r) => ({ soort: 'route', route: r.id, stops: r.stops, door: 'C' })),
@@ -20,6 +24,9 @@ describe('leesWijziging', () => {
     null,
     'stem',
     { soort: 'wis' },
+    { soort: 'plaats', plaats: { ...PLAATS, id: 'sl' } },
+    { soort: 'plaats', plaats: { ...PLAATS, lat: 91 } },
+    { soort: 'plaatsWeg', id: 'vn' },
     { soort: 'stem', locatie: '../reis', lid: 'A', voor: true },
     { soort: 'stem', locatie: 'vn', lid: 'E', voor: true },
     { soort: 'naam', lid: 'A', naam: 'x'.repeat(31) },
@@ -41,4 +48,10 @@ it('telt een stem één keer en haalt hem weer weg', () => {
   const twee = pasToe(pasToe(LEEG, voor), voor);
   expect(twee.stemmen.vn).toEqual(['A']);
   expect(pasToe(twee, { ...voor, voor: false }).stemmen.vn).toEqual([]);
+});
+
+it('haalt een plaats weg met de stemmen erop', () => {
+  const met = pasToe(pasToe(LEEG, { soort: 'plaats', plaats: PLAATS }), { soort: 'stem', locatie: 'r41977', lid: 'A', voor: true });
+  expect(met.plaatsen.r41977).toEqual(PLAATS);
+  expect(pasToe(met, { soort: 'plaatsWeg', id: 'r41977' })).toEqual(LEEG);
 });

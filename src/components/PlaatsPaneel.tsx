@@ -1,90 +1,81 @@
-import { Link, useNavigate } from 'react-router-dom';
-import type { Gebied } from '../lib/opslag';
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { NIVEAU, plekOp, type Plek } from '../lib/plaatsen';
 import { usePlanner } from '../lib/planner';
+import { ZOEKFOUT, type Keuzestap } from '../lib/usePlaatsKiezen';
 
-export type Paneel = 'bevestigen' | 'uitzoeken';
+function Bevestigen({ plek, begin, sluit }: { plek: Plek; begin: boolean; sluit: () => void }) {
+  const { bestaande, voegToe } = usePlanner();
+  const [heelLand, setHeelLand] = useState(begin && plek.land !== '');
+  const [bezig, setBezig] = useState(false);
+  const [fout, setFout] = useState(false);
+  const al = heelLand ? bestaande({ id: '', naam: plek.land, land: '' }) : bestaande(plek);
 
-function Bevestigen() {
-  const navigate = useNavigate();
-  const { startUitzoeken } = usePlanner();
+  const toevoegen = async (e: FormEvent) => {
+    e.preventDefault();
+    setBezig(true);
+    setFout(false);
+    try {
+      const keuze = heelLand ? await plekOp(plek.lat, plek.lon, NIVEAU.land) : plek;
+      if (!keuze) throw new Error('Land niet gevonden');
+      if (!bestaande(keuze)) voegToe(keuze);
+      sluit();
+    } catch (f) {
+      console.error(f);
+      setFout(true);
+      setBezig(false);
+    }
+  };
+
   return (
-    <form
-      className="paneel paneel--bevestigen"
-      onSubmit={(e) => {
-        e.preventDefault();
-        startUitzoeken(new FormData(e.currentTarget).get('gebied') as Gebied);
-        navigate('/uitzoeken');
-      }}
-    >
+    <form className="paneel" onSubmit={toevoegen}>
       <div className="stapel-2">
         <h2>Bedoel je deze plaats?</h2>
-        <span>La Fortuna, Costa Rica</span>
+        <span>{[plek.naam, plek.streek, plek.land].filter(Boolean).join(', ')}</span>
       </div>
-      <fieldset>
-        <legend>Wat moet Claude uitzoeken?</legend>
-        <label className="gebied">
-          <input type="radio" name="gebied" value="land" defaultChecked />
-          <span>
-            <strong>Rondreis door Costa Rica</strong>
-            <small>Het hele land</small>
-          </span>
-        </label>
-        <label className="gebied">
-          <input type="radio" name="gebied" value="plaats" />
-          <span>
-            <strong>Alleen La Fortuna</strong>
-            <small>Deze plaats en omgeving</small>
-          </span>
-        </label>
-      </fieldset>
+      {plek.land && (
+        <fieldset>
+          <legend>Wat wil je toevoegen?</legend>
+          <label className="gebied">
+            <input type="radio" name="gebied" checked={!heelLand} onChange={() => setHeelLand(false)} />
+            <span>
+              <strong>Alleen {plek.naam}</strong>
+              <small>Deze plaats en omgeving</small>
+            </span>
+          </label>
+          <label className="gebied">
+            <input type="radio" name="gebied" checked={heelLand} onChange={() => setHeelLand(true)} />
+            <span>
+              <strong>Rondreis door {plek.land}</strong>
+              <small>Het hele land</small>
+            </span>
+          </label>
+        </fieldset>
+      )}
+      {fout && <p role="alert">{ZOEKFOUT}</p>}
+      {al && <p>{al.naam} staat al op jullie lijst.</p>}
       <div className="knoppen">
-        <button type="submit" className="knop knop--accent knop--groei">Ja, zoek uit</button>
-        <Link to="/" className="knop">Nee, andere plek</Link>
+        {al ? (
+          <Link to={`/locatie/${al.id}`} className="knop knop--accent knop--groei">Bekijk {al.naam}</Link>
+        ) : (
+          <button type="submit" className="knop knop--accent knop--groei" disabled={bezig}>
+            {bezig ? 'Toevoegen…' : 'Ja, voeg toe'}
+          </button>
+        )}
+        <button type="button" className="knop" onClick={sluit}>Nee, andere plek</button>
       </div>
     </form>
   );
 }
 
-const STAPPEN = [
-  { naam: 'Goedkoopste vlucht', uitleg: 'Gevonden: € 890 p.p.', stand: 'klaar' },
-  { naam: 'Highlights voor tieners', uitleg: '6 gevonden: avontuur, strand, natuur', stand: 'klaar' },
-  { naam: 'Overnachten', uitleg: 'Eenvoudige hotels vergelijken', stand: 'bezig' },
-  { naam: 'Vervoer', uitleg: 'Wacht', stand: 'wacht' },
-  { naam: 'Eten', uitleg: 'Wacht', stand: 'wacht' },
-] as const;
-
-function StapIcoon({ stand }: { stand: (typeof STAPPEN)[number]['stand'] }) {
+/** Wat er bij de gekozen plek op de kaart te doen is. */
+export function PlaatsPaneel({ stand, sluit }: { stand: Keuzestap; sluit: () => void }) {
+  if (stand.stap === 'rust') return null;
+  if (stand.stap === 'gekozen') return <Bevestigen key={stand.plek.id} plek={stand.plek} begin={stand.heelLand} sluit={sluit} />;
   return (
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none">
-      {stand === 'klaar' && <path d="M5 10.5l3.2 3.2L15 7" stroke="var(--inkt)" strokeWidth="2" />}
-      {stand === 'bezig' && <circle cx="10" cy="10" r="7" stroke="var(--accent)" strokeWidth="2.5" strokeDasharray="30 14" />}
-      {stand === 'wacht' && <circle cx="10" cy="10" r="7" stroke="var(--wacht)" strokeWidth="1.5" />}
-    </svg>
-  );
-}
-
-function Uitzoeken() {
-  return (
-    <div className="paneel paneel--uitzoeken">
-      <div className="stapel-2">
-        <h2>Claude zoekt Costa Rica uit</h2>
-        <small>Je kunt intussen verder kijken op de kaart.</small>
-      </div>
-      <ul className="stappen">
-        {STAPPEN.map((s) => (
-          <li key={s.naam}>
-            <StapIcoon stand={s.stand} />
-            <span>
-              <strong>{s.naam}</strong>
-              <small>{s.uitleg}</small>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <Link to="/locatie/cr" className="knop">Bekijk wat er al is</Link>
+    <div className="paneel" role="status">
+      {stand.stap === 'zoekt' ? 'Plaats opzoeken…' : stand.tekst}
+      {stand.stap === 'melding' && <button type="button" className="knop" onClick={sluit}>Sluiten</button>}
     </div>
   );
 }
-
-export const PlaatsPaneel = ({ soort }: { soort: Paneel }) =>
-  soort === 'bevestigen' ? <Bevestigen /> : <Uitzoeken />;
