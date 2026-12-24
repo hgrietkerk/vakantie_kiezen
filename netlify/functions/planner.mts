@@ -1,8 +1,9 @@
-import type { Store } from '@netlify/blobs';
+import { getStore, type Store } from '@netlify/blobs';
 import type { Config, Context } from '@netlify/functions';
 import type { Gezinslid } from '../../src/data/types';
 import { isBezig, type Uitslag, type Uitzoekstand } from '../../src/lib/uitslag';
 import { neemBeurt, opslag } from '../lib/opslag.mts';
+import { OVERGEZET, zetOver } from '../lib/overzetten.mts';
 import { LEEG, leesWijziging, pasToe, type Opslag, type Wijziging } from '../../src/lib/opslag';
 
 // Elk gegeven heeft een eigen sleutel. Blobs kent geen transacties, dus zo
@@ -77,6 +78,10 @@ async function bewaar(store: Store, w: Exclude<Wijziging, { soort: 'uitzoeken' }
 export default async (req: Request, context: Context) => {
   const store = opslag(context);
   if (req.method === 'GET') {
+    if (context.deploy?.context === 'production' && !(await store.get(OVERGEZET))) {
+      // Lukt het niet, dan werkt de app gewoon door en volgt bij het volgende verzoek een nieuwe poging.
+      await zetOver(getStore({ name: 'vakantieplanner-deploy-preview', consistency: 'strong' }), store).catch(console.error);
+    }
     return Response.json(await lees(store), { headers: { 'cache-control': 'no-store' } });
   }
   const wijziging = leesWijziging(await req.json().catch(() => null));
