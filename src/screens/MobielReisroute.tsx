@@ -1,7 +1,7 @@
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Keuze } from '../components/Keuze';
 import { MobielScherm } from '../components/Pagina';
-import { usePlanner, vindLocatie } from '../lib/planner';
+import { usePlanner } from '../lib/planner';
 import { maakPassend, planRoute, routeStatus } from '../lib/route';
 import { dagenTekst } from '../lib/tekst';
 
@@ -12,7 +12,7 @@ export function MobielReisroute() {
   const route = routes.find((r) => r.id === id);
   if (!route) return <Navigate to="/routes" replace />;
 
-  const naam = vindLocatie(route.id)!.naam;
+  const { naam } = route;
   const { lijst, laatsteDag } = planRoute(route.stops);
   const over = reis.dagen - laatsteDag;
 
@@ -20,7 +20,7 @@ export function MobielReisroute() {
     <MobielScherm titel={`Reisroute ${naam}`} tab="routes">
       <Keuze
         variant="mobiel"
-        opties={routes.map((r) => ({ waarde: r.id, label: vindLocatie(r.id)!.naam }))}
+        opties={routes.map((r) => ({ waarde: r.id, label: r.naam }))}
         waarde={route.id}
         kies={(r) => navigate(`/routes/${r}`)}
       />
@@ -43,7 +43,7 @@ export function MobielReisroute() {
       <section className="m-stops">
         {[
           ...lijst,
-          { nr: null, naam: 'Naar huis', dagen: `Dag ${laatsteDag}`, wat: route.huis },
+          { nr: null, naam: 'Naar huis', dagen: `Dag ${laatsteDag}`, wat: 'Terugvlucht' },
         ].map((s) => (
           <div key={s.nr ?? 'huis'}>
             <span className={s.nr ? 'nummer' : 'nummer nummer--leeg'}>{s.nr}</span>

@@ -1,6 +1,5 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { Gezinslid, Locatie, Plaats, Reis, Route, Stop } from '../data/types';
-import { LOCATIES, ROUTES } from '../data/voorbeeld';
 import { GEZIN, STANDAARD_REIS } from './opslag';
 import { isBezig, maakLocatie } from './uitslag';
 import { useOpslag, type Fout } from './useOpslag';
@@ -55,8 +54,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     const plaatsen = Object.values(opslag.plaatsen)
       .map((p) => (opslag.uitslagen[p.id] ? maakLocatie(p, opslag.uitslagen[p.id]) : p))
       .sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
-    const alles: Plaats[] = [...LOCATIES, ...plaatsen];
-    const stemmen = Object.fromEntries(alles.map((l) => [l.id, opslag.stemmen[l.id] ?? []]));
+    const stemmen = Object.fromEntries(plaatsen.map((l) => [l.id, opslag.stemmen[l.id] ?? []]));
     return {
       ik,
       kiesIk: (lid) => {
@@ -75,7 +73,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       wisselStem: (locatie) =>
         ik && wijzig({ soort: 'stem', locatie, lid: ik, voor: !stemmen[locatie].includes(ik) }),
       plaatsen,
-      bestaande: (p) => alles.find((a) => a.id === p.id || (a.naam === p.naam && a.land === p.land)),
+      bestaande: (p) => plaatsen.find((a) => a.id === p.id || (a.naam === p.naam && a.land === p.land)),
       voegToe: ({ id, naam, land, lat, lon }) =>
         ik && wijzig({ soort: 'plaats', plaats: { id, naam, land, lat, lon, door: ik } }),
       verwijder: (id) => wijzig({ soort: 'plaatsWeg', id }),
@@ -85,7 +83,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         const bezig = isBezig(stand);
         return { bezig, fout: !!stand && !bezig };
       },
-      routes: ROUTES.map((r) => ({ ...r, ...opslag.routes[r.id] })),
+      routes: plaatsen.flatMap(({ id, naam }) => (opslag.routes[id] ? { id, naam, ...opslag.routes[id] } : [])),
       zetStops: (route, stops) => ik && wijzig({ soort: 'route', route, stops, door: ik }),
     };
   }, [opslag, ik, wijzig]);
@@ -121,8 +119,6 @@ export function usePlanner() {
   if (!planner) throw new Error('usePlanner hoort binnen PlannerProvider');
   return planner;
 }
-
-export const vindLocatie = (id?: string): Locatie | undefined => LOCATIES.find((l) => l.id === id);
 
 export const initiaal = (naam: string) => [...naam][0].toUpperCase();
 

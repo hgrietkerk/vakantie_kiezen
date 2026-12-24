@@ -7,8 +7,6 @@ import type { Uitslag, Uitzoekstand } from './uitslag';
 export const STANDAARD_REIS: Reis = { vertrek: '2027-07-10', speling: 2, dagen: 21, personen: 4 };
 
 export const GEZIN: Gezinslid[] = ['A', 'B', 'C', 'D'];
-export const LOCATIE_IDS = ['sl', 'vn', 'za', 'ba', 'cr'];
-export const ROUTE_IDS = ['cr', 'sl', 'ba'];
 
 /** Alles wat het gezin heeft vastgelegd. Wat ontbreekt, is nog niet gekozen. */
 export interface Opslag {
@@ -45,7 +43,8 @@ export function pasToe(o: Opslag, w: Wijziging): Opslag {
       const { [w.id]: _stemmen, ...stemmen } = o.stemmen;
       const { [w.id]: _stand, ...uitzoeken } = o.uitzoeken;
       const { [w.id]: _uitslag, ...uitslagen } = o.uitslagen;
-      return { ...o, plaatsen, stemmen, uitzoeken, uitslagen };
+      const { [w.id]: _route, ...routes } = o.routes;
+      return { ...o, plaatsen, stemmen, uitzoeken, uitslagen, routes };
     }
     case 'uitzoeken':
       return { ...o, uitzoeken: { ...o.uitzoeken, [w.id]: { stand: 'bezig', sinds: new Date().toISOString() } } };
@@ -84,10 +83,9 @@ function leesPlaats(x: unknown): Plaats | null {
 
 function leesStop(x: unknown): Stop | null {
   if (!isObject(x)) return null;
-  const { naam, wat, nachten, x: links, y: boven, aanZee } = x;
-  return isTekst(naam, 100) && isTekst(wat, 300) && isGeheel(nachten, 1, 99) &&
-    isGetal(links, 0, 100) && isGetal(boven, 0, 100) && typeof aanZee === 'boolean'
-    ? { naam, wat, nachten, x: links, y: boven, aanZee }
+  const { naam, wat, nachten, aanZee } = x;
+  return isTekst(naam, 100) && isTekst(wat, 300) && isGeheel(nachten, 1, 99) && typeof aanZee === 'boolean'
+    ? { naam, wat, nachten, aanZee }
     : null;
 }
 
@@ -112,15 +110,15 @@ export function leesWijziging(x: unknown): Wijziging | null {
     case 'naam':
       return isLid(x.lid) && isTekst(x.naam, 30) ? { soort: 'naam', lid: x.lid, naam: x.naam.trim() } : null;
     case 'stem':
-      return (LOCATIE_IDS.includes(x.locatie as string) || isPlaatsId(x.locatie)) && isLid(x.lid) && typeof x.voor === 'boolean'
-        ? { soort: 'stem', locatie: x.locatie as string, lid: x.lid, voor: x.voor }
+      return isPlaatsId(x.locatie) && isLid(x.lid) && typeof x.voor === 'boolean'
+        ? { soort: 'stem', locatie: x.locatie, lid: x.lid, voor: x.voor }
         : null;
     case 'route': {
-      if (!ROUTE_IDS.includes(x.route as string) || !isLid(x.door) || !Array.isArray(x.stops)) return null;
+      if (!isPlaatsId(x.route) || !isLid(x.door) || !Array.isArray(x.stops)) return null;
       if (!x.stops.length || x.stops.length > 40) return null;
       const stops = x.stops.map(leesStop);
       return stops.every((s) => s !== null)
-        ? { soort: 'route', route: x.route as string, stops, door: x.door }
+        ? { soort: 'route', route: x.route, stops, door: x.door }
         : null;
     }
     default:

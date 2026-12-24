@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ROUTES } from '../data/voorbeeld';
 import { maakPassend, planRoute, routeStatus, verplaats } from './route';
 
-const cr = ROUTES[0].stops;
+const cr = [['San José', 1], ['La Fortuna', 4], ['Monteverde', 3], ['Santa Teresa', 6], ['Uvita', 4]].map(([naam, n]) => ({
+  naam: String(naam), wat: '', nachten: Number(n), aanZee: false,
+}));
 const nachten = (stops: typeof cr) => stops.map((s) => s.nachten);
 
 describe('planRoute', () => {

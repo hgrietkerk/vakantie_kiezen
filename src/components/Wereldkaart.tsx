@@ -5,7 +5,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import type { Locatie, Plaats } from '../data/types';
-import { LOCATIES } from '../data/voorbeeld';
 import { NIVEAU, type Plek } from '../lib/plaatsen';
 import { usePlanner } from '../lib/planner';
 import { euro } from '../lib/tekst';
@@ -60,7 +59,6 @@ function Punt({ kaart, lat, lon, anker = 'center', children }: PuntProps) {
 function Speld({ kaart, plaats, klein }: { kaart: Kaart; plaats: Plaats | Locatie; klein?: boolean }) {
   const { stemmen } = usePlanner();
   const totaal = 'totaal' in plaats ? euro(plaats.totaal) : null;
-  const onder = 'onder' in plaats && plaats.onder;
   if (klein) {
     return (
       <Punt kaart={kaart} lat={plaats.lat} lon={plaats.lon}>
@@ -71,8 +69,8 @@ function Speld({ kaart, plaats, klein }: { kaart: Kaart; plaats: Plaats | Locati
     );
   }
   return (
-    <Punt kaart={kaart} lat={plaats.lat} lon={plaats.lon} anker={onder ? 'top' : 'bottom'}>
-      <Link to={`/locatie/${plaats.id}`} className={onder ? 'speld speld--onder' : 'speld'}>
+    <Punt kaart={kaart} lat={plaats.lat} lon={plaats.lon} anker="bottom">
+      <Link to={`/locatie/${plaats.id}`} className="speld">
         <span className="speld__label">
           <strong>{plaats.naam}</strong>
           <span className="speld__regel">
@@ -180,7 +178,7 @@ export default function Wereldkaart({ klein, plek, volg, opKlik }: KaartProps) {
               <span className="thuis"><span>Amsterdam</span><i /></span>
             </Punt>
           )}
-          {[...LOCATIES, ...plaatsen].map((l) => <Speld key={l.id} kaart={kaart} plaats={l} klein={klein} />)}
+          {plaatsen.map((l) => <Speld key={l.id} kaart={kaart} plaats={l} klein={klein} />)}
           {plek && <Punt kaart={kaart} lat={plek.lat} lon={plek.lon}><span className="plek" /></Punt>}
           <div className="zoom">
             <button type="button" aria-label="Inzoomen" onClick={() => kaart.zoomIn()}>+</button>

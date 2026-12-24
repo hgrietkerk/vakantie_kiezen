@@ -14,7 +14,7 @@ npm run dev
 - `src/screens` – één bestand per scherm; `Mobiel*` is het telefoonontwerp (smaller dan 768px)
 - `src/components` – gedeelde onderdelen
 - `src/lib` – reisgegevens en stemmen (`planner.tsx`), routeberekening (`route.ts`), teksten
-- `src/data/voorbeeld.ts` – alle voorbeeldgegevens
+- `src/data/types.ts` – de gegevens waar de app mee werkt
 
 ## Opslag
 
@@ -40,4 +40,13 @@ prijzen van een toegevoegde plaats. Dat loopt via Netlify AI Gateway en kost Net
 sleutel is niet nodig. `netlify/lib/opslag.mts` begrenst het aantal plaatsen per dag. Het verbruik per
 plaats staat in de functielogs. Lokaal werkt dit alleen als het project aan Netlify is gekoppeld.
 
-De vijf vaste locaties, de vluchtenlijst en de reisroutes zijn nog voorbeelden.
+## Weer
+
+Het weer komt van [Open-Meteo](https://open-meteo.com): het gemiddelde van de reisperiode in de laatste vijf
+jaar, zie `src/lib/weer.ts`. De browser vraagt het zelf op, zonder sleutel. Gratis voor niet-commercieel
+gebruik; de bronvermelding onder de blokjes is verplicht.
+
+## Nog niet af
+
+Claude kan nog geen reisroutes voorstellen, dus het scherm Reisroutes is leeg. Het scherm om een route aan te
+passen is er wel al. Vluchtprijzen zijn schattingen.

@@ -1,9 +1,8 @@
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Keuze } from '../components/Keuze';
 import { Pagina } from '../components/Pagina';
-import { Routekaart } from '../components/Routekaart';
 import { Teller } from '../components/Teller';
-import { usePlanner, vindLocatie } from '../lib/planner';
+import { usePlanner } from '../lib/planner';
 import { maakPassend, planRoute, routeStatus, verplaats } from '../lib/route';
 import { aantal, dagenTekst } from '../lib/tekst';
 
@@ -24,7 +23,7 @@ export function Reisroute() {
   const route = routes.find((r) => r.id === id);
   if (!route) return <Navigate to="/routes" replace />;
 
-  const naam = vindLocatie(route.id)!.naam;
+  const { naam } = route;
   const { stops } = route;
   const { lijst, laatsteDag } = planRoute(stops);
   const over = reis.dagen - laatsteDag;
@@ -37,7 +36,7 @@ export function Reisroute() {
       <div className="tussen">
         <Keuze
           variant="locatie"
-          opties={routes.map((r) => ({ waarde: r.id, label: vindLocatie(r.id)!.naam }))}
+          opties={routes.map((r) => ({ waarde: r.id, label: r.naam }))}
           waarde={route.id}
           kies={(r) => navigate(`/routes/${r}`)}
         />
@@ -67,8 +66,7 @@ export function Reisroute() {
           />
         </div>
       </div>
-      <div className="kolommen">
-        <section className="hoofd stapel">
+        <section className="stapel">
           <div className="status" aria-live="polite">
             <strong>{routeStatus(over)}</strong>
             {over !== 0 && (
@@ -109,13 +107,11 @@ export function Reisroute() {
             <span className="stop__dagen">Dag {laatsteDag}</span>
             <div className="stapel">
               <h2>Naar huis</h2>
-              <span>{route.huis}</span>
+              <span>Terugvlucht</span>
             </div>
           </article>
           <div><button type="button" className="knop">Stop toevoegen</button></div>
         </section>
-        <aside className="zij zij--440"><Routekaart route={route} /></aside>
-      </div>
     </Pagina>
   );
 }

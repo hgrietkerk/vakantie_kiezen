@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { MobielScherm, Pagina } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
 import { PlaatsActies, Zoekmelding } from '../components/Uitzoeken';
+import { Weer } from '../components/Weer';
 import type { Plaats as PlaatsType } from '../data/types';
 import { usePlanner } from '../lib/planner';
 import { useMobiel } from '../lib/useMobiel';
@@ -24,7 +25,7 @@ export function Plaats({ plaats: p }: { plaats: PlaatsType }) {
           </div>
           <span className="grijs">{herkomst}</span>
         </header>
-        <div className="m-plaats"><Zoekmelding id={p.id} /></div>
+        <div className="m-plaats stapel-24"><Zoekmelding id={p.id} /><Weer plaats={p} /></div>
         <div className="m-acties"><PlaatsActies plaats={p} /></div>
       </MobielScherm>
     );
@@ -40,7 +41,7 @@ export function Plaats({ plaats: p }: { plaats: PlaatsType }) {
         <div className="knoppen"><PlaatsActies plaats={p} /></div>
       </div>
       <div className="kolommen">
-        <div className="hoofd"><Zoekmelding id={p.id} /></div>
+        <div className="hoofd stapel-24"><Zoekmelding id={p.id} /><Weer plaats={p} /></div>
         <aside className="zij zij--440"><Stemmen id={p.id} /></aside>
       </div>
     </Pagina>

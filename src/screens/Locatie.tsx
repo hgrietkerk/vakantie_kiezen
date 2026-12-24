@@ -4,9 +4,10 @@ import { Keuze } from '../components/Keuze';
 import { Pagina } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
 import { PlaatsActies, Zoekmelding } from '../components/Uitzoeken';
+import { Weer } from '../components/Weer';
 import type { Categorie, Locatie as LocatieType, Onderzoek } from '../data/types';
 import { GEZIN } from '../lib/opslag';
-import { initiaal, usePlanner, vindLocatie } from '../lib/planner';
+import { initiaal, usePlanner } from '../lib/planner';
 import { euro } from '../lib/tekst';
 import { Plaats } from './Plaats';
 
@@ -105,7 +106,7 @@ function Kosten({ onderzoek: o }: { onderzoek: Onderzoek }) {
 }
 
 export function Bronnen({ onderzoek: o }: { onderzoek: Onderzoek }) {
-  if (!o.bronnen?.length) return null;
+  if (!o.bronnen.length) return null;
   return (
     <section className="stapel-8">
       <h2 className="kop-20">Bronnen</h2>
@@ -118,22 +119,20 @@ export function Bronnen({ onderzoek: o }: { onderzoek: Onderzoek }) {
   );
 }
 
-function Uitgezocht({ locatie: l, onderzoek: o }: { locatie: LocatieType; onderzoek: Onderzoek }) {
+function Uitgezocht({ locatie: l }: { locatie: LocatieType }) {
+  const o = l.onderzoek;
   return (
     <div className="kolommen">
       <div className="hoofd stapel-24">
         <div className="foto">Foto van {l.naam}</div>
         <Activiteiten onderzoek={o} />
-        <section className="tip">
-          <h2>In jullie periode</h2>
-          <p>{o.periode}</p>
-        </section>
+        <Weer plaats={l} toelichting={o.periode} />
       </div>
       <aside className="zij zij--440 stapel-24">
         <Stemmen id={l.id} />
         <Kosten onderzoek={o} />
         <section className="blok stapel-12">
-          <h2>{o.reis ? 'Vlucht' : 'Goedkoopste vlucht'}</h2>
+          <h2>Vlucht</h2>
           <div className="vluchtregel">
             <span className="stapel">
               <strong>{o.vlucht.traject}</strong>
@@ -142,7 +141,6 @@ function Uitgezocht({ locatie: l, onderzoek: o }: { locatie: LocatieType; onderz
             </span>
             <strong className="vluchtregel__prijs">{euro(l.vlucht)} p.p.</strong>
           </div>
-          {!o.reis && <Link to={`/locatie/${l.id}/vluchten`} className="knop">Alle vluchten en link toevoegen</Link>}
         </section>
         <Bronnen onderzoek={o} />
       </aside>
@@ -150,39 +148,13 @@ function Uitgezocht({ locatie: l, onderzoek: o }: { locatie: LocatieType; onderz
   );
 }
 
-/** Voor locaties waarvan alleen de prijs en de vlucht bekend zijn. */
-function AlleenPrijs({ locatie: l }: { locatie: LocatieType }) {
-  return (
-    <div className="kolommen">
-      <div className="hoofd stapel-24">
-        <div className="foto">Foto van {l.naam}</div>
-        <section className="tip">
-          <h2>Nog geen details</h2>
-          <p>Van deze locatie zijn alleen de vluchtprijs en het totaal bekend.</p>
-        </section>
-      </div>
-      <aside className="zij zij--440 stapel-24">
-        <Stemmen id={l.id} />
-        <section className="blok stapel-12">
-          <h2>Wat kost het</h2>
-          <div className="vluchtregel"><span>Vlucht</span><strong>{euro(l.vlucht)} p.p.</strong></div>
-          <div className="vluchtregel"><span>Totaal</span><strong className="vluchtregel__prijs">{euro(l.totaal)}</strong></div>
-          <small>Voorbeeldbedragen. Totaal voor 4 personen, 3 weken.</small>
-        </section>
-      </aside>
-    </div>
-  );
-}
-
 export function Locatie() {
-  const { routes, naam, plaatsen } = usePlanner();
+  const { naam, plaatsen } = usePlanner();
   const { id } = useParams();
-  const plaats = plaatsen.find((p) => p.id === id);
-  if (plaats && !('totaal' in plaats)) return <Plaats key={plaats.id} plaats={plaats} />;
-  const l = plaats ?? vindLocatie(id);
+  const l = plaatsen.find((p) => p.id === id);
   if (!l) return <Navigate to="/" replace />;
+  if (!('totaal' in l)) return <Plaats key={l.id} plaats={l} />;
   const o = l.onderzoek;
-  const heeftRoute = routes.some((r) => r.id === l.id);
 
   return (
     <Pagina titel={l.naam} tab="kaart" key={l.id}>
@@ -191,18 +163,13 @@ export function Locatie() {
           <Link to="/" className="terug">Terug naar de kaart</Link>
           <h1 className="titel-groot">{l.naam}</h1>
           <span className="grijs">
-            {o
-              ? `${o.soort}, toegevoegd door ${naam(l.door)}. Uitgezocht door Claude op ${o.uitgezochtOp}.`
-              : `Toegevoegd door ${naam(l.door)}.`}
+            {o.soort}, toegevoegd door {naam(l.door)}. Uitgezocht door Claude op {o.uitgezochtOp}.
           </span>
         </div>
-        <div className="knoppen">
-          {plaats && <PlaatsActies plaats={plaats} opnieuw />}
-          {!plaats && <Link to={heeftRoute ? `/routes/${l.id}` : '/routes'} className="knop knop--accent">Maak reisroute</Link>}
-        </div>
+        <div className="knoppen"><PlaatsActies plaats={l} opnieuw /></div>
       </div>
-      {plaats && <Zoekmelding id={plaats.id} reis={o?.reis} />}
-      {o ? <Uitgezocht locatie={l} onderzoek={o} /> : <AlleenPrijs locatie={l} />}
+      <Zoekmelding id={l.id} reis={o.reis} />
+      <Uitgezocht locatie={l} />
     </Pagina>
   );
 }

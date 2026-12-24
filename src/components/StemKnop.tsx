@@ -1,4 +1,4 @@
-import { usePlanner, useStem, vindLocatie } from '../lib/planner';
+import { usePlanner, useStem } from '../lib/planner';
 import { stemmenTekst } from '../lib/tekst';
 import { Hart } from './Hart';
 
@@ -12,7 +12,7 @@ interface Props {
 export function StemKnop({ id, toon = 'actie', groot }: Props) {
   const { stemmers, mee, wissel } = useStem(id);
   const { plaatsen } = usePlanner();
-  const naam = (vindLocatie(id) ?? plaatsen.find((p) => p.id === id))?.naam;
+  const naam = plaatsen.find((p) => p.id === id)?.naam;
   const n = stemmers.length;
   const tekst = { actie: mee ? 'Gestemd' : 'Stem', stemmen: stemmenTekst(n), aantal: n }[toon];
   const klasse = ['stemknop', groot && 'stemknop--groot', toon === 'aantal' && 'stemknop--smal'];

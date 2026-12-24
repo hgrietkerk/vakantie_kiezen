@@ -4,8 +4,6 @@ import { MobielScherm } from '../components/Pagina';
 import { PlaatsPaneel } from '../components/PlaatsPaneel';
 import { StemKnop } from '../components/StemKnop';
 import { Zoeken } from '../components/Zoeken';
-import type { Locatie, Plaats } from '../data/types';
-import { LOCATIES } from '../data/voorbeeld';
 import { usePlanner } from '../lib/planner';
 import { datum, duurTekst, euro, spelingTekst } from '../lib/tekst';
 import { usePlaatsKiezen } from '../lib/usePlaatsKiezen';
@@ -13,7 +11,6 @@ import { usePlaatsKiezen } from '../lib/usePlaatsKiezen';
 export function MobielKaart() {
   const { reis, plaatsen } = usePlanner();
   const { stand, plek, volg, klik, kies, sluit } = usePlaatsKiezen();
-  const locaties: (Plaats | Locatie)[] = [...[...LOCATIES].sort((a, b) => a.totaal - b.totaal), ...plaatsen];
 
   return (
     <MobielScherm titel="Kaart" tab="kaart">
@@ -33,7 +30,8 @@ export function MobielKaart() {
       ) : (
         <section className="m-locaties">
           <Zoeken kies={kies} begin={sluit} />
-          {locaties.map((l) => (
+          {!plaatsen.length && <p className="grijs">Nog geen locaties. Zoek een plaats of tik op de kaart om er een toe te voegen.</p>}
+          {plaatsen.map((l) => (
             <div key={l.id} className="m-locatie">
               <Link to={`/locatie/${l.id}`}>
                 <span className="stapel">
