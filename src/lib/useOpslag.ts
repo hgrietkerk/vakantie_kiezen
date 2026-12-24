@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isBezig } from './uitslag';
 import { pasToe, type Opslag, type Wijziging } from './opslag';
 
 const API = '/api/planner';
 const VERVERS_MS = 20_000;
+/** Als Claude iets uitzoekt, willen we de uitslag snel zien. */
+const VERVERS_BEZIG_MS = 5_000;
+
+export type Fout = 'laden' | 'bewaren' | 'limiet';
 
 async function haalOp(): Promise<Opslag> {
   const antwoord = await fetch(API);
@@ -10,13 +15,20 @@ async function haalOp(): Promise<Opslag> {
   return antwoord.json();
 }
 
+const stuur = (adres: string, inhoud: unknown) =>
+  fetch(adres, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(inhoud),
+  });
+
 /**
  * De gedeelde gegevens. Wijzigingen zijn direct zichtbaar en worden op volgorde
  * bewaard; wijzigingen van anderen komen binnen bij het verversen.
  */
 export function useOpslag() {
   const [opslag, setOpslag] = useState<Opslag | null>(null);
-  const [fout, setFout] = useState<'laden' | 'bewaren' | null>(null);
+  const [fout, setFout] = useState<Fout | null>(null);
   const rij = useRef<Promise<unknown>>(Promise.resolve());
   const wachtend = useRef(0);
   const versie = useRef(0);
@@ -36,18 +48,23 @@ export function useOpslag() {
     }
   }, []);
 
+  const bezig = !!opslag && Object.values(opslag.uitzoeken).some((s) => isBezig(s));
+
+  useEffect(() => {
+    void ververs();
+  }, [ververs]);
+
   useEffect(() => {
     const alsZichtbaar = () => {
       if (document.visibilityState === 'visible') void ververs();
     };
-    void ververs();
-    const klok = setInterval(alsZichtbaar, VERVERS_MS);
+    const klok = setInterval(alsZichtbaar, bezig ? VERVERS_BEZIG_MS : VERVERS_MS);
     document.addEventListener('visibilitychange', alsZichtbaar);
     return () => {
       clearInterval(klok);
       document.removeEventListener('visibilitychange', alsZichtbaar);
     };
-  }, [ververs]);
+  }, [ververs, bezig]);
 
   const wijzig = useCallback(
     (w: Wijziging) => {
@@ -55,22 +72,23 @@ export function useOpslag() {
       wachtend.current++;
       setOpslag((o) => o && pasToe(o, w));
       rij.current = rij.current.then(async () => {
-        let gelukt = false;
+        let mislukt: Fout | null = 'bewaren';
         try {
-          const antwoord = await fetch(API, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify(w),
-          });
+          const antwoord = await stuur(API, w);
+          if (antwoord.status === 429) mislukt = 'limiet';
           if (!antwoord.ok) throw new Error(`Bewaren mislukt (${antwoord.status})`);
-          gelukt = true;
+          if (w.soort === 'uitzoeken') {
+            const start = await stuur('/api/uitzoeken', { id: w.id });
+            if (!start.ok) throw new Error(`Uitzoeken starten mislukt (${start.status})`);
+          }
+          mislukt = null;
         } catch (e) {
           console.error(e);
         }
         wachtend.current--;
-        setFout(gelukt ? null : 'bewaren');
+        setFout(mislukt);
         // Toon weer wat er echt is vastgelegd.
-        if (!gelukt) await ververs();
+        if (mislukt) await ververs();
       });
     },
     [ververs],

@@ -1,16 +1,18 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { MobielScherm } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
+import { PlaatsActies, Zoekmelding } from '../components/Uitzoeken';
 import { usePlanner, vindLocatie } from '../lib/planner';
 import { euro } from '../lib/tekst';
+import { Bronnen } from './Locatie';
 import { Plaats } from './Plaats';
 
 export function MobielLocatie() {
   const { routes, plaatsen } = usePlanner();
   const { id } = useParams();
-  const l = vindLocatie(id);
   const plaats = plaatsen.find((p) => p.id === id);
-  if (plaats) return <Plaats key={plaats.id} plaats={plaats} />;
+  if (plaats && !('totaal' in plaats)) return <Plaats key={plaats.id} plaats={plaats} />;
+  const l = plaats ?? vindLocatie(id);
   if (!l) return <Navigate to="/" replace />;
   const o = l.onderzoek;
   const kosten = o?.kosten ?? [{ naam: 'Vlucht', bedrag: l.vlucht, per: 'p.p.', aantal: 4, eenheid: 'personen' }];
@@ -25,6 +27,7 @@ export function MobielLocatie() {
           <StemKnop id={l.id} toon="aantal" />
         </div>
       </header>
+      {plaats && <div className="m-plaats"><Zoekmelding id={plaats.id} reis={o?.reis} /></div>}
       <div className="foto foto--mobiel">Foto van {l.naam}</div>
       <section className="m-lijst">
         <div className="m-lijst__kop">
@@ -50,9 +53,17 @@ export function MobielLocatie() {
           ))}
         </section>
       )}
+      {o?.reis && (
+        <section className="m-lijst m-lijst--tweede stapel-12">
+          <p>{o.periode}</p>
+          <small>{o.kostenToelichting}</small>
+          <Bronnen onderzoek={o} />
+        </section>
+      )}
       <div className="m-acties">
-        {o && <Link to={`/locatie/${l.id}/vluchten`} className="knop">Vluchten</Link>}
-        <Link to={route} className="knop knop--accent">Maak reisroute</Link>
+        {plaats && <PlaatsActies plaats={plaats} opnieuw />}
+        {o && !plaats && <Link to={`/locatie/${l.id}/vluchten`} className="knop">Vluchten</Link>}
+        {!plaats && <Link to={route} className="knop knop--accent">Maak reisroute</Link>}
       </div>
     </MobielScherm>
   );

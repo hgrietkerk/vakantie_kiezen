@@ -73,6 +73,7 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 /* Knoppen en velden */
 .knop { min-height: 46px; padding: 0 18px; background: var(--wit); color: var(--inkt); border: var(--lijn); border-radius: var(--hoek); font: 600 15px var(--letter); display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
 .knop--accent, .knop--accent:hover { background: var(--accent); border-color: var(--accent); color: var(--wit); }
+.knop:disabled { opacity: 0.6; cursor: default; }
 .knop--groei { flex: 1; }
 .knoppen { display: flex; flex-wrap: wrap; gap: 10px; }
 .vierkant { width: 46px; height: 46px; padding: 0; border: var(--lijn); border-radius: var(--hoek); font: 600 20px var(--letter); }
@@ -200,6 +201,8 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 .vertrekdagen button { min-height: 72px; padding: 8px; border: var(--lijn); border-radius: var(--hoek); font: 500 15px var(--letter); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .vertrekdagen button[aria-pressed='true'] { background: var(--inkt); color: var(--wit); }
 .vertrekdagen strong { font-size: 18px; font-weight: 700; }
+.bronnen { margin: 0; padding-left: 20px; }
+.bronnen li { padding: 4px 0; overflow-wrap: anywhere; }
 .controle { padding-top: 16px; border-top: 1px solid var(--haarlijn); display: flex; flex-direction: column; gap: 10px; }
 
 /* Instellingen */

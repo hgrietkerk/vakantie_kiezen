@@ -33,5 +33,11 @@ De kaart komt van [OpenFreeMap](https://openfreemap.org), het zoeken van
 [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) (OpenStreetMap). Beide zijn gratis en
 zonder sleutel. Nominatim staat één verzoek per seconde toe; `src/lib/plaatsen.ts` houdt zich daaraan.
 
-Bedragen, vluchten en het uitzoekwerk van Claude zijn nog voorbeelden. Zelf toegevoegde plaatsen hebben die
-gegevens nog niet.
+## Uitzoeken door Claude
+
+`netlify/functions/uitzoeken.mts` laat Claude op de achtergrond op internet zoeken naar activiteiten en
+prijzen van een toegevoegde plaats. Dat loopt via Netlify AI Gateway en kost Netlify-tegoed; een eigen
+sleutel is niet nodig. `netlify/lib/opslag.mts` begrenst het aantal plaatsen per dag. Het verbruik per
+plaats staat in de functielogs. Lokaal werkt dit alleen als het project aan Netlify is gekoppeld.
+
+De vijf vaste locaties, de vluchtenlijst en de reisroutes zijn nog voorbeelden.

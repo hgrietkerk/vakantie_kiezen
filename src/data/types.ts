@@ -1,6 +1,6 @@
 export type Gezinslid = 'A' | 'B' | 'C' | 'D';
 
-export type Categorie = 'Avontuur' | 'Strand' | 'Natuur';
+export type Categorie = 'Avontuur' | 'Strand' | 'Natuur' | 'Cultuur';
 
 export interface Activiteit {
   naam: string;
@@ -28,6 +28,9 @@ export interface Onderzoek {
   kostenToelichting: string;
   vlucht: { traject: string; vertrek: string; overstap: string };
   bestemming: string;
+  /** De reis waarvoor de bedragen gelden; ontbreekt bij de voorbeelden. */
+  reis?: Reis;
+  bronnen?: { titel: string; url: string }[];
 }
 
 /** Een plaats op de kaart waarop het gezin kan stemmen. */

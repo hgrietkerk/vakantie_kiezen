@@ -1,6 +1,8 @@
-import { getStore, type Store } from '@netlify/blobs';
+import type { Store } from '@netlify/blobs';
 import type { Config, Context } from '@netlify/functions';
 import type { Gezinslid } from '../../src/data/types';
+import { isBezig, type Uitslag, type Uitzoekstand } from '../../src/lib/uitslag';
+import { neemBeurt, opslag } from '../lib/opslag.mts';
 import { LEEG, leesWijziging, pasToe, type Opslag, type Wijziging } from '../../src/lib/opslag';
 
 // Elk gegeven heeft een eigen sleutel. Blobs kent geen transacties, dus zo
@@ -9,23 +11,22 @@ import { LEEG, leesWijziging, pasToe, type Opslag, type Wijziging } from '../../
 //   plaatsen/<id>         een plaats die het gezin heeft toegevoegd
 //   namen/<lid>           naam van een gezinslid
 //   stemmen/<loc>/<lid>   bestaat zolang iemand op de locatie stemt
+//   uitzoeken/<id>        Claude is met de plaats bezig, of het is mislukt
+//   uitslagen/<id>        wat Claude over de plaats heeft gevonden
 //   routes/<id>           stops en wie de route het laatst wijzigde
-
-/** Productie en previews krijgen elk een eigen store, zodat testen geen echte keuzes raakt. */
-function opslag(context: Context): Store {
-  const omgeving = context.deploy?.context ?? 'dev';
-  const name = omgeving === 'production' ? 'vakantieplanner' : `vakantieplanner-${omgeving.replace(/[^\w-]/g, '-')}`.slice(0, 64);
-  return getStore({ name, consistency: 'strong' });
-}
 
 async function lees(store: Store): Promise<Opslag> {
   const { blobs } = await store.list();
+  const uitzoeken: Record<string, Uitzoekstand> = {};
+  const uitslagen: Record<string, Uitslag> = {};
   const wijzigingen = await Promise.all(
     blobs.map(async ({ key }): Promise<unknown> => {
       const [soort, id, lid] = key.split('/');
       if (soort === 'stemmen') return { soort: 'stem', locatie: id, lid, voor: true };
       const waarde = await store.get(key, { type: 'json' });
       if (waarde === null) return null; // net verwijderd
+      if (soort === 'uitzoeken') uitzoeken[id] = waarde;
+      if (soort === 'uitslagen') uitslagen[id] = waarde;
       if (soort === 'reis') return { soort: 'reis', reis: waarde };
       if (soort === 'plaatsen') return { soort: 'plaats', plaats: waarde };
       if (soort === 'namen') return { soort: 'naam', lid: id, naam: waarde };
@@ -33,17 +34,32 @@ async function lees(store: Store): Promise<Opslag> {
       return null;
     }),
   );
-  return wijzigingen.map(leesWijziging).filter((w) => w !== null).reduce(pasToe, LEEG);
+  const basis = { ...LEEG, uitzoeken, uitslagen };
+  return wijzigingen.map(leesWijziging).filter((w) => w !== null).reduce(pasToe, basis);
 }
 
-async function bewaar(store: Store, w: Wijziging) {
+/** Zet een plaats klaar voor /api/uitzoeken. */
+async function startUitzoeken(store: Store, id: string): Promise<Response> {
+  const [plaats, stand] = await Promise.all([
+    store.get(`plaatsen/${id}`),
+    store.get(`uitzoeken/${id}`, { type: 'json' }) as Promise<Uitzoekstand | null>,
+  ]);
+  if (!plaats) return Response.json({ fout: 'Onbekende plaats' }, { status: 404 });
+  if (!isBezig(stand ?? undefined)) {
+    if (!(await neemBeurt())) return Response.json({ fout: 'Maximum van vandaag bereikt' }, { status: 429 });
+    await store.setJSON(`uitzoeken/${id}`, { stand: 'bezig', sinds: new Date().toISOString() } satisfies Uitzoekstand);
+  }
+  return new Response(null, { status: 204 });
+}
+
+async function bewaar(store: Store, w: Exclude<Wijziging, { soort: 'uitzoeken' }>) {
   switch (w.soort) {
     case 'reis':
       return store.setJSON('reis', w.reis);
     case 'plaats':
       return store.setJSON(`plaatsen/${w.plaats.id}`, w.plaats);
     case 'plaatsWeg': {
-      await store.delete(`plaatsen/${w.id}`);
+      await Promise.all(['plaatsen', 'uitzoeken', 'uitslagen'].map((soort) => store.delete(`${soort}/${w.id}`)));
       const { blobs } = await store.list({ prefix: `stemmen/${w.id}/` });
       return Promise.all(blobs.map(({ key }) => store.delete(key)));
     }
@@ -65,6 +81,7 @@ export default async (req: Request, context: Context) => {
   }
   const wijziging = leesWijziging(await req.json().catch(() => null));
   if (!wijziging) return Response.json({ fout: 'Ongeldige wijziging' }, { status: 400 });
+  if (wijziging.soort === 'uitzoeken') return startUitzoeken(store, wijziging.id);
   await bewaar(store, wijziging);
   return new Response(null, { status: 204 });
 };
