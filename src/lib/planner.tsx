@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import type { Gezinslid, Locatie, Plaats, Reis, Route, Stop } from '../data/types';
+import type { Bereik, Gezinslid, Locatie, Plaats, Reis, Route, Stop } from '../data/types';
 import { GEZIN, STANDAARD_REIS } from './opslag';
 import { isBezig, maakLocatie } from './uitslag';
 import { useOpslag, type Fout } from './useOpslag';
@@ -20,7 +20,7 @@ interface Planner {
   bestaande: (p: Pick<Plaats, 'id' | 'naam' | 'land'>) => Plaats | undefined;
   voegToe: (p: Omit<Plaats, 'door'>) => void;
   verwijder: (id: string) => void;
-  zoekUit: (id: string) => void;
+  zoekUit: (id: string, bereik: Bereik) => void;
   zoekstand: (id: string) => { bezig: boolean; fout: boolean };
   routes: Route[];
   zetStops: (id: string, stops: Stop[]) => void;
@@ -77,7 +77,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       voegToe: ({ id, naam, land, lat, lon }) =>
         ik && wijzig({ soort: 'plaats', plaats: { id, naam, land, lat, lon, door: ik } }),
       verwijder: (id) => wijzig({ soort: 'plaatsWeg', id }),
-      zoekUit: (id) => wijzig({ soort: 'uitzoeken', id }),
+      zoekUit: (id, bereik) => wijzig({ soort: 'uitzoeken', id, bereik }),
       zoekstand: (id) => {
         const stand = opslag.uitzoeken[id];
         const bezig = isBezig(stand);

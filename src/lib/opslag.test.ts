@@ -10,7 +10,7 @@ describe('leesWijziging', () => {
     { soort: 'reis', reis: REIS },
     { soort: 'plaats', plaats: PLAATS },
     { soort: 'plaatsWeg', id: 'r41977' },
-    { soort: 'uitzoeken', id: 'r41977' },
+    { soort: 'uitzoeken', id: 'r41977', bereik: 'regio' },
     { soort: 'stem', locatie: 'r41977', lid: 'A', voor: true },
     { soort: 'naam', lid: 'A', naam: 'Test' },
     { soort: 'route', route: 'r41977', stops: [STOP], door: 'C' },
@@ -23,7 +23,8 @@ describe('leesWijziging', () => {
     { soort: 'plaats', plaats: { ...PLAATS, id: 'sl' } },
     { soort: 'plaats', plaats: { ...PLAATS, lat: 91 } },
     { soort: 'plaatsWeg', id: 'vn' },
-    { soort: 'uitzoeken', id: 'vn' },
+    { soort: 'uitzoeken', id: 'vn', bereik: 'stad' },
+    { soort: 'uitzoeken', id: 'r41977', bereik: 'wereld' },
     { soort: 'stem', locatie: '../reis', lid: 'A', voor: true },
     { soort: 'stem', locatie: 'r41977', lid: 'E', voor: true },
     // Van de voorbeelden die er vroeger in zaten; staat nog in de opslag.

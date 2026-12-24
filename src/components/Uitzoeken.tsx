@@ -1,12 +1,25 @@
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { Plaats, Reis } from '../data/types';
+import type { Bereik, Locatie, Onderzoek, Plaats, Reis } from '../data/types';
 import { usePlanner } from '../lib/planner';
+import { bereikTekst } from '../lib/tekst';
+
+const UITLEG: Record<Bereik, (p: Plaats) => string> = {
+  stad: () => 'Vast verblijf, met uitstapjes in de directe omgeving',
+  regio: () => 'Rondreis in de streek, tot een paar uur rijden',
+  land: (p) => `Rondreis door ${p.land}, met ${p.naam} op de route. Extra vluchten en vervoer tellen mee in de kosten`,
+};
+const BEREIKEN: Bereik[] = ['stad', 'regio', 'land'];
 
 /** Verwijderen en (opnieuw) laten uitzoeken van een plaats die het gezin zelf toevoegde. */
-export function PlaatsActies({ plaats: p, opnieuw }: { plaats: Plaats; opnieuw?: boolean }) {
+export function PlaatsActies({ plaats: p }: { plaats: Plaats | Locatie }) {
   const navigate = useNavigate();
   const { stemmen, verwijder, zoekUit, zoekstand } = usePlanner();
   const { bezig } = zoekstand(p.id);
+  const venster = useRef<HTMLDialogElement>(null);
+  const kop = useId();
+  const onderzoek = 'totaal' in p ? p.onderzoek : undefined;
+  const [bereik, setBereik] = useState<Bereik | undefined>(onderzoek?.bereik);
 
   const weg = () => {
     const n = stemmen[p.id].length;
@@ -15,13 +28,58 @@ export function PlaatsActies({ plaats: p, opnieuw }: { plaats: Plaats; opnieuw?:
     verwijder(p.id);
   };
 
+  const start = (e: FormEvent) => {
+    e.preventDefault();
+    if (!bereik) return;
+    venster.current?.close();
+    zoekUit(p.id, bereik);
+  };
+
   return (
     <>
       <button type="button" className="knop" onClick={weg}>Verwijderen</button>
-      <button type="button" className={opnieuw ? 'knop' : 'knop knop--accent'} disabled={bezig} onClick={() => zoekUit(p.id)}>
-        {bezig ? 'Claude is bezig…' : opnieuw ? 'Opnieuw uitzoeken' : 'Laat Claude uitzoeken'}
+      <button
+        type="button"
+        className={onderzoek ? 'knop' : 'knop knop--accent'}
+        disabled={bezig}
+        // Bij een heel land valt er niets te kiezen.
+        onClick={() => (p.land ? venster.current?.showModal() : zoekUit(p.id, 'land'))}
+      >
+        {bezig ? 'Claude is bezig…' : onderzoek ? 'Opnieuw uitzoeken' : 'Laat Claude uitzoeken'}
       </button>
+      <dialog ref={venster} className="venster" aria-labelledby={kop}>
+        <form className="paneel" onSubmit={start}>
+          <h2 id={kop}>Wat voor reis wordt het?</h2>
+          <fieldset>
+            <legend>Claude zoekt activiteiten en kosten die daarbij passen.</legend>
+            {BEREIKEN.map((b) => (
+              <label key={b} className="gebied">
+                <input type="radio" name="bereik" required checked={bereik === b} onChange={() => setBereik(b)} />
+                <span>
+                  <strong>{bereikTekst(b, p)}</strong>
+                  <small>{UITLEG[b](p)}</small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <div className="knoppen">
+            <button type="submit" className="knop knop--accent knop--groei">Uitzoeken</button>
+            <button type="button" className="knop" onClick={() => venster.current?.close()}>Annuleren</button>
+          </div>
+        </form>
+      </dialog>
     </>
+  );
+}
+
+/** Welke reis is uitgezocht. Ontbreekt bij plaatsen die zijn uitgezocht voordat dit werd gevraagd. */
+export function Reisplan({ plaats: p, onderzoek: o }: { plaats: Plaats; onderzoek: Onderzoek }) {
+  if (!o.bereik || !o.reisplan) return null;
+  return (
+    <section className="stapel-8">
+      <h2>{p.land ? bereikTekst(o.bereik, p) : `Rondreis door ${p.naam}`}</h2>
+      <p>{o.reisplan}</p>
+    </section>
   );
 }
 

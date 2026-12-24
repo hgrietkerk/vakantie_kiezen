@@ -2,6 +2,9 @@ export type Gezinslid = 'A' | 'B' | 'C' | 'D';
 
 export type Categorie = 'Avontuur' | 'Strand' | 'Natuur' | 'Cultuur';
 
+/** Hoe ver de reis gaat: in en om de plaats zelf, door de streek, of door het hele land. */
+export type Bereik = 'stad' | 'regio' | 'land';
+
 export interface Activiteit {
   naam: string;
   type: Categorie;
@@ -30,6 +33,9 @@ export interface Onderzoek {
   bestemming: string;
   /** De reis waarvoor de bedragen gelden. */
   reis: Reis;
+  /** Ontbreekt bij plaatsen die zijn uitgezocht voordat dit werd gevraagd. */
+  bereik?: Bereik;
+  reisplan?: string;
   bronnen: { titel: string; url: string }[];
 }
 

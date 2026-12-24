@@ -1,4 +1,4 @@
-import type { Reis } from '../data/types';
+import type { Bereik, Plaats, Reis } from '../data/types';
 
 export const euro = (bedrag: number) => '€ ' + bedrag.toLocaleString('nl-NL');
 
@@ -9,6 +9,9 @@ export const dagenTekst = (n: number) => aantal(n, 'dag', 'dagen');
 export const spelingTekst = (n: number) => (n ? `± ${dagenTekst(n)}` : 'Exact');
 export const duurTekst = (dagen: number) =>
   dagen % 7 ? dagenTekst(dagen) : aantal(dagen / 7, 'week', 'weken');
+
+export const bereikTekst = (bereik: Bereik, { naam, land }: Pick<Plaats, 'naam' | 'land'>) =>
+  ({ stad: `Alleen ${naam}`, regio: `Regio rond ${naam}`, land: `Het hele land: ${land}` })[bereik];
 
 export function datum(iso: string, plusDagen: number, opties: Intl.DateTimeFormatOptions) {
   const d = new Date(iso + 'T12:00:00Z');

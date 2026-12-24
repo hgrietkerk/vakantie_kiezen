@@ -44,7 +44,7 @@ function blokken(w: WeerType, reisdagen: number): Blok[] {
 }
 
 /** Het weer van de afgelopen jaren in de reisperiode, met de toelichting van Claude als die er is. */
-export function Weer({ plaats: p, toelichting }: { plaats: Plaats; toelichting?: string }) {
+export function Weer({ plaats: p, toelichting, rondreis }: { plaats: Plaats; toelichting?: string; rondreis?: boolean }) {
   const { reis: { vertrek, dagen } } = usePlanner();
   const [uitkomst, setUitkomst] = useState<WeerType | 'laden' | 'mislukt'>('laden');
 
@@ -88,7 +88,7 @@ export function Weer({ plaats: p, toelichting }: { plaats: Plaats; toelichting?:
       {typeof uitkomst !== 'string' && (
         <small>
           Gemiddelde van {dag(0)} t/m {dag(dagen - 1)} in {jaren.at(-1)} t/m {jaren[0]}
-          {p.land ? '' : `, berekend voor het midden van ${p.naam}. Elders kan het anders zijn`}.{' '}
+          {(rondreis || !p.land) && `, berekend voor ${p.land ? p.naam : `het midden van ${p.naam}`}. Elders kan het anders zijn`}.{' '}
           Weergegevens van <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>{' '}
           (<a href="https://creativecommons.org/licenses/by/4.0/deed.nl" target="_blank" rel="noreferrer">CC BY 4.0</a>).
         </small>

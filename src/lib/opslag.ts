@@ -1,4 +1,4 @@
-import type { Gezinslid, Plaats, Reis, Stop } from '../data/types';
+import type { Bereik, Gezinslid, Plaats, Reis, Stop } from '../data/types';
 import type { Uitslag, Uitzoekstand } from './uitslag';
 
 // Gedeeld door de app en de Netlify-functie: wat er wordt opgeslagen en welke
@@ -25,7 +25,7 @@ export type Wijziging =
   | { soort: 'reis'; reis: Reis }
   | { soort: 'plaats'; plaats: Plaats }
   | { soort: 'plaatsWeg'; id: string }
-  | { soort: 'uitzoeken'; id: string }
+  | { soort: 'uitzoeken'; id: string; bereik: Bereik }
   | { soort: 'naam'; lid: Gezinslid; naam: string }
   | { soort: 'stem'; locatie: string; lid: Gezinslid; voor: boolean }
   | { soort: 'route'; route: string; stops: Stop[]; door: Gezinslid };
@@ -47,7 +47,7 @@ export function pasToe(o: Opslag, w: Wijziging): Opslag {
       return { ...o, plaatsen, stemmen, uitzoeken, uitslagen, routes };
     }
     case 'uitzoeken':
-      return { ...o, uitzoeken: { ...o.uitzoeken, [w.id]: { stand: 'bezig', sinds: new Date().toISOString() } } };
+      return { ...o, uitzoeken: { ...o.uitzoeken, [w.id]: { stand: 'bezig', sinds: new Date().toISOString(), bereik: w.bereik } } };
     case 'naam':
       return { ...o, namen: { ...o.namen, [w.lid]: w.naam } };
     case 'stem': {
@@ -66,6 +66,7 @@ const isGetal = (x: unknown, min: number, max: number): x is number =>
   typeof x === 'number' && x >= min && x <= max;
 const isGeheel = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && isGetal(x, min, max);
 const isLid = (x: unknown): x is Gezinslid => GEZIN.includes(x as Gezinslid);
+const isBereik = (x: unknown): x is Bereik => x === 'stad' || x === 'regio' || x === 'land';
 const isDatum = (x: unknown): x is string =>
   typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x));
 
@@ -105,8 +106,9 @@ export function leesWijziging(x: unknown): Wijziging | null {
       return plaats && { soort: 'plaats', plaats };
     }
     case 'plaatsWeg':
+      return isPlaatsId(x.id) ? { soort: 'plaatsWeg', id: x.id } : null;
     case 'uitzoeken':
-      return isPlaatsId(x.id) ? { soort: x.soort, id: x.id } : null;
+      return isPlaatsId(x.id) && isBereik(x.bereik) ? { soort: 'uitzoeken', id: x.id, bereik: x.bereik } : null;
     case 'naam':
       return isLid(x.lid) && isTekst(x.naam, 30) ? { soort: 'naam', lid: x.lid, naam: x.naam.trim() } : null;
     case 'stem':

@@ -36,7 +36,8 @@ zonder sleutel. Nominatim staat één verzoek per seconde toe; `src/lib/plaatsen
 ## Uitzoeken door Claude
 
 `netlify/functions/uitzoeken.mts` laat Claude op de achtergrond op internet zoeken naar activiteiten en
-prijzen van een toegevoegde plaats. Dat loopt via Netlify AI Gateway en kost Netlify-tegoed; een eigen
+prijzen van een toegevoegde plaats. Vooraf kiest het gezin hoe ver de reis gaat: alleen de plaats, de regio
+of het hele land. Die keuze bepaalt het reisplan en telt mee in de kosten. Dat loopt via Netlify AI Gateway en kost Netlify-tegoed; een eigen
 sleutel is niet nodig. `netlify/lib/opslag.mts` begrenst het aantal plaatsen per dag. Het verbruik per
 plaats staat in de functielogs. Lokaal werkt dit alleen als het project aan Netlify is gekoppeld.
 

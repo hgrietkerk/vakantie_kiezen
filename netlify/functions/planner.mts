@@ -1,6 +1,6 @@
 import type { Store } from '@netlify/blobs';
 import type { Config, Context } from '@netlify/functions';
-import type { Gezinslid } from '../../src/data/types';
+import type { Bereik, Gezinslid } from '../../src/data/types';
 import { isBezig, type Uitslag, type Uitzoekstand } from '../../src/lib/uitslag';
 import { neemBeurt, opslag } from '../lib/opslag.mts';
 import { LEEG, leesWijziging, pasToe, type Opslag, type Wijziging } from '../../src/lib/opslag';
@@ -39,7 +39,7 @@ async function lees(store: Store): Promise<Opslag> {
 }
 
 /** Zet een plaats klaar voor /api/uitzoeken. */
-async function startUitzoeken(store: Store, id: string): Promise<Response> {
+async function startUitzoeken(store: Store, id: string, bereik: Bereik): Promise<Response> {
   const [plaats, stand] = await Promise.all([
     store.get(`plaatsen/${id}`),
     store.get(`uitzoeken/${id}`, { type: 'json' }) as Promise<Uitzoekstand | null>,
@@ -47,7 +47,7 @@ async function startUitzoeken(store: Store, id: string): Promise<Response> {
   if (!plaats) return Response.json({ fout: 'Onbekende plaats' }, { status: 404 });
   if (!isBezig(stand ?? undefined)) {
     if (!(await neemBeurt())) return Response.json({ fout: 'Maximum van vandaag bereikt' }, { status: 429 });
-    await store.setJSON(`uitzoeken/${id}`, { stand: 'bezig', sinds: new Date().toISOString() } satisfies Uitzoekstand);
+    await store.setJSON(`uitzoeken/${id}`, { stand: 'bezig', sinds: new Date().toISOString(), bereik } satisfies Uitzoekstand);
   }
   return new Response(null, { status: 204 });
 }
@@ -81,7 +81,7 @@ export default async (req: Request, context: Context) => {
   }
   const wijziging = leesWijziging(await req.json().catch(() => null));
   if (!wijziging) return Response.json({ fout: 'Ongeldige wijziging' }, { status: 400 });
-  if (wijziging.soort === 'uitzoeken') return startUitzoeken(store, wijziging.id);
+  if (wijziging.soort === 'uitzoeken') return startUitzoeken(store, wijziging.id, wijziging.bereik);
   await bewaar(store, wijziging);
   return new Response(null, { status: 204 });
 };

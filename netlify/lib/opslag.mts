@@ -9,7 +9,7 @@ export function opslag(context: Context): Store {
 }
 
 /** Zoveel plaatsen mag het gezin per dag laten uitzoeken. Elke keer kost Netlify-tegoed. */
-const MAX_PER_DAG = 5;
+const MAX_PER_DAG = 10;
 
 /**
  * Reserveert een van de beurten van vandaag; onwaar als ze op zijn. De teller geldt
