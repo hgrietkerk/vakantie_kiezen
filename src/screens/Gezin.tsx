@@ -56,7 +56,7 @@ export function Gezin({ terug }: { terug?: string }) {
             </div>
           ))}
         </fieldset>
-        <div className="knoppen instellingen__knoppen">
+        <div className="knoppen">
           <button type="submit" className="knop knop--accent knop--groei">Opslaan</button>
         </div>
       </form>

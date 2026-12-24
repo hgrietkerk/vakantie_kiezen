@@ -80,7 +80,7 @@ export function Instellingen() {
           <span>Terug: {vluchtPeriode(concept, concept.dagen)}</span>
           <span>Direct, of 1 overstap van maximaal 3 uur</span>
         </div>
-        <div className="knoppen instellingen__knoppen">
+        <div className="knoppen">
           <button type="submit" className="knop knop--accent knop--groei">Opslaan en prijzen bijwerken</button>
           <Link to="/" className="knop">Annuleren</Link>
         </div>

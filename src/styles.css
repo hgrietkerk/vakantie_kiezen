@@ -194,12 +194,11 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 .bronnen li { padding: 4px 0; overflow-wrap: anywhere; }
 
 /* Instellingen */
-.instellingen { max-width: 640px; min-height: 860px; margin: 0 auto; padding: 32px; font-size: 16px; display: flex; flex-direction: column; gap: 28px; }
+.instellingen { max-width: 640px; margin: 0 auto; padding: 32px; font-size: 16px; display: flex; flex-direction: column; gap: 28px; }
 .instellingen h1 { font-size: 30px; }
 .instellingen h2 { font-size: 16px; font-weight: 600; }
 .instellingen label { font-weight: 600; }
 .instellingen .veld { height: 48px; font: 600 16px var(--letter); }
-.instellingen__knoppen { margin-top: auto; }
 
 .ik-regel { margin-top: -20px; font-size: 14px; color: var(--grijs); }
 .leden { padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
