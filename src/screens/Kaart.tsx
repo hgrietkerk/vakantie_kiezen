@@ -2,60 +2,62 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Keuze } from '../components/Keuze';
 import { Pagina } from '../components/Pagina';
-import { PlaatsPaneel, type Paneel } from '../components/PlaatsPaneel';
+import { PlaatsPaneel } from '../components/PlaatsPaneel';
 import { StemKnop } from '../components/StemKnop';
-import { Wereldkaart } from '../components/Wereldkaart';
-import type { Locatie } from '../data/types';
-import { NIEUW_ID } from '../data/voorbeeld';
-import { initiaal, KAARTLOCATIES, usePlanner, vindLocatie } from '../lib/planner';
+import { KaartVak } from '../components/KaartVak';
+import { Zoeken } from '../components/Zoeken';
+import type { Locatie, Plaats } from '../data/types';
+import { LOCATIES } from '../data/voorbeeld';
+import { initiaal, usePlanner } from '../lib/planner';
 import { euro } from '../lib/tekst';
+import { usePlaatsKiezen } from '../lib/usePlaatsKiezen';
 
-function Gegevens({ locatie: l }: { locatie: Locatie }) {
-  const { toegevoegdDoor } = usePlanner();
-  return (
-    <span className="stapel-2">
-      <strong className="kaartje__naam">{l.naam}</strong>
-      <small>Vlucht {euro(l.vlucht)} p.p.</small>
-      <small>Toegevoegd door {toegevoegdDoor(l)}</small>
-    </span>
-  );
-}
-
-function Kaartje({ locatie: l }: { locatie: Locatie }) {
+function Kaartje({ plaats: p }: { plaats: Plaats | Locatie }) {
   const { stemmen, naam } = usePlanner();
+  const bekend = 'totaal' in p;
   return (
     <article className="kaartje">
-      <Link to={`/locatie/${l.id}`} className="kaartje__link">
-        <Gegevens locatie={l} />
-        <strong className="kaartje__prijs">{euro(l.totaal)}</strong>
+      <Link to={`/locatie/${p.id}`} className="kaartje__link">
+        <span className="stapel-2">
+          <strong className="kaartje__naam">{p.naam}</strong>
+          <small>{bekend ? `Vlucht ${euro(p.vlucht)} p.p.` : p.land || 'Hele land'}</small>
+          <small>Toegevoegd door {naam(p.door)}</small>
+        </span>
+        {bekend ? <strong className="kaartje__prijs">{euro(p.totaal)}</strong> : <span className="bezig">Nog niet uitgezocht</span>}
       </Link>
       <div className="kaartje__onder">
-        <div className="stemmers">{stemmen[l.id].map((g) => <span key={g} title={naam(g)}>{initiaal(naam(g))}</span>)}</div>
-        <StemKnop id={l.id} />
+        <div className="stemmers">{stemmen[p.id].map((g) => <span key={g} title={naam(g)}>{initiaal(naam(g))}</span>)}</div>
+        <StemKnop id={p.id} />
       </div>
     </article>
   );
 }
 
-export function Kaart({ paneel }: { paneel?: Paneel }) {
-  const { stemmen, bezig } = usePlanner();
+export function Kaart() {
+  const { stemmen, plaatsen } = usePlanner();
+  const { stand, plek, volg, klik, kies, sluit } = usePlaatsKiezen();
   const [sorteer, setSorteer] = useState<'prijs' | 'stem'>('prijs');
-  const nieuw = vindLocatie(NIEUW_ID)!;
-  const toonNieuw = bezig || paneel === 'uitzoeken';
 
-  const locaties = [...KAARTLOCATIES].sort(
-    (a, b) =>
-      (sorteer === 'stem' ? stemmen[b.id].length - stemmen[a.id].length : 0) || a.totaal - b.totaal,
+  // Plaatsen zonder prijs staan achteraan.
+  const prijs = (p: Plaats | Locatie) => ('totaal' in p ? p.totaal : Number.MAX_SAFE_INTEGER);
+  const locaties = [...LOCATIES, ...plaatsen].sort(
+    (a, b) => (sorteer === 'stem' ? stemmen[b.id].length - stemmen[a.id].length : 0) || prijs(a) - prijs(b),
   );
 
   return (
     <Pagina titel="Kaart met mogelijke vakanties" tab="kaart" vol>
       <h1 className="verborgen">Kaart met mogelijke vakanties</h1>
-      <Wereldkaart>{paneel && <PlaatsPaneel soort={paneel} />}</Wereldkaart>
+      <div className="wereld">
+        <KaartVak plek={plek} volg={volg} opKlik={klik} />
+        <div className="wereld__zij">
+          <Zoeken kies={kies} begin={sluit} />
+          <PlaatsPaneel stand={stand} sluit={sluit} />
+        </div>
+      </div>
       <section className="locaties">
         <div className="tussen">
           <div className="stapel">
-            <h2>Onze {locaties.length + (toonNieuw ? 1 : 0)} locaties</h2>
+            <h2>Onze {locaties.length} locaties</h2>
             <small>Totaal voor 4 personen, 3 weken. Voorbeeldbedragen.</small>
           </div>
           <Keuze
@@ -68,14 +70,8 @@ export function Kaart({ paneel }: { paneel?: Paneel }) {
             kies={setSorteer}
           />
         </div>
-        <div className={toonNieuw ? 'kaartjes kaartjes--smal' : 'kaartjes'}>
-          {locaties.map((l) => <Kaartje key={l.id} locatie={l} />)}
-          {toonNieuw && (
-            <Link to={`/locatie/${nieuw.id}`} className="kaartje kaartje--bezig">
-              <Gegevens locatie={nieuw} />
-              <span className="bezig">Bezig</span>
-            </Link>
-          )}
+        <div className="kaartjes">
+          {locaties.map((p) => <Kaartje key={p.id} plaats={p} />)}
         </div>
       </section>
     </Pagina>

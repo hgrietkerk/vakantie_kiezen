@@ -3,10 +3,14 @@ import { MobielScherm } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
 import { usePlanner, vindLocatie } from '../lib/planner';
 import { euro } from '../lib/tekst';
+import { Plaats } from './Plaats';
 
 export function MobielLocatie() {
-  const { routes } = usePlanner();
-  const l = vindLocatie(useParams().id);
+  const { routes, plaatsen } = usePlanner();
+  const { id } = useParams();
+  const l = vindLocatie(id);
+  const plaats = plaatsen.find((p) => p.id === id);
+  if (plaats) return <Plaats key={plaats.id} plaats={plaats} />;
   if (!l) return <Navigate to="/" replace />;
   const o = l.onderzoek;
   const kosten = o?.kosten ?? [{ naam: 'Vlucht', bedrag: l.vlucht, per: 'p.p.', aantal: 4, eenheid: 'personen' }];

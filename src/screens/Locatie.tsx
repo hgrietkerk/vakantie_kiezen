@@ -7,6 +7,7 @@ import type { Categorie, Locatie as LocatieType, Onderzoek } from '../data/types
 import { GEZIN } from '../lib/opslag';
 import { initiaal, usePlanner, vindLocatie } from '../lib/planner';
 import { euro } from '../lib/tekst';
+import { Plaats } from './Plaats';
 
 function Activiteiten({ onderzoek }: { onderzoek: Onderzoek }) {
   const [filter, setFilter] = useState<'Alles' | Categorie>('Alles');
@@ -32,7 +33,7 @@ function Activiteiten({ onderzoek }: { onderzoek: Onderzoek }) {
   );
 }
 
-function Stemmen({ id }: { id: string }) {
+export function Stemmen({ id }: { id: string }) {
   const { stemmen, naam } = usePlanner();
   const stemmers = stemmen[id];
   return (
@@ -157,8 +158,11 @@ function AlleenPrijs({ locatie: l }: { locatie: LocatieType }) {
 }
 
 export function Locatie() {
-  const { routes, toegevoegdDoor } = usePlanner();
-  const l = vindLocatie(useParams().id);
+  const { routes, naam, plaatsen } = usePlanner();
+  const { id } = useParams();
+  const l = vindLocatie(id);
+  const plaats = plaatsen.find((p) => p.id === id);
+  if (plaats) return <Plaats key={plaats.id} plaats={plaats} />;
   if (!l) return <Navigate to="/" replace />;
   const o = l.onderzoek;
   const heeftRoute = routes.some((r) => r.id === l.id);
@@ -171,8 +175,8 @@ export function Locatie() {
           <h1 className="titel-groot">{l.naam}</h1>
           <span className="grijs">
             {o
-              ? `${o.soort}, toegevoegd door ${toegevoegdDoor(l)}. Uitgezocht door Claude op ${o.uitgezochtOp}.`
-              : `Toegevoegd door ${toegevoegdDoor(l)}.`}
+              ? `${o.soort}, toegevoegd door ${naam(l.door)}. Uitgezocht door Claude op ${o.uitgezochtOp}.`
+              : `Toegevoegd door ${naam(l.door)}.`}
           </span>
         </div>
         <div className="knoppen">

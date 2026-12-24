@@ -30,14 +30,23 @@ export interface Onderzoek {
   bestemming: string;
 }
 
-export interface Locatie {
+/** Een plaats op de kaart waarop het gezin kan stemmen. */
+export interface Plaats {
   id: string;
   naam: string;
+  /** Leeg als de plaats zelf een land is. */
+  land: string;
+  lat: number;
+  lon: number;
   door: Gezinslid;
+}
+
+/** Een plaats waarvan ook de kosten bekend zijn. */
+export interface Locatie extends Plaats {
   vlucht: number;
   totaal: number;
-  /** Positie op de wereldkaart, in procenten. */
-  kaart: { x: number; y: number; onder?: boolean; mobielY?: number };
+  /** Zet het label op de kaart onder het punt. */
+  onder?: boolean;
   onderzoek?: Onderzoek;
 }
 

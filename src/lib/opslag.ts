@@ -1,4 +1,4 @@
-import type { Gezinslid, Reis, Stop } from '../data/types';
+import type { Gezinslid, Plaats, Reis, Stop } from '../data/types';
 
 // Gedeeld door de app en de Netlify-functie: wat er wordt opgeslagen en welke
 // wijzigingen zijn toegestaan. Importeer hier geen afbeeldingen of React.
@@ -7,33 +7,37 @@ export const GEZIN: Gezinslid[] = ['A', 'B', 'C', 'D'];
 export const LOCATIE_IDS = ['sl', 'vn', 'za', 'ba', 'cr'];
 export const ROUTE_IDS = ['cr', 'sl', 'ba'];
 
-export type Gebied = 'land' | 'plaats';
-
 /** Alles wat het gezin heeft vastgelegd. Wat ontbreekt, is nog niet gekozen. */
 export interface Opslag {
   reis?: Reis;
-  /** De nieuwe plaats die Claude moet uitzoeken. */
-  plaats?: { gebied: Gebied; door: Gezinslid };
   namen: Partial<Record<Gezinslid, string>>;
   stemmen: Record<string, Gezinslid[]>;
+  /** Plaatsen die het gezin zelf heeft toegevoegd. */
+  plaatsen: Record<string, Plaats>;
   routes: Record<string, { stops: Stop[]; door: Gezinslid }>;
 }
 
 export type Wijziging =
   | { soort: 'reis'; reis: Reis }
-  | { soort: 'plaats'; gebied: Gebied; door: Gezinslid }
+  | { soort: 'plaats'; plaats: Plaats }
+  | { soort: 'plaatsWeg'; id: string }
   | { soort: 'naam'; lid: Gezinslid; naam: string }
   | { soort: 'stem'; locatie: string; lid: Gezinslid; voor: boolean }
   | { soort: 'route'; route: string; stops: Stop[]; door: Gezinslid };
 
-export const LEEG: Opslag = { namen: {}, stemmen: {}, routes: {} };
+export const LEEG: Opslag = { namen: {}, stemmen: {}, plaatsen: {}, routes: {} };
 
 export function pasToe(o: Opslag, w: Wijziging): Opslag {
   switch (w.soort) {
     case 'reis':
       return { ...o, reis: w.reis };
     case 'plaats':
-      return { ...o, plaats: { gebied: w.gebied, door: w.door } };
+      return { ...o, plaatsen: { ...o.plaatsen, [w.plaats.id]: w.plaats } };
+    case 'plaatsWeg': {
+      const { [w.id]: _plaats, ...plaatsen } = o.plaatsen;
+      const { [w.id]: _stemmen, ...stemmen } = o.stemmen;
+      return { ...o, plaatsen, stemmen };
+    }
     case 'naam':
       return { ...o, namen: { ...o.namen, [w.lid]: w.naam } };
     case 'stem': {
@@ -55,6 +59,18 @@ const isLid = (x: unknown): x is Gezinslid => GEZIN.includes(x as Gezinslid);
 const isDatum = (x: unknown): x is string =>
   typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x));
 
+/** Eigen plaatsen heten naar hun nummer in OpenStreetMap, zoals r287667. */
+const isPlaatsId = (x: unknown): x is string => typeof x === 'string' && /^[nwr]\d{1,15}$/.test(x);
+
+function leesPlaats(x: unknown): Plaats | null {
+  if (!isObject(x)) return null;
+  const { id, naam, land, lat, lon, door } = x;
+  return isPlaatsId(id) && isTekst(naam, 100) && naam !== '' && isTekst(land, 100) &&
+    isGetal(lat, -90, 90) && isGetal(lon, -180, 180) && isLid(door)
+    ? { id, naam, land, lat, lon, door }
+    : null;
+}
+
 function leesStop(x: unknown): Stop | null {
   if (!isObject(x)) return null;
   const { naam, wat, nachten, x: links, y: boven, aanZee } = x;
@@ -75,14 +91,16 @@ export function leesWijziging(x: unknown): Wijziging | null {
         ? { soort: 'reis', reis: { vertrek, speling, dagen, personen } }
         : null;
     }
-    case 'plaats':
-      return (x.gebied === 'land' || x.gebied === 'plaats') && isLid(x.door)
-        ? { soort: 'plaats', gebied: x.gebied, door: x.door }
-        : null;
+    case 'plaats': {
+      const plaats = leesPlaats(x.plaats);
+      return plaats && { soort: 'plaats', plaats };
+    }
+    case 'plaatsWeg':
+      return isPlaatsId(x.id) ? { soort: 'plaatsWeg', id: x.id } : null;
     case 'naam':
       return isLid(x.lid) && isTekst(x.naam, 30) ? { soort: 'naam', lid: x.lid, naam: x.naam.trim() } : null;
     case 'stem':
-      return LOCATIE_IDS.includes(x.locatie as string) && isLid(x.lid) && typeof x.voor === 'boolean'
+      return (LOCATIE_IDS.includes(x.locatie as string) || isPlaatsId(x.locatie)) && isLid(x.lid) && typeof x.voor === 'boolean'
         ? { soort: 'stem', locatie: x.locatie as string, lid: x.lid, voor: x.voor }
         : null;
     case 'route': {
