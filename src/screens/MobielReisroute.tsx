@@ -8,7 +8,7 @@ import { dagenTekst } from '../lib/tekst';
 export function MobielReisroute() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { reis, routes, zetStops } = usePlanner();
+  const { reis, naam: naamVan, routes, zetStops } = usePlanner();
   const route = routes.find((r) => r.id === id);
   if (!route) return <Navigate to="/routes" replace />;
 
@@ -26,7 +26,7 @@ export function MobielReisroute() {
       />
       <header className="m-routekop">
         <h1>Reisroute {naam}</h1>
-        <span className="grijs">{dagenTekst(reis.dagen)}, laatst gewijzigd door {route.door}</span>
+        <span className="grijs">{dagenTekst(reis.dagen)}, laatst gewijzigd door {naamVan(route.door)}</span>
       </header>
       {over !== 0 && (
         <div className="m-status">

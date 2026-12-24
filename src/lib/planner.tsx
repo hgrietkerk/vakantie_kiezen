@@ -1,47 +1,99 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { Gezinslid, Locatie, Reis, Route, Stop } from '../data/types';
-import { IK, LOCATIES, NIEUW_ID, REIS, ROUTES, STEMMEN } from '../data/voorbeeld';
+import { LOCATIES, NIEUW_ID, REIS, ROUTES } from '../data/voorbeeld';
+import { GEZIN, type Gebied } from './opslag';
+import { useOpslag } from './useOpslag';
 
 interface Planner {
+  /** Het gezinslid dat dit apparaat gebruikt; null zolang dat niet gekozen is. */
+  ik: Gezinslid | null;
+  kiesIk: (lid: Gezinslid) => void;
+  naam: (lid: Gezinslid) => string;
+  zetNaam: (lid: Gezinslid, naam: string) => void;
   reis: Reis;
   zetReis: (reis: Reis) => void;
   stemmen: Record<string, Gezinslid[]>;
   wisselStem: (id: string) => void;
   /** Of Claude bezig is de nieuwe plaats uit te zoeken. */
   bezig: boolean;
-  startUitzoeken: () => void;
+  startUitzoeken: (gebied: Gebied) => void;
   routes: Route[];
   zetStops: (id: string, stops: Stop[]) => void;
+  /** Wie de locatie heeft toegevoegd. */
+  toegevoegdDoor: (locatie: Locatie) => string;
 }
 
 const PlannerContext = createContext<Planner | null>(null);
 
+const IK_SLEUTEL = 'waarheen-ik';
+
+function leesIk(): Gezinslid | null {
+  try {
+    return GEZIN.find((lid) => lid === localStorage.getItem(IK_SLEUTEL)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function PlannerProvider({ children }: { children: ReactNode }) {
-  const [reis, zetReis] = useState(REIS);
-  const [stemmen, setStemmen] = useState(STEMMEN);
-  const [bezig, setBezig] = useState(false);
-  const [routes, setRoutes] = useState(ROUTES);
+  const { opslag, fout, wijzig, ververs } = useOpslag();
+  const [ik, setIk] = useState(leesIk);
 
-  const planner = useMemo<Planner>(
-    () => ({
-      reis,
-      zetReis,
+  const planner = useMemo<Planner | null>(() => {
+    if (!opslag) return null;
+    const naam = (lid: Gezinslid) => opslag.namen[lid] || lid;
+    const stemmen = Object.fromEntries(LOCATIES.map((l) => [l.id, opslag.stemmen[l.id] ?? []]));
+    return {
+      ik,
+      kiesIk: (lid) => {
+        setIk(lid);
+        try {
+          localStorage.setItem(IK_SLEUTEL, lid);
+        } catch {
+          // Zonder opslag in de browser geldt de keuze tot het herladen.
+        }
+      },
+      naam,
+      zetNaam: (lid, nieuw) => wijzig({ soort: 'naam', lid, naam: nieuw }),
+      reis: opslag.reis ?? REIS,
+      zetReis: (reis) => wijzig({ soort: 'reis', reis }),
       stemmen,
-      wisselStem: (id) =>
-        setStemmen((alle) => {
-          const s = alle[id];
-          return { ...alle, [id]: s.includes(IK) ? s.filter((x) => x !== IK) : [...s, IK].sort() };
-        }),
-      bezig,
-      startUitzoeken: () => setBezig(true),
-      routes,
-      zetStops: (id, stops) =>
-        setRoutes((alle) => alle.map((r) => (r.id === id ? { ...r, stops, door: IK } : r))),
-    }),
-    [reis, stemmen, bezig, routes],
-  );
+      wisselStem: (locatie) =>
+        ik && wijzig({ soort: 'stem', locatie, lid: ik, voor: !stemmen[locatie].includes(ik) }),
+      bezig: !!opslag.plaats,
+      startUitzoeken: (gebied) => ik && wijzig({ soort: 'plaats', gebied, door: ik }),
+      routes: ROUTES.map((r) => ({ ...r, ...opslag.routes[r.id] })),
+      zetStops: (route, stops) => ik && wijzig({ soort: 'route', route, stops, door: ik }),
+      toegevoegdDoor: (l) => naam((l.id === NIEUW_ID && opslag.plaats?.door) || l.door),
+    };
+  }, [opslag, ik, wijzig]);
 
-  return <PlannerContext value={planner}>{children}</PlannerContext>;
+  if (!planner) {
+    return (
+      <main className="laden" aria-live="polite">
+        {fout ? (
+          <>
+            <p>De gegevens konden niet worden geladen.</p>
+            <button type="button" className="knop" onClick={ververs}>Opnieuw proberen</button>
+          </>
+        ) : (
+          <p>Laden…</p>
+        )}
+      </main>
+    );
+  }
+  return (
+    <PlannerContext value={planner}>
+      {children}
+      {fout && (
+        <p className="melding" role="alert">
+          {fout === 'bewaren'
+            ? 'Je laatste wijziging is niet bewaard. Probeer het opnieuw.'
+            : 'Geen verbinding. Je ziet mogelijk niet de laatste keuzes.'}
+        </p>
+      )}
+    </PlannerContext>
+  );
 }
 
 export function usePlanner() {
@@ -55,8 +107,10 @@ export const vindLocatie = (id?: string): Locatie | undefined => LOCATIES.find((
 /** De locaties waarvan de prijs al bekend is op de kaart. */
 export const KAARTLOCATIES = LOCATIES.filter((l) => l.id !== NIEUW_ID);
 
+export const initiaal = (naam: string) => [...naam][0].toUpperCase();
+
 export function useStem(id: string) {
-  const { stemmen, wisselStem } = usePlanner();
+  const { ik, stemmen, wisselStem } = usePlanner();
   const stemmers = stemmen[id];
-  return { stemmers, mee: stemmers.includes(IK), wissel: () => wisselStem(id) };
+  return { stemmers, mee: ik !== null && stemmers.includes(ik), wissel: () => wisselStem(id) };
 }

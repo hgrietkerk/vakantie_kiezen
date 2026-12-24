@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { GEZIN } from '../data/voorbeeld';
-import { usePlanner } from '../lib/planner';
+import { GEZIN } from '../lib/opslag';
+import { initiaal, usePlanner } from '../lib/planner';
 import { aantal, datum, duurTekst, spelingTekst } from '../lib/tekst';
 
 type Tab = 'kaart' | 'routes';
@@ -13,7 +13,7 @@ export function useTitel(titel: string) {
 }
 
 function Kop({ tab }: { tab: Tab }) {
-  const { reis } = usePlanner();
+  const { reis, ik, naam } = usePlanner();
   const actief = (t: Tab) => (t === tab ? ('page' as const) : undefined);
   return (
     <header className="kop">
@@ -29,9 +29,11 @@ function Kop({ tab }: { tab: Tab }) {
         <span>{aantal(reis.personen, 'reiziger', 'reizigers')}</span>
         <u>Wijzig</u>
       </Link>
-      <div className="kop__gezin" role="img" aria-label="Gezinsleden A, B, C en D">
-        {GEZIN.map((g) => <span key={g}>{g}</span>)}
-      </div>
+      <Link to="/gezin" className="kop__gezin" aria-label={`Gezin. Jij bent ${ik && naam(ik)}`}>
+        {GEZIN.map((g) => (
+          <span key={g} title={naam(g)} className={g === ik ? 'ik' : undefined}>{initiaal(naam(g))}</span>
+        ))}
+      </Link>
     </header>
   );
 }

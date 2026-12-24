@@ -16,6 +16,15 @@ npm run dev
 - `src/lib` – reisgegevens en stemmen (`planner.tsx`), routeberekening (`route.ts`), teksten
 - `src/data/voorbeeld.ts` – alle voorbeeldgegevens
 
-Er is nog geen backend: bedragen, vluchten en het uitzoekwerk van Claude zijn voorbeelden, en
-stemmen, instellingen en routes gaan verloren bij het herladen. De server moet onbekende paden
-doorsturen naar `index.html`.
+## Opslag
+
+Namen, stemmen, reisinstellingen, routes en de nieuwe plaats staan in Netlify Blobs. De functie
+`netlify/functions/planner.mts` leest en bewaart ze via `/api/planner`; `src/lib/opslag.ts` bepaalt welke
+wijzigingen geldig zijn. Elk gegeven heeft een eigen sleutel, zodat gelijktijdige wijzigingen elkaar niet
+overschrijven. Productie gebruikt de store `vakantieplanner`; previews hebben een eigen store.
+Stores ontstaan vanzelf bij de eerste keer bewaren. `npm run dev` gebruikt een lokale store in `.netlify/`.
+
+De API heeft geen eigen inlog: wie de site kan openen, kan alles lezen en wijzigen. Zet daarom een
+wachtwoord op het Netlify-project.
+
+Bedragen, vluchten en het uitzoekwerk van Claude zijn nog voorbeelden.
