@@ -1,4 +1,4 @@
-# Waarheen?
+# Vakantiekiezer
 
 Gezinsplanner om samen te bepalen waar en hoe we op vakantie gaan. Gebouwd met Vite, React en TypeScript.
 

@@ -31,7 +31,7 @@ interface Planner {
 const MELDING: Record<Fout, string> = {
   laden: 'Geen verbinding. Je ziet mogelijk niet de laatste keuzes.',
   bewaren: 'Je laatste wijziging is niet bewaard. Probeer het opnieuw.',
-  limiet: 'Claude heeft vandaag het maximum aantal plaatsen uitgezocht. Morgen kan het weer.',
+  limiet: 'Het maximum aantal plaatsen voor vandaag is uitgezocht. Morgen kan het weer.',
 };
 
 const PlannerContext = createContext<Planner | null>(null);
