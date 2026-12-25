@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { leesPlek, type Resultaat } from './plaatsen';
+import { leesPlek, metLabel, type Resultaat } from './plaatsen';
 
 const fortuna: Resultaat = {
   osm_type: 'relation', osm_id: 6362231, category: 'boundary', addresstype: 'village', name: 'La Fortuna',
@@ -22,4 +22,20 @@ it('geeft een land geen land', () => {
 it('slaat straten en plekken zonder naam over', () => {
   expect(leesPlek({ ...fortuna, category: 'highway' })).toBeNull();
   expect(leesPlek({ ...fortuna, name: '' })).toBeNull();
+});
+
+const wijk: Resultaat = {
+  ...fortuna, osm_id: 19331651, addresstype: 'suburb', name: 'Phường Hoàn Kiếm',
+  address: { suburb: 'Phường Hoàn Kiếm', city: 'Hanoi', country: 'Vietnam' },
+};
+
+it('noemt de stad en niet de wijk', () => {
+  expect(leesPlek(wijk)).toMatchObject({ naam: 'Hanoi', land: 'Vietnam', streek: '' });
+});
+
+it('neemt de naam van de kaart over', () => {
+  const gemeente = leesPlek({ ...fortuna, addresstype: 'municipality', name: 'Polokwane Local Municipality', address: { state: 'Limpopo', country: 'Zuid-Afrika' } })!;
+  expect(metLabel(gemeente, { id: 'n1', naam: 'Polokwane', lat: -23.9, lon: 29.4 })).toMatchObject({
+    id: 'n1', naam: 'Polokwane', streek: 'Limpopo', land: 'Zuid-Afrika', lat: -23.9, lon: 29.4,
+  });
 });

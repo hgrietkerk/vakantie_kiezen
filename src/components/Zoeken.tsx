@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { zoekPlekken, type Plek } from '../lib/plaatsen';
 import { ZOEKFOUT } from '../lib/usePlaatsKiezen';
 
-export function Zoeken({ kies, begin }: { kies: (plek: Plek) => void; begin: () => void }) {
+export function Zoeken({ kies, begin, label = 'Klik op de kaart of zoek een plaats' }: { kies: (plek: Plek) => void; begin: () => void; label?: string }) {
   const [vraag, setVraag] = useState('');
   const [bezig, setBezig] = useState(false);
   const [plekken, setPlekken] = useState<Plek[] | null>(null);
@@ -28,7 +28,7 @@ export function Zoeken({ kies, begin }: { kies: (plek: Plek) => void; begin: () 
 
   return (
     <form className="zoek" role="search" onSubmit={zoek}>
-      <label htmlFor="zoek">Klik op de kaart of zoek een plaats</label>
+      <label htmlFor="zoek">{label}</label>
       <div className="zoek__regel">
         <input
           id="zoek"

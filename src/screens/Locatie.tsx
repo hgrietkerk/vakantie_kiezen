@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { Keuze } from '../components/Keuze';
 import { Pagina } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
+import { ActiviteitKnop } from '../components/ActiviteitKnop';
 import { Foto } from '../components/Foto';
 import { KostenKnop } from '../components/KostenKnop';
 import { PlaatsActies, Reisplan, Zoekmelding } from '../components/Uitzoeken';
@@ -29,7 +30,7 @@ function Activiteiten({ onderzoek }: { onderzoek: Onderzoek }) {
           .map((a) => (
             <div key={a.naam}>
               <small>{a.type}</small>
-              <strong>{a.naam}</strong>
+              <strong><ActiviteitKnop activiteit={a} /></strong>
               <span>{a.tekst}</span>
             </div>
           ))}
@@ -137,7 +138,7 @@ function Uitgezocht({ locatie: l }: { locatie: LocatieType }) {
   return (
     <div className="kolommen">
       <div className="hoofd stapel-24">
-        <Foto locatie={l} />
+        <Foto naam={l.naam} onderwerpen={o.fotos} />
         <Reisplan plaats={l} onderzoek={o} />
         <Activiteiten onderzoek={o} />
         <Weer plaats={l} toelichting={o.periode} rondreis={o.bereik === 'land'} />

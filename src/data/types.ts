@@ -9,8 +9,9 @@ export interface Activiteit {
   naam: string;
   type: Categorie;
   tekst: string;
-  /** Korte naam voor de telefoon; zonder korte naam staat hij daar niet in de lijst. */
-  kort?: string;
+  /** Uitleg en Wikipedia-artikel met foto voor het venster; ontbreken bij oudere uitslagen. */
+  toelichting?: string;
+  foto?: string;
 }
 
 export type Niveau = 'eenvoudig' | 'gemiddeld' | 'luxe';
@@ -55,6 +56,7 @@ export interface Onderzoek {
   /** Ontbreekt bij plaatsen die zijn uitgezocht voordat dit werd gevraagd. */
   bereik?: Bereik;
   reisplan?: string;
+  heeftRoute: boolean;
   /** Wikipedia-artikelen met een passende foto, de beste eerst. */
   fotos: string[];
   bronnen: Bron[];
@@ -78,18 +80,25 @@ export interface Locatie extends Plaats {
   onderzoek: Onderzoek;
 }
 
+export type Vervoermiddel = 'auto' | 'trein' | 'bus' | 'boot' | 'vliegtuig';
+
 export interface Stop {
   naam: string;
   wat: string;
   nachten: number;
   aanZee: boolean;
+  lat: number;
+  lon: number;
+  /** Hoe het gezin hier komt vanaf de vorige stop. */
+  vervoer: Vervoermiddel;
 }
 
 /** Een route hoort bij de plaats met hetzelfde id. */
 export interface Route {
   id: string;
   naam: string;
-  door: Gezinslid;
+  /** Wie de route het laatst aanpaste; ontbreekt bij het voorstel uit het onderzoek. */
+  door?: Gezinslid;
   stops: Stop[];
 }
 

@@ -1,4 +1,5 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
+import { ActiviteitKnop } from '../components/ActiviteitKnop';
 import { Foto } from '../components/Foto';
 import { KostenKnop } from '../components/KostenKnop';
 import { MobielScherm } from '../components/Pagina';
@@ -28,7 +29,7 @@ export function MobielLocatie() {
         </div>
       </header>
       <div className="m-plaats"><Zoekmelding id={l.id} reis={o.reis} /></div>
-      <Foto locatie={l} mobiel />
+      <Foto naam={l.naam} onderwerpen={o.fotos} mobiel />
       {o.reisplan && <div className="m-lijst"><Reisplan plaats={l} onderzoek={o} /></div>}
       <section className="m-lijst">
         <div className="m-lijst__kop">
@@ -46,9 +47,9 @@ export function MobielLocatie() {
       </section>
       <section className="m-lijst m-lijst--tweede">
         <div className="m-lijst__kop"><h2>Wat is er te doen</h2></div>
-        {o.activiteiten.filter((a) => a.kort).map((a) => (
+        {o.activiteiten.map((a) => (
           <div key={a.naam} className="m-activiteit">
-            <strong>{a.kort}</strong>
+            <strong><ActiviteitKnop activiteit={a} /></strong>
             <span className="grijs">{a.type}</span>
           </div>
         ))}

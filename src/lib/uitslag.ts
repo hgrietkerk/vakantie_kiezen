@@ -1,4 +1,4 @@
-import type { Bereik, Bron, Categorie, Kostendetails, Kostenpost, Locatie, Niveau, Plaats, PostId, Reis } from '../data/types';
+import type { Bereik, Bron, Categorie, Kostendetails, Kostenpost, Locatie, Niveau, Plaats, PostId, Reis, Stop } from '../data/types';
 import { datum } from './tekst';
 
 /** Wat Claude over een plaats heeft gevonden, met prijzen voor de reis van dat moment. */
@@ -9,7 +9,9 @@ export interface Uitslag {
   bereik?: Bereik;
   reisplan?: string;
   soort: string;
-  activiteiten: { naam: string; type: Categorie; tekst: string }[];
+  activiteiten: { naam: string; type: Categorie; tekst: string; toelichting?: string; foto?: string }[];
+  /** De stops van het reisplan; ontbreekt bij oudere uitslagen. */
+  route?: Stop[];
   periode: string;
   /** Oudere uitslagen hebben in plaats hiervan losse bedragen. */
   kosten?: Record<PostId, Kostendetails>;
@@ -66,8 +68,7 @@ export function maakLocatie(p: Plaats, u: Uitslag, keuzes: Partial<Record<PostId
     onderzoek: {
       soort: u.soort,
       uitgezochtOp: datum(u.op.slice(0, 10), 0, { day: 'numeric', month: 'long' }),
-      // De telefoon toont een kortere lijst.
-      activiteiten: u.activiteiten.map((a, i) => (i < 5 ? { ...a, kort: a.naam } : a)),
+      activiteiten: u.activiteiten,
       periode: u.periode,
       kosten,
       kostenToelichting: u.toelichting,
@@ -80,6 +81,7 @@ export function maakLocatie(p: Plaats, u: Uitslag, keuzes: Partial<Record<PostId
       reis: u.reis,
       bereik: u.bereik,
       reisplan: u.reisplan,
+      heeftRoute: !!u.route?.length,
       fotos: u.fotos ?? [],
       bronnen: u.bronnen,
     },

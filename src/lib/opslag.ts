@@ -1,4 +1,4 @@
-import type { Bereik, Gezinslid, Niveau, Plaats, PostId, Reis, Stop } from '../data/types';
+import type { Bereik, Gezinslid, Niveau, Plaats, PostId, Reis, Stop, Vervoermiddel } from '../data/types';
 import { NIVEAUS, type Uitslag, type Uitzoekstand } from './uitslag';
 
 // Gedeeld door de app en de Netlify-functie: wat er wordt opgeslagen en welke
@@ -31,7 +31,9 @@ export type Wijziging =
   | { soort: 'niveau'; id: string; post: PostId; niveau: Niveau }
   | { soort: 'naam'; lid: Gezinslid; naam: string }
   | { soort: 'stem'; locatie: string; lid: Gezinslid; voor: boolean }
-  | { soort: 'route'; route: string; stops: Stop[]; door: Gezinslid };
+  | { soort: 'route'; route: string; stops: Stop[]; door: Gezinslid }
+  /** Terug naar de route uit het onderzoek. */
+  | { soort: 'routeWeg'; route: string };
 
 export const LEEG: Opslag = { namen: {}, stemmen: {}, plaatsen: {}, uitzoeken: {}, uitslagen: {}, niveaus: {}, routes: {} };
 
@@ -62,6 +64,10 @@ export function pasToe(o: Opslag, w: Wijziging): Opslag {
     }
     case 'route':
       return { ...o, routes: { ...o.routes, [w.route]: { stops: w.stops, door: w.door } } };
+    case 'routeWeg': {
+      const { [w.route]: _route, ...routes } = o.routes;
+      return { ...o, routes };
+    }
   }
 }
 
@@ -76,6 +82,7 @@ const isBereik = (x: unknown): x is Bereik => x === 'stad' || x === 'regio' || x
 const POSTEN: PostId[] = ['vlucht', 'binnenlands', 'overnachten', 'vervoer', 'eten'];
 const isPost = (x: unknown): x is PostId => POSTEN.includes(x as PostId);
 const isNiveau = (x: unknown): x is Niveau => NIVEAUS.includes(x as Niveau);
+export const VERVOER: Vervoermiddel[] = ['auto', 'trein', 'bus', 'boot', 'vliegtuig'];
 const isDatum = (x: unknown): x is string =>
   typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x));
 
@@ -91,11 +98,12 @@ function leesPlaats(x: unknown): Plaats | null {
     : null;
 }
 
-function leesStop(x: unknown): Stop | null {
+export function leesStop(x: unknown): Stop | null {
   if (!isObject(x)) return null;
-  const { naam, wat, nachten, aanZee } = x;
-  return isTekst(naam, 100) && isTekst(wat, 300) && isGeheel(nachten, 1, 99) && typeof aanZee === 'boolean'
-    ? { naam, wat, nachten, aanZee }
+  const { naam, wat, nachten, aanZee, lat, lon, vervoer } = x;
+  return isTekst(naam, 100) && naam !== '' && isTekst(wat, 300) && isGeheel(nachten, 1, 99) && typeof aanZee === 'boolean' &&
+    isGetal(lat, -90, 90) && isGetal(lon, -180, 180) && VERVOER.includes(vervoer as Vervoermiddel)
+    ? { naam, wat, nachten, aanZee, lat, lon, vervoer: vervoer as Vervoermiddel }
     : null;
 }
 
@@ -136,6 +144,8 @@ export function leesWijziging(x: unknown): Wijziging | null {
         ? { soort: 'route', route: x.route, stops, door: x.door }
         : null;
     }
+    case 'routeWeg':
+      return isPlaatsId(x.route) ? { soort: 'routeWeg', route: x.route } : null;
     default:
       return null;
   }

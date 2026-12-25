@@ -26,6 +26,8 @@ interface Planner {
   zoekstand: (id: string) => { bezig: boolean; fout: boolean };
   routes: Route[];
   zetStops: (id: string, stops: Stop[]) => void;
+  /** Zet de route uit het onderzoek terug. */
+  herstelRoute: (id: string) => void;
 }
 
 const MELDING: Record<Fout, string> = {
@@ -86,8 +88,15 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         const bezig = isBezig(stand);
         return { bezig, fout: !!stand && !bezig };
       },
-      routes: plaatsen.flatMap(({ id, naam }) => (opslag.routes[id] ? { id, naam, ...opslag.routes[id] } : [])),
+      routes: plaatsen
+        .flatMap(({ id, naam }): Route[] => {
+          const voorstel = opslag.uitslagen[id]?.route;
+          if (opslag.routes[id]) return [{ id, naam, ...opslag.routes[id] }];
+          return voorstel?.length ? [{ id, naam, stops: voorstel }] : [];
+        })
+        .sort((a, b) => stemmen[b.id].length - stemmen[a.id].length),
       zetStops: (route, stops) => ik && wijzig({ soort: 'route', route, stops, door: ik }),
+      herstelRoute: (route) => wijzig({ soort: 'routeWeg', route }),
     };
   }, [opslag, ik, wijzig]);
 

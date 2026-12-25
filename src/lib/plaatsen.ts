@@ -32,14 +32,26 @@ export interface Resultaat {
 
 const knip = (tekst: string) => tekst.slice(0, 100);
 
+/** Een plaatsnaam op de kaart waarop is geklikt. */
+export interface Label {
+  id: string;
+  naam: string;
+  lat: number;
+  lon: number;
+}
+
+const WIJK = ['suburb', 'city_district', 'borough', 'quarter', 'neighbourhood'];
+
 export function leesPlek(r: Resultaat): Plek | null {
   if (!r.name || !['place', 'boundary', 'natural'].includes(r.category)) return null;
   const [zuid, noord, west, oost] = r.boundingbox.map(Number);
-  const { country = '', state, county } = r.address ?? {};
-  const streek = [state, county].find((s) => s && s !== r.name) ?? '';
+  const { country = '', state, county, city, town } = r.address ?? {};
+  // Wie in een stad klikt, bedoelt de stad en niet de wijk.
+  const naam = (WIJK.includes(r.addresstype) && (city ?? town)) || r.name;
+  const streek = [state, county].find((s) => s && s !== naam) ?? '';
   return {
     id: `${r.osm_type[0]}${r.osm_id}`,
-    naam: knip(r.name),
+    naam: knip(naam),
     land: r.addresstype === 'country' ? '' : knip(country),
     streek,
     lat: Number(r.lat),
@@ -76,8 +88,14 @@ export async function zoekPlekken(tekst: string): Promise<Plek[]> {
 /** Hoe precies een punt wordt opgezocht: van land tot dorp. */
 export const NIVEAU = { land: 3, streek: 5, stad: 10, dorp: 13 };
 
+/** Wat op de kaart staat gaat voor: opzoeken op dat punt geeft vaak de wijk of gemeente. */
+export function metLabel(plek: Plek, { id, naam, lat, lon }: Label): Plek {
+  return { ...plek, id, naam: knip(naam), streek: plek.streek === naam ? '' : plek.streek, lat, lon };
+}
+
 /** De plaats op dit punt; null op zee. */
-export async function plekOp(lat: number, lon: number, niveau: number): Promise<Plek | null> {
+export async function plekOp(lat: number, lon: number, niveau: number, label?: Label): Promise<Plek | null> {
   const r = await vraag<Resultaat | { error: string }>('reverse', { lat, lon, zoom: niveau, layer: 'address' });
-  return 'error' in r ? null : leesPlek(r);
+  const plek = 'error' in r ? null : leesPlek(r);
+  return plek && label ? metLabel(plek, label) : plek;
 }

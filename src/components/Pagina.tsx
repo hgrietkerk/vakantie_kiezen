@@ -63,7 +63,7 @@ export function MobielScherm({ titel, tab, children }: Props) {
       <main className="vol">{children}</main>
       <nav className="ondernav">
         <Link to="/" aria-current={actief('kaart')}>Kaart</Link>
-        <Link to="/routes/cr" aria-current={actief('routes')}>Reisroutes</Link>
+        <Link to="/routes" aria-current={actief('routes')}>Reisroutes</Link>
       </nav>
     </div>
   );

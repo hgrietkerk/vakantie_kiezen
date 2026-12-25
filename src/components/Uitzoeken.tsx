@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { Bereik, Locatie, Onderzoek, Plaats, Reis } from '../data/types';
 import { usePlanner } from '../lib/planner';
 import { bereikTekst } from '../lib/tekst';
@@ -86,11 +86,13 @@ export function PlaatsActies({ plaats: p }: { plaats: Plaats | Locatie }) {
 
 /** Welke reis is uitgezocht. Ontbreekt bij plaatsen die zijn uitgezocht voordat dit werd gevraagd. */
 export function Reisplan({ plaats: p, onderzoek: o }: { plaats: Plaats; onderzoek: Onderzoek }) {
+  const { routes } = usePlanner();
   if (!o.bereik || !o.reisplan) return null;
   return (
     <section className="stapel-8">
       <h2>{p.land ? bereikTekst(o.bereik, p) : `Rondreis door ${p.naam}`}</h2>
       <p>{o.reisplan}</p>
+      {routes.some((r) => r.id === p.id) && <div><Link to={`/routes/${p.id}`} className="knop">Bekijk de route op de kaart</Link></div>}
     </section>
   );
 }

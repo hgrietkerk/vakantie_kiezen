@@ -54,7 +54,11 @@ Het weer komt van [Open-Meteo](https://open-meteo.com): het gemiddelde van de re
 jaar, zie `src/lib/weer.ts`. De browser vraagt het zelf op, zonder sleutel. Gratis voor niet-commercieel
 gebruik; de bronvermelding onder de blokjes is verplicht.
 
+## Reisroutes
+
+Bij het uitzoeken hoort een route: de stops met nachten, plek en vervoer. Die staat op de kaart bij Reisroutes.
+Past iemand hem aan, dan wordt de eigen versie bewaard naast het voorstel; de kosten rekenen met het voorstel.
+
 ## Nog niet af
 
-Claude kan nog geen reisroutes voorstellen, dus het scherm Reisroutes is leeg. Het scherm om een route aan te
-passen is er wel al. Vluchtprijzen zijn schattingen.
+Vluchtprijzen zijn schattingen.

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { maakPassend, planRoute, routeStatus, verplaats } from './route';
+import type { Stop } from '../data/types';
+import { kiesKanten, maakLijnen, maakPassend, maakPinnen, planRoute, routeStatus, schuifIcoon, verplaats } from './route';
 
 const cr = [['San José', 1], ['La Fortuna', 4], ['Monteverde', 3], ['Santa Teresa', 6], ['Uvita', 4]].map(([naam, n]) => ({
   naam: String(naam), wat: '', nachten: Number(n), aanZee: false,
+  lat: 10, lon: -84, vervoer: 'auto' as const,
 }));
-const nachten = (stops: typeof cr) => stops.map((s) => s.nachten);
+const nachten = (stops: Stop[]) => stops.map((s) => s.nachten);
 
 describe('planRoute', () => {
   it('rekent de dagen per stop uit', () => {
@@ -41,4 +43,38 @@ it('beschrijft de status', () => {
 it('verplaatst een stop, maar niet voorbij de randen', () => {
   expect(verplaats(cr, 1, 0)[0].naam).toBe('La Fortuna');
   expect(verplaats(cr, 0, -1)).toBe(cr);
+});
+
+const stop = (naam: string, lat: number, lon: number, vervoer: Stop['vervoer'], nachten = 2): Stop => ({ naam, wat: '', nachten, aanZee: false, lat, lon, vervoer });
+
+it('laat het vervoer op zijn plek in de volgorde', () => {
+  const stops = [stop('A', 0, 0, 'vliegtuig'), stop('B', 1, 1, 'trein')];
+  expect(verplaats(stops, 1, 0).map((s) => [s.naam, s.vervoer])).toEqual([['B', 'vliegtuig'], ['A', 'trein']]);
+});
+
+it('voegt een plaats waar je terugkomt samen tot één pin', () => {
+  const rondje = [stop('A', 0, 0, 'vliegtuig', 4), stop('B', 10, 10, 'trein', 3), stop('A', 0, 0, 'bus', 2)];
+  expect(maakPinnen(rondje).map((p) => [p.naam, p.nrs, p.dagen])).toEqual([['A', [1, 3], 6], ['B', [2], 3]]);
+  const [heen, terug] = maakLijnen(rondje);
+  expect([heen.vervoer, terug.vervoer]).toEqual(['trein', 'bus']);
+  expect(heen.icoon[0]).toBeCloseTo(4.2);
+  expect(terug.icoon[0]).toBeCloseTo(5.8);
+});
+
+it('gaat over de datumgrens langs de korte kant', () => {
+  const [lijn] = maakLijnen([stop('Fiji', -18, 178, 'vliegtuig'), stop('Samoa', -13.8, -172, 'vliegtuig')]);
+  expect(lijn.naar[0]).toBe(188);
+});
+
+it('zet labels waar ruimte is', () => {
+  const kaart = { b: 400, h: 400 };
+  expect(kiesKanten([{ x: 200, y: 200, breedte: 90 }], [], kaart)).toEqual(['rechts']);
+  expect(kiesKanten([{ x: 380, y: 200, breedte: 90 }], [], kaart)).toEqual(['links']);
+  expect(kiesKanten([{ x: 200, y: 200, breedte: 90 }], [], kaart, [{ x: 210, y: 150, b: 100, h: 100 }])).toEqual(['links']);
+  expect(kiesKanten([{ x: 200, y: 200, breedte: 90 }, { x: 250, y: 200, breedte: 90 }], [], kaart)).toEqual(['links', 'rechts']);
+});
+
+it('zet het icoon naast een korte lijn', () => {
+  expect(schuifIcoon({ x: 0, y: 0 }, { x: 100, y: 0 })).toEqual([0, 0]);
+  expect(schuifIcoon({ x: 0, y: 0 }, { x: 0, y: 40 })).toEqual([-30, 0]);
 });

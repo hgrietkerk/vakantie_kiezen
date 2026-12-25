@@ -75,6 +75,8 @@ async function bewaar(store: Store, w: Exclude<Wijziging, { soort: 'uitzoeken' }
     }
     case 'route':
       return store.setJSON(`routes/${w.route}`, { stops: w.stops, door: w.door });
+    case 'routeWeg':
+      return store.delete(`routes/${w.route}`);
   }
 }
 

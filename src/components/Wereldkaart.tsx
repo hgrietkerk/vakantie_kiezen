@@ -1,60 +1,18 @@
-import { AttributionControl, Map as Kaart, Marker, setWorkerUrl, type StyleSpecification } from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
-import werker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { AttributionControl, Map as Kaart } from 'maplibre-gl';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Locatie, Plaats } from '../data/types';
-import { NIVEAU, type Plek } from '../lib/plaatsen';
+import { NIVEAU, type Label, type Plek } from '../lib/plaatsen';
 import { usePlanner } from '../lib/planner';
 import { euro } from '../lib/tekst';
 import { Hart } from './Hart';
+import { maakStijl, Punt, STIJL, Zoomknoppen } from './kaartbasis';
 
-setWorkerUrl(werker);
-
-const STIJL = 'https://tiles.openfreemap.org/styles/liberty';
 const AMSTERDAM = { lat: 52.37, lon: 4.9 };
-
-/** De zee in de kleur van de app, Nederlandse namen, en geen winkels, haltes en wegnummers. */
-function maakStijl(_: StyleSpecification | undefined, stijl: StyleSpecification): StyleSpecification {
-  return {
-    ...stijl,
-    layers: stijl.layers
-      .filter((l) => !/^(poi|highway-shield|road_shield)/.test(l.id))
-      .map((l) =>
-        l.id === 'water' && l.type === 'fill' ? { ...l, paint: { ...l.paint, 'fill-color': '#c6dfeb' } }
-        : l.type === 'symbol' && ['place', 'water_name'].includes(l['source-layer'] ?? '')
-          ? { ...l, layout: { ...l.layout, 'text-field': ['coalesce', ['get', 'name:nl'], ['get', 'name:latin'], ['get', 'name']] } }
-          : l,
-      ),
-  };
-}
 
 const NIVEAU_PER_KLASSE: Record<string, number> = {
   country: NIVEAU.land, state: NIVEAU.streek, city: NIVEAU.stad, town: NIVEAU.stad,
 };
-
-interface PuntProps {
-  kaart: Kaart;
-  lat: number;
-  lon: number;
-  anker?: 'center' | 'bottom' | 'top' | 'right';
-  children: ReactNode;
-}
-
-/** Zet React-inhoud op een punt van de kaart. */
-function Punt({ kaart, lat, lon, anker = 'center', children }: PuntProps) {
-  const [element] = useState(() => document.createElement('div'));
-  useEffect(() => {
-    const punt = new Marker({ element, anchor: anker }).setLngLat([lon, lat]).addTo(kaart);
-    // MapLibre maakt er een knop met Engelse naam van; de inhoud is zelf al een link.
-    for (const a of ['role', 'aria-label', 'tabindex']) element.removeAttribute(a);
-    return () => {
-      punt.remove();
-    };
-  }, [kaart, element, lat, lon, anker]);
-  return createPortal(children, element);
-}
 
 function Speld({ kaart, plaats, klein }: { kaart: Kaart; plaats: Plaats | Locatie; klein?: boolean }) {
   const { stemmen } = usePlanner();
@@ -91,7 +49,7 @@ export interface KaartProps {
   /** De plek die nu gekozen is; de kaart gaat ernaartoe als `volg` waar is. */
   plek: Plek | null;
   volg: boolean;
-  opKlik: (lat: number, lon: number, niveau: number) => void;
+  opKlik: (lat: number, lon: number, niveau: number, label?: Label) => void;
 }
 
 export default function Wereldkaart({ klein, plek, volg, opKlik }: KaartProps) {
@@ -137,12 +95,22 @@ export default function Wereldkaart({ klein, plek, volg, opKlik }: KaartProps) {
       if (e.originalEvent.target !== k.getCanvas()) return; // een speld
       // Klik je op een plaatsnaam, dan bedoel je die plaats en niet het punt onder de letters.
       const { x, y } = e.point;
-      const naam = k
-        .queryRenderedFeatures([[x - 4, y - 4], [x + 4, y + 4]])
-        .find((f) => f.sourceLayer === 'place' && f.geometry.type === 'Point' && f.properties.class !== 'continent');
+      const naamBij = (marge: number) =>
+        k
+          .queryRenderedFeatures([[x - marge, y - marge], [x + marge, y + marge]])
+          .find((f) => f.sourceLayer === 'place' && f.geometry.type === 'Point' && f.properties.class !== 'continent');
+      const naam = naamBij(4) ?? naamBij(14);
       if (naam?.geometry.type === 'Point') {
         const [lon, lat] = naam.geometry.coordinates;
-        return klik.current(lat, lon, NIVEAU_PER_KLASSE[naam.properties.class] ?? NIVEAU.dorp);
+        const { class: klasse, ...p } = naam.properties;
+        const tekst: unknown = p['name:nl'] ?? p['name:latin'] ?? p.name;
+        // OpenFreeMap maakt het kenmerk van het OSM-nummer met een 1 (punt) erachter.
+        const id = Number(naam.id);
+        const label =
+          klasse !== 'country' && klasse !== 'state' && typeof tekst === 'string' && id % 10 === 1
+            ? { id: `n${Math.floor(id / 10)}`, naam: tekst, lat, lon }
+            : undefined;
+        return klik.current(lat, lon, NIVEAU_PER_KLASSE[klasse] ?? NIVEAU.dorp, label);
       }
       const { lat, lng } = e.lngLat.wrap();
       // Losse plaatsen zijn pas te zien als je inzoomt; daarvoor bedoel je het land.
@@ -181,10 +149,7 @@ export default function Wereldkaart({ klein, plek, volg, opKlik }: KaartProps) {
           )}
           {plaatsen.map((l) => <Speld key={l.id} kaart={kaart} plaats={l} klein={klein} />)}
           {plek && <Punt kaart={kaart} lat={plek.lat} lon={plek.lon}><span className="plek" /></Punt>}
-          <div className="zoom">
-            <button type="button" aria-label="Inzoomen" onClick={() => kaart.zoomIn()}>+</button>
-            <button type="button" aria-label="Uitzoomen" onClick={() => kaart.zoomOut()}>−</button>
-          </div>
+          <Zoomknoppen kaart={kaart} />
         </>
       )}
     </>

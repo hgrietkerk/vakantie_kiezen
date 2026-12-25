@@ -75,6 +75,7 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 .knop--groei { flex: 1; }
 .knoppen { display: flex; flex-wrap: wrap; gap: 10px; }
 .vierkant { width: 46px; height: 46px; padding: 0; border: var(--lijn); border-radius: var(--hoek); font: 600 20px var(--letter); }
+.vierkant:disabled { opacity: 0.35; cursor: default; }
 .vierkant--44 { width: 44px; height: 44px; font-size: 18px; display: grid; place-items: center; }
 .teller { display: flex; align-items: center; gap: 10px; }
 .teller strong { min-width: 96px; text-align: center; font-size: 18px; }
@@ -87,7 +88,7 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 .keuze--filter button { min-height: 44px; padding: 0 16px; }
 .keuze--locatie button { padding: 0 16px; }
 .keuze--vullend button { flex: 1 1 auto; }
-.keuze--mobiel { flex-wrap: nowrap; gap: 6px; padding: 12px 16px 0; }
+.keuze--mobiel { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 12px 16px 0; }
 .keuze--mobiel button { flex: 1 1 auto; min-height: 44px; padding: 0 8px; font-size: 14px; white-space: nowrap; }
 
 .stemknop { min-height: 44px; padding: 0 14px; border: var(--lijn); border-radius: var(--hoek); font: 600 15px var(--letter); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
@@ -140,6 +141,7 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 .gebied span { display: flex; flex-direction: column; }
 
 .venster { width: min(480px, calc(100% - 32px)); padding: 0; border: 0; border-radius: var(--hoek); color: inherit; font-weight: 400; text-align: left; }
+.venster--breed { width: min(640px, calc(100% - 32px)); }
 .venster h3 { margin: 0; font-size: 16px; }
 .venster::backdrop { background: rgb(22 35 46 / 0.5); }
 
@@ -167,7 +169,7 @@ img.foto--mobiel { height: 200px; }
 .tip { padding: 18px 20px; background: var(--vlak); border-radius: var(--hoek); display: flex; flex-direction: column; gap: 6px; }
 .tip h2 { font-size: 18px; }
 .activiteiten { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 0 32px; }
-.activiteiten div { display: flex; flex-direction: column; gap: 3px; padding: 14px 0; border-top: var(--lijn); }
+.activiteiten > div { display: flex; flex-direction: column; gap: 3px; padding: 14px 0; border-top: var(--lijn); }
 .activiteiten strong { font-size: 18px; }
 .gezin { display: flex; gap: 8px; }
 .gezin span { width: 36px; height: 36px; border: var(--lijn); border-radius: 50%; display: grid; place-items: center; font-weight: 600; }
@@ -187,12 +189,12 @@ img.foto--mobiel { height: 200px; }
 .kosten tbody th, .kosten tbody td { padding: 12px 0; }
 .kosten tbody th, .kosten tbody td:last-child { font-weight: 600; }
 /* De hele regel is aan te klikken, niet alleen de naam. */
-.kosten tbody tr, .m-kosten { position: relative; }
-.kostenknop { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
-.kostenknop::after { content: ''; position: absolute; inset: 0; }
-.kostenknop:focus-visible { outline: none; }
-.kostenknop:focus-visible::after { outline: 3px solid var(--accent); }
-.kostenknop small { display: block; font-weight: 400; }
+.kosten tbody tr, .m-kosten, .activiteiten > div, .m-activiteit { position: relative; }
+.regelknop { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.regelknop::after { content: ''; position: absolute; inset: 0; }
+.regelknop:focus-visible { outline: none; }
+.regelknop:focus-visible::after { outline: 3px solid var(--accent); }
+.regelknop small { display: block; font-weight: 400; }
 .kosten tfoot th, .kosten tfoot td { padding: 14px 0 0; font-size: 18px; font-weight: 700; }
 .weer { display: flex; flex-direction: column; gap: 14px; }
 .weer__blokken { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 42vw), 1fr)); gap: 12px; }
@@ -234,10 +236,34 @@ img.foto--mobiel { height: 200px; }
 .stop h2 { font-size: 19px; }
 .stop__dagen { width: 112px; font-weight: 600; }
 .stop__tekst { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; }
+.stop__knoppen { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.m-stops .stop__knoppen { padding-top: 10px; justify-content: space-between; }
+.vervoerkeuze { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-left: 5px; }
+.vervoerkeuze select { min-height: 44px; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.stopzoeker { max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
+.tekstknop { padding: 0; border: 0; background: none; font: inherit; text-decoration: underline; }
 .stop__nachten, .stop__volgorde { display: flex; align-items: center; gap: 6px; }
 .stop__nachten span { width: 80px; text-align: center; }
 .stop--huis { flex-wrap: nowrap; border-bottom: 0; }
 
+
+.routekaart .wereld { aspect-ratio: auto; height: 480px; min-height: 0; border: var(--lijn); border-radius: var(--hoek); overflow: hidden; }
+.routekaart .zoom { right: 12px; top: 12px; bottom: auto; }
+.routekaart__uitleg { list-style: none; margin: 0; padding: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
+.routekaart__uitleg li { display: flex; align-items: center; gap: 6px; }
+.routekaart--vast .wereld { height: 300px; border-width: 0 0 1.5px; border-radius: 0; }
+.routekaart--vast .routekaart__uitleg { padding: 12px 20px 0; }
+.vol > .routekaart .wereld { height: 340px; border-inline: 0; border-radius: 0; }
+.vol > .routekaart .routekaart__uitleg { padding: 8px 16px 0; }
+.vervoerpunt { width: 28px; height: 28px; border: 1.5px solid var(--accent); border-radius: 50%; background: var(--wit); color: var(--accent); display: grid; place-items: center; }
+.routepin { position: relative; display: block; }
+.routepin b { min-width: 28px; height: 28px; padding: 0 6px; border: 2px solid var(--wit); border-radius: 16px; background: var(--inkt); color: var(--wit); display: grid; place-items: center; font-size: 14px; }
+.routepin > span { position: absolute; padding: 2px 8px; border: var(--lijn); border-radius: var(--hoek); background: var(--wit); display: flex; flex-direction: column; font-size: 14px; line-height: 1.3; white-space: nowrap; }
+.routepin small { font-size: 13px; }
+.routepin--rechts > span { left: calc(100% + 3px); top: 50%; transform: translateY(-50%); }
+.routepin--links > span { right: calc(100% + 3px); top: 50%; transform: translateY(-50%); }
+.routepin--boven > span { bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); }
+.routepin--onder > span { top: calc(100% + 3px); left: 50%; transform: translateX(-50%); }
 
 .routekolommen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 24px; }
 .routekolom { min-width: 0; border: var(--lijn); border-radius: var(--hoek); overflow: hidden; display: flex; flex-direction: column; }
@@ -292,9 +318,9 @@ img.foto--mobiel { height: 200px; }
 .m-status { margin: 0 16px; padding: 14px; background: var(--vlak); border-radius: var(--hoek); display: flex; flex-direction: column; gap: 10px; }
 .m-status strong { font-size: 17px; font-weight: 700; }
 .m-stops { flex: 1; padding: 8px 16px 0; }
-.m-stops > div { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--haarlijn); }
+.m-stops > article { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--haarlijn); }
 .m-stops__regel { display: flex; justify-content: space-between; gap: 8px; }
 .m-stops__regel strong { font-size: 17px; }
 .m-stops__regel span { white-space: nowrap; }
 .m-toevoegen { padding: 14px 16px; }
-.m-toevoegen .knop { width: 100%; }
+.m-toevoegen .knop:only-child, .stopzoeker > .knop { width: 100%; }
