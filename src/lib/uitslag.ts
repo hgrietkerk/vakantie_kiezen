@@ -1,26 +1,29 @@
-import type { Bereik, Categorie, Kostenpost, Locatie, Plaats, Reis } from '../data/types';
+import type { Bereik, Bron, Categorie, Kostendetails, Kostenpost, Locatie, Niveau, Plaats, PostId, Reis } from '../data/types';
 import { datum } from './tekst';
 
 /** Wat Claude over een plaats heeft gevonden, met prijzen voor de reis van dat moment. */
 export interface Uitslag {
   op: string;
   reis: Reis;
-  /** Dit veld, het reisplan en de binnenlandse vluchten ontbreken bij oudere uitslagen. */
+  /** Dit veld en het reisplan ontbreken bij oudere uitslagen. */
   bereik?: Bereik;
   reisplan?: string;
-  binnenlandsPerPersoon?: number;
   soort: string;
   activiteiten: { naam: string; type: Categorie; tekst: string }[];
   periode: string;
-  vluchtPerPersoon: number;
-  overnachtenPerNacht: number;
-  vervoerPerDag: number;
-  etenPerDag: number;
+  /** Oudere uitslagen hebben in plaats hiervan losse bedragen. */
+  kosten?: Record<PostId, Kostendetails>;
+  vluchtPerPersoon?: number;
+  binnenlandsPerPersoon?: number;
+  overnachtenPerNacht?: number;
+  vervoerPerDag?: number;
+  etenPerDag?: number;
+  fotos?: string[];
   toelichting: string;
   traject: string;
   overstap: string;
   bestemming: string;
-  bronnen: { titel: string; url: string }[];
+  bronnen: Bron[];
 }
 
 export type Uitzoekstand = { stand: 'bezig'; sinds: string; bereik: Bereik; begonnen?: boolean } | { stand: 'mislukt'; reden: string };
@@ -31,21 +34,34 @@ const MAX_DUUR_MS = 16 * 60_000;
 export const isBezig = (s: Uitzoekstand | undefined, nu = Date.now()) =>
   s?.stand === 'bezig' && nu - Date.parse(s.sinds) < MAX_DUUR_MS;
 
-/** Een plaats met de uitslag erbij is een gewone locatie, met totaalprijs. */
-export function maakLocatie(p: Plaats, u: Uitslag): Locatie {
+export const NIVEAUS: Niveau[] = ['eenvoudig', 'gemiddeld', 'luxe'];
+
+const OUD_VELD = {
+  vlucht: 'vluchtPerPersoon', binnenlands: 'binnenlandsPerPersoon', overnachten: 'overnachtenPerNacht',
+  vervoer: 'vervoerPerDag', eten: 'etenPerDag',
+} as const;
+
+/** Een plaats met de uitslag erbij is een gewone locatie, met de prijs van wat het gezin koos. */
+export function maakLocatie(p: Plaats, u: Uitslag, keuzes: Partial<Record<PostId, Niveau>> = {}): Locatie {
   const { personen, dagen, vertrek } = u.reis;
-  const kosten: Kostenpost[] = [
-    { naam: 'Vlucht', bedrag: u.vluchtPerPersoon, per: 'p.p.', aantal: personen, eenheid: 'personen' },
-    ...(u.binnenlandsPerPersoon
-      ? [{ naam: 'Vluchten ter plaatse', bedrag: u.binnenlandsPerPersoon, per: 'p.p.', aantal: personen, eenheid: 'personen' }]
-      : []),
-    { naam: 'Overnachten', bedrag: u.overnachtenPerNacht, per: 'per nacht', aantal: dagen - 1, eenheid: 'nachten' },
-    { naam: 'Vervoer', bedrag: u.vervoerPerDag, per: 'per dag', aantal: dagen, eenheid: 'dagen' },
-    { naam: 'Eten', bedrag: u.etenPerDag, per: 'per dag', aantal: dagen, eenheid: 'dagen' },
-  ];
+  const maakPost = (post: PostId, naam: string, per: string, aantal: number, eenheid: string): Kostenpost => {
+    const details = u.kosten?.[post];
+    const keuze = keuzes[post];
+    const niveau = keuze && details?.niveaus[keuze] ? keuze : 'gemiddeld';
+    const bedrag = details ? details.niveaus[niveau]!.bedrag : (u[OUD_VELD[post]] ?? 0);
+    return { post, naam, bedrag, per, aantal, eenheid, niveau, details };
+  };
+  const vlucht = maakPost('vlucht', 'Vlucht', 'p.p.', personen, 'personen');
+  const kosten = [
+    vlucht,
+    maakPost('binnenlands', 'Vluchten ter plaatse', 'p.p.', personen, 'personen'),
+    maakPost('overnachten', 'Overnachten', 'per nacht', dagen - 1, 'nachten'),
+    maakPost('vervoer', 'Vervoer', 'per dag', dagen, 'dagen'),
+    maakPost('eten', 'Eten', 'per dag', dagen, 'dagen'),
+  ].filter((k) => k.post !== 'binnenlands' || k.bedrag > 0);
   return {
     ...p,
-    vlucht: u.vluchtPerPersoon,
+    vlucht: vlucht.bedrag,
     totaal: kosten.reduce((som, k) => som + k.bedrag * k.aantal, 0),
     onderzoek: {
       soort: u.soort,
@@ -64,6 +80,7 @@ export function maakLocatie(p: Plaats, u: Uitslag): Locatie {
       reis: u.reis,
       bereik: u.bereik,
       reisplan: u.reisplan,
+      fotos: u.fotos ?? [],
       bronnen: u.bronnen,
     },
   };

@@ -1,5 +1,5 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { Bereik, Locatie, Onderzoek, Plaats, Reis } from '../data/types';
 import { usePlanner } from '../lib/planner';
 import { bereikTekst } from '../lib/tekst';
@@ -21,6 +21,14 @@ export function PlaatsActies({ plaats: p }: { plaats: Plaats | Locatie }) {
   const onderzoek = 'totaal' in p ? p.onderzoek : undefined;
   const [bereik, setBereik] = useState<Bereik | undefined>(onderzoek?.bereik);
 
+  const nieuw = useLocation().state?.vraagUitzoeken === true;
+  useEffect(() => {
+    if (!nieuw) return;
+    if (!venster.current?.open) venster.current?.showModal();
+    // Niet nog eens vragen bij herladen of teruggaan.
+    navigate('.', { replace: true, state: null });
+  }, [nieuw, navigate]);
+
   const weg = () => {
     const n = stemmen[p.id].length;
     if (!window.confirm(`${p.naam} verwijderen${n ? ', met alle stemmen' : ''}?`)) return;
@@ -30,9 +38,10 @@ export function PlaatsActies({ plaats: p }: { plaats: Plaats | Locatie }) {
 
   const start = (e: FormEvent) => {
     e.preventDefault();
-    if (!bereik) return;
+    const keuze = p.land ? bereik : 'land';
+    if (!keuze) return;
     venster.current?.close();
-    zoekUit(p.id, bereik);
+    zoekUit(p.id, keuze);
   };
 
   return (
@@ -42,29 +51,32 @@ export function PlaatsActies({ plaats: p }: { plaats: Plaats | Locatie }) {
         type="button"
         className={onderzoek ? 'knop' : 'knop knop--accent'}
         disabled={bezig}
-        // Bij een heel land valt er niets te kiezen.
-        onClick={() => (p.land ? venster.current?.showModal() : zoekUit(p.id, 'land'))}
+        onClick={() => venster.current?.showModal()}
       >
         {bezig ? 'Claude is bezig…' : onderzoek ? 'Opnieuw uitzoeken' : 'Laat Claude uitzoeken'}
       </button>
       <dialog ref={venster} className="venster" aria-labelledby={kop}>
         <form className="paneel" onSubmit={start}>
-          <h2 id={kop}>Wat voor reis wordt het?</h2>
-          <fieldset>
-            <legend>Claude zoekt activiteiten en kosten die daarbij passen.</legend>
-            {BEREIKEN.map((b) => (
-              <label key={b} className="gebied">
-                <input type="radio" name="bereik" required checked={bereik === b} onChange={() => setBereik(b)} />
-                <span>
-                  <strong>{bereikTekst(b, p)}</strong>
-                  <small>{UITLEG[b](p)}</small>
-                </span>
-              </label>
-            ))}
-          </fieldset>
+          <h2 id={kop}>Mogelijke activiteiten en kosten laten uitzoeken?</h2>
+          {p.land ? (
+            <fieldset>
+              <legend>Kies wat voor reis het wordt. Claude gaat dan meteen op zoek.</legend>
+              {BEREIKEN.map((b) => (
+                <label key={b} className="gebied">
+                  <input type="radio" name="bereik" required checked={bereik === b} onChange={() => setBereik(b)} />
+                  <span>
+                    <strong>{bereikTekst(b, p)}</strong>
+                    <small>{UITLEG[b](p)}</small>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          ) : (
+            <p>Claude gaat meteen op zoek voor een rondreis door {p.naam}.</p>
+          )}
           <div className="knoppen">
             <button type="submit" className="knop knop--accent knop--groei">Uitzoeken</button>
-            <button type="button" className="knop" onClick={() => venster.current?.close()}>Annuleren</button>
+            <button type="button" className="knop" onClick={() => venster.current?.close()}>Niet nu</button>
           </div>
         </form>
       </dialog>
