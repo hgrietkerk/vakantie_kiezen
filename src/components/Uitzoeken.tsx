@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { Bereik, Locatie, Onderzoek, Plaats, Reis } from '../data/types';
+import { MAX_LANGS } from '../lib/opslag';
 import { usePlanner } from '../lib/planner';
 import { bereikTekst } from '../lib/tekst';
 
@@ -20,6 +21,8 @@ export function PlaatsActies({ plaats: p }: { plaats: Plaats | Locatie }) {
   const kop = useId();
   const onderzoek = 'totaal' in p ? p.onderzoek : undefined;
   const [bereik, setBereik] = useState<Bereik | undefined>(onderzoek?.bereik);
+  const [langs, setLangs] = useState(onderzoek?.langs ?? '');
+  const rondreis = !p.land || bereik === 'regio' || bereik === 'land';
 
   const nieuw = useLocation().state?.vraagUitzoeken === true;
   useEffect(() => {
@@ -41,7 +44,7 @@ export function PlaatsActies({ plaats: p }: { plaats: Plaats | Locatie }) {
     const keuze = p.land ? bereik : 'land';
     if (!keuze) return;
     venster.current?.close();
-    zoekUit(p.id, keuze);
+    zoekUit(p.id, keuze, (rondreis && langs.trim()) || undefined);
   };
 
   return (
@@ -74,6 +77,20 @@ export function PlaatsActies({ plaats: p }: { plaats: Plaats | Locatie }) {
           ) : (
             <p>Het zoeken begint meteen, voor een rondreis door {p.naam}.</p>
           )}
+          {rondreis && (
+            <label className="langs">
+              <strong>Waar willen jullie langs?</strong>
+              <small>Hoeft niet. Mag ook in een ander land zijn.</small>
+              <textarea
+                className="veld"
+                rows={2}
+                maxLength={MAX_LANGS}
+                placeholder="Bijvoorbeeld een stad, natuurgebied of buurland"
+                value={langs}
+                onChange={(e) => setLangs(e.target.value)}
+              />
+            </label>
+          )}
           <div className="knoppen">
             <button type="submit" className="knop knop--accent knop--groei">Uitzoeken</button>
             <button type="button" className="knop" onClick={() => venster.current?.close()}>Niet nu</button>
@@ -92,6 +109,7 @@ export function Reisplan({ plaats: p, onderzoek: o }: { plaats: Plaats; onderzoe
     <section className="stapel-8">
       <h2>{p.land ? bereikTekst(o.bereik, p) : `Rondreis door ${p.naam}`}</h2>
       <p>{o.reisplan}</p>
+      {o.langs && <p className="grijs">Jullie wilden langs: {o.langs}</p>}
       {routes.some((r) => r.id === p.id) && <div><Link to={`/routes/${p.id}`} className="knop">Bekijk de route op de kaart</Link></div>}
     </section>
   );

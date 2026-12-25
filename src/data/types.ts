@@ -55,6 +55,8 @@ export interface Onderzoek {
   reis: Reis;
   /** Ontbreekt bij plaatsen die zijn uitgezocht voordat dit werd gevraagd. */
   bereik?: Bereik;
+  /** Plekken waar het gezin langs wil, in eigen woorden. */
+  langs?: string;
   reisplan?: string;
   heeftRoute: boolean;
   /** Wikipedia-artikelen met een passende foto, de beste eerst. */

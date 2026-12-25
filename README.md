@@ -56,6 +56,8 @@ gebruik; de bronvermelding onder de blokjes is verplicht.
 
 ## Reisroutes
 
+Bij een rondreis kan het gezin invullen waar het langs wil, ook in een ander land. Die wens gaat mee met de zoekopdracht.
+
 Bij het uitzoeken hoort een route: de stops met nachten, plek en vervoer. Die staat op de kaart bij Reisroutes.
 Past iemand hem aan, dan wordt de eigen versie bewaard naast het voorstel; de kosten rekenen met het voorstel.
 

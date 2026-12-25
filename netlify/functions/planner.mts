@@ -41,7 +41,7 @@ async function lees(store: Store): Promise<Opslag> {
 }
 
 /** Zet een plaats klaar voor /api/uitzoeken. */
-async function startUitzoeken(store: Store, id: string, bereik: Bereik): Promise<Response> {
+async function startUitzoeken(store: Store, id: string, bereik: Bereik, langs?: string): Promise<Response> {
   const [plaats, stand] = await Promise.all([
     store.get(`plaatsen/${id}`),
     store.get(`uitzoeken/${id}`, { type: 'json' }) as Promise<Uitzoekstand | null>,
@@ -49,7 +49,7 @@ async function startUitzoeken(store: Store, id: string, bereik: Bereik): Promise
   if (!plaats) return Response.json({ fout: 'Onbekende plaats' }, { status: 404 });
   if (!isBezig(stand ?? undefined)) {
     if (!(await neemBeurt())) return Response.json({ fout: 'Maximum van vandaag bereikt' }, { status: 429 });
-    await store.setJSON(`uitzoeken/${id}`, { stand: 'bezig', sinds: new Date().toISOString(), bereik } satisfies Uitzoekstand);
+    await store.setJSON(`uitzoeken/${id}`, { stand: 'bezig', sinds: new Date().toISOString(), bereik, langs } satisfies Uitzoekstand);
   }
   return new Response(null, { status: 204 });
 }
@@ -87,7 +87,7 @@ export default async (req: Request, context: Context) => {
   }
   const wijziging = leesWijziging(await req.json().catch(() => null));
   if (!wijziging) return Response.json({ fout: 'Ongeldige wijziging' }, { status: 400 });
-  if (wijziging.soort === 'uitzoeken') return startUitzoeken(store, wijziging.id, wijziging.bereik);
+  if (wijziging.soort === 'uitzoeken') return startUitzoeken(store, wijziging.id, wijziging.bereik, wijziging.langs);
   await bewaar(store, wijziging);
   return new Response(null, { status: 204 });
 };

@@ -107,14 +107,19 @@ const REIS_PER_BEREIK: Record<Bereik, (p: Plaats) => string> = {
     `Ze maken een rondreis door heel ${p.land || p.naam}${p.land ? ` en komen daarbij ook in ${p.naam}` : ''}. Kies een route die in de reisduur past. Neem de extra kosten van de grote afstanden mee, zoals binnenlandse vluchten, een huurauto die ze elders inleveren of lange treinreizen.`,
 };
 
-function vraag(p: Plaats, r: Reis, bereik: Bereik) {
+/** Het gezin typt dit zelf, dus het blijft tussen aanhalingstekens op één regel. */
+const langsTekst = (langs: string) => `
+Het gezin wil in elk geval langs deze plekken: "${langs.replace(/["\s]+/g, ' ').trim()}".
+Neem ze op in het reisplan en de route, als plaats om te slapen of als dagtocht, ook als ze in een andere streek of een ander land liggen. Ze gaan voor op andere stops. Reken het extra vervoer en de extra vluchten mee. Past een plek echt niet in de reisduur, laat die dan weg en noem dat in het reisplan.`;
+
+function vraag(p: Plaats, r: Reis, bereik: Bereik, langs?: string) {
   const dag = (n: number) => datum(r.vertrek, n, { day: 'numeric', month: 'long', year: 'numeric' });
   const waar = p.land ? `${p.naam} in ${p.land} (${p.lat.toFixed(2)}, ${p.lon.toFixed(2)})` : p.naam;
-  return `Zoek deze vakantie uit: ${waar}. ${REIS_PER_BEREIK[bereik](p)}
+  return `Zoek deze vakantie uit: ${waar}. ${REIS_PER_BEREIK[bereik](p)}${langs ? langsTekst(langs) : ''}
 Reis: ${r.personen} personen, van ${dag(0)} tot en met ${dag(r.dagen - 1)} (${r.dagen} dagen en ${r.dagen - 1} nachten), vertrek met ${r.speling} dagen speling, vanaf Amsterdam. Hooguit één overstap van maximaal 3 uur.`;
 }
 
-type Antwoord = Omit<Uitslag, 'op' | 'reis' | 'bereik' | 'kosten' | 'fotos' | 'route'> & {
+type Antwoord = Omit<Uitslag, 'op' | 'reis' | 'bereik' | 'langs' | 'kosten' | 'fotos' | 'route'> & {
   route: unknown[];
   kosten: Record<PostId, Kostendetails['niveaus'] & { bronnen: Bron[] }>;
   fotos: string[];
@@ -123,9 +128,9 @@ type Antwoord = Omit<Uitslag, 'op' | 'reis' | 'bereik' | 'kosten' | 'fotos' | 'r
 const geldig = (n: unknown, max: number) => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= max;
 
 /** Laat Claude een plaats uitzoeken. Gooit een fout als er geen bruikbaar antwoord komt. */
-export async function zoekUit(plaats: Plaats, reis: Reis, bereik: Bereik): Promise<Uitslag> {
+export async function zoekUit(plaats: Plaats, reis: Reis, bereik: Bereik, langs?: string): Promise<Uitslag> {
   const claude = new Anthropic(); // Netlify AI Gateway vult de sleutel en het adres in.
-  const berichten: Anthropic.MessageParam[] = [{ role: 'user', content: vraag(plaats, reis, bereik) }];
+  const berichten: Anthropic.MessageParam[] = [{ role: 'user', content: vraag(plaats, reis, bereik, langs) }];
   const gezien = new Set<string>();
   const verbruik = { in: 0, cache: 0, uit: 0, zoeken: 0 };
   let container: string | undefined;
@@ -183,6 +188,7 @@ export async function zoekUit(plaats: Plaats, reis: Reis, bereik: Bereik): Promi
       op: new Date().toISOString(),
       reis,
       bereik,
+      langs,
     };
   }
   throw new Error('Uitzoeken duurde te lang');

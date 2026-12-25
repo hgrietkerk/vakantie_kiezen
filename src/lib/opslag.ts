@@ -27,7 +27,7 @@ export type Wijziging =
   | { soort: 'reis'; reis: Reis }
   | { soort: 'plaats'; plaats: Plaats }
   | { soort: 'plaatsWeg'; id: string }
-  | { soort: 'uitzoeken'; id: string; bereik: Bereik }
+  | { soort: 'uitzoeken'; id: string; bereik: Bereik; langs?: string }
   | { soort: 'niveau'; id: string; post: PostId; niveau: Niveau }
   | { soort: 'naam'; lid: Gezinslid; naam: string }
   | { soort: 'stem'; locatie: string; lid: Gezinslid; voor: boolean }
@@ -53,7 +53,7 @@ export function pasToe(o: Opslag, w: Wijziging): Opslag {
       return { ...o, plaatsen, stemmen, uitzoeken, uitslagen, niveaus, routes };
     }
     case 'uitzoeken':
-      return { ...o, uitzoeken: { ...o.uitzoeken, [w.id]: { stand: 'bezig', sinds: new Date().toISOString(), bereik: w.bereik } } };
+      return { ...o, uitzoeken: { ...o.uitzoeken, [w.id]: { stand: 'bezig', sinds: new Date().toISOString(), bereik: w.bereik, langs: w.langs } } };
     case 'niveau':
       return { ...o, niveaus: { ...o.niveaus, [w.id]: { ...o.niveaus[w.id], [w.post]: w.niveau } } };
     case 'naam':
@@ -82,6 +82,7 @@ const isBereik = (x: unknown): x is Bereik => x === 'stad' || x === 'regio' || x
 const POSTEN: PostId[] = ['vlucht', 'binnenlands', 'overnachten', 'vervoer', 'eten'];
 const isPost = (x: unknown): x is PostId => POSTEN.includes(x as PostId);
 const isNiveau = (x: unknown): x is Niveau => NIVEAUS.includes(x as Niveau);
+export const MAX_LANGS = 300;
 export const VERVOER: Vervoermiddel[] = ['auto', 'trein', 'bus', 'boot', 'vliegtuig'];
 const isDatum = (x: unknown): x is string =>
   typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x));
@@ -125,7 +126,9 @@ export function leesWijziging(x: unknown): Wijziging | null {
     case 'plaatsWeg':
       return isPlaatsId(x.id) ? { soort: 'plaatsWeg', id: x.id } : null;
     case 'uitzoeken':
-      return isPlaatsId(x.id) && isBereik(x.bereik) ? { soort: 'uitzoeken', id: x.id, bereik: x.bereik } : null;
+      if (!isPlaatsId(x.id) || !isBereik(x.bereik)) return null;
+      if (x.langs === undefined) return { soort: 'uitzoeken', id: x.id, bereik: x.bereik };
+      return isTekst(x.langs, MAX_LANGS) ? { soort: 'uitzoeken', id: x.id, bereik: x.bereik, langs: x.langs } : null;
     case 'niveau':
       return isPlaatsId(x.id) && isPost(x.post) && isNiveau(x.niveau)
         ? { soort: 'niveau', id: x.id, post: x.post, niveau: x.niveau }
