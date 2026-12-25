@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { Locatie } from '../data/types';
 import { haalFoto, type Foto as FotoType } from '../lib/foto';
 
-export function Foto({ locatie: { naam, onderzoek }, mobiel }: { locatie: Locatie; mobiel?: boolean }) {
+export function Foto({ naam, onderwerpen: lijst, mobiel }: { naam: string; onderwerpen: string[]; mobiel?: boolean }) {
   const [foto, setFoto] = useState<FotoType | 'laden' | null>('laden');
-  const onderwerpen = onderzoek.fotos.join('|');
+  const onderwerpen = lijst.join('|');
 
   useEffect(() => {
     let actueel = true;

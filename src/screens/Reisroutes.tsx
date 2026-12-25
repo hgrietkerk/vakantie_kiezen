@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { RouteVak } from '../components/KaartVak';
 import { Pagina } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
 import type { Route } from '../data/types';
@@ -19,6 +20,7 @@ function RouteKolom({ route }: { route: Route }) {
 
   return (
     <article className="routekolom">
+      <RouteVak stops={route.stops} vast />
       <div className="routekolom__inhoud">
         <div className="tussen tussen--vast">
           <h2>{route.naam}</h2>
@@ -51,7 +53,7 @@ function RouteKolom({ route }: { route: Route }) {
         </div>
         <div className="tussen routekolom__onder">
           <strong>{routeStatus(reis.dagen - laatsteDag, `Past in ${dagenTekst(reis.dagen)}`)}</strong>
-          <Link to={`/routes/${route.id}`} className="knop">Route aanpassen</Link>
+          <Link to={`/routes/${route.id}`} className="knop">Bekijk en pas aan</Link>
         </div>
       </div>
     </article>
@@ -70,7 +72,7 @@ export function Reisroutes() {
         <span className="grijs">
           {routes.length
             ? `Elke favoriet heeft een eigen route van maximaal ${dagenTekst(reis.dagen)}.`
-            : 'Er zijn nog geen reisroutes.'}
+            : 'Er zijn nog geen reisroutes. Laat een plaats uitzoeken, dan komt hier een voorstel.'}
         </span>
       </div>
       {routes.length > 0 && <div className="routekolommen">{routes.map((r) => <RouteKolom key={r.id} route={r} />)}</div>}
@@ -83,6 +85,7 @@ export function Reisroutes() {
                 <span className="stapel">
                   <strong className="kaartje__naam">{p.naam}</strong>
                   <small>{'totaal' in p && `${euro(p.totaal)}, `}{stemmenTekst(stemmen[p.id].length)}</small>
+                  <small>{'totaal' in p ? 'Laat opnieuw uitzoeken voor een route' : 'Nog niet uitgezocht'}</small>
                 </span>
                 <Link to={`/locatie/${p.id}`} className="knop">Bekijk</Link>
               </div>

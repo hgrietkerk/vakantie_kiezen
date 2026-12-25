@@ -1,6 +1,9 @@
+import { Fragment } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { RouteVak } from '../components/KaartVak';
 import { Keuze } from '../components/Keuze';
 import { MobielScherm } from '../components/Pagina';
+import { RouteHerkomst, StopKnoppen, StopToevoegen, VervoerKeuze } from '../components/RouteBewerken';
 import { usePlanner } from '../lib/planner';
 import { maakPassend, planRoute, routeStatus } from '../lib/route';
 import { dagenTekst } from '../lib/tekst';
@@ -8,7 +11,7 @@ import { dagenTekst } from '../lib/tekst';
 export function MobielReisroute() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { reis, naam: naamVan, routes, zetStops } = usePlanner();
+  const { reis, routes, zetStops } = usePlanner();
   const route = routes.find((r) => r.id === id);
   if (!route) return <Navigate to="/routes" replace />;
 
@@ -26,8 +29,10 @@ export function MobielReisroute() {
       />
       <header className="m-routekop">
         <h1>Reisroute {naam}</h1>
-        <span className="grijs">{dagenTekst(reis.dagen)}, laatst gewijzigd door {naamVan(route.door)}</span>
+        <span className="grijs">{dagenTekst(reis.dagen)}</span>
+        <RouteHerkomst route={route} />
       </header>
+      <RouteVak stops={route.stops} />
       {over !== 0 && (
         <div className="m-status">
           <strong>{routeStatus(over)}</strong>
@@ -41,24 +46,35 @@ export function MobielReisroute() {
         </div>
       )}
       <section className="m-stops">
-        {[
-          ...lijst,
-          { nr: null, naam: 'Naar huis', dagen: `Dag ${laatsteDag}`, wat: 'Terugvlucht' },
-        ].map((s) => (
-          <div key={s.nr ?? 'huis'}>
-            <span className={s.nr ? 'nummer' : 'nummer nummer--leeg'}>{s.nr}</span>
-            <span className="stapel">
-              <span className="m-stops__regel">
-                <strong>{s.naam}</strong>
-                <span>{s.dagen}</span>
-              </span>
-              <span className="grijs">{s.wat}</span>
-            </span>
-          </div>
+        {lijst.map((s, i) => (
+          <Fragment key={s.nr}>
+            {i > 0 && <VervoerKeuze route={route} i={i} />}
+            <article>
+              <span className="nummer">{s.nr}</span>
+              <div className="stapel">
+                <span className="m-stops__regel">
+                  <strong>{s.naam}</strong>
+                  <span>{s.dagen}</span>
+                </span>
+                <span className="grijs">{s.wat}</span>
+                <StopKnoppen route={route} i={i} />
+              </div>
+            </article>
+          </Fragment>
         ))}
+        <article>
+          <span className="nummer nummer--leeg" />
+          <div className="stapel">
+            <span className="m-stops__regel">
+              <strong>Naar huis</strong>
+              <span>Dag {laatsteDag}</span>
+            </span>
+            <span className="grijs">Terugvlucht</span>
+          </div>
+        </article>
       </section>
       <div className="m-toevoegen">
-        <button type="button" className="knop">Stop toevoegen</button>
+        <StopToevoegen route={route} />
       </div>
     </MobielScherm>
   );

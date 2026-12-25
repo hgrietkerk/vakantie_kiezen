@@ -18,7 +18,7 @@ export function KostenKnop({ id, post: k }: { id: string; post: Kostenpost }) {
 
   return (
     <>
-      <button type="button" className="kostenknop" aria-haspopup="dialog" onClick={() => venster.current?.showModal()}>
+      <button type="button" className="regelknop" aria-haspopup="dialog" onClick={() => venster.current?.showModal()}>
         {k.naam}
         {opties.length > 1 && k.niveau !== 'gemiddeld' && <small>{NAAM[k.niveau]}</small>}
       </button>

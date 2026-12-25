@@ -3,7 +3,7 @@ import { LEEG, leesWijziging, pasToe, STANDAARD_REIS as REIS } from './opslag';
 
 const PLAATS = { id: 'r41977', naam: 'Toscane', land: 'Italië', lat: 43.4, lon: 11.1, door: 'B' } as const;
 
-const STOP = { naam: 'Siena', wat: 'Stad bekijken', nachten: 2, aanZee: false };
+const STOP = { naam: 'Siena', wat: 'Stad bekijken', nachten: 2, aanZee: false, lat: 43.3, lon: 11.3, vervoer: 'trein' };
 
 describe('leesWijziging', () => {
   it.each([
@@ -15,6 +15,7 @@ describe('leesWijziging', () => {
     { soort: 'niveau', id: 'r41977', post: 'overnachten', niveau: 'luxe' },
     { soort: 'naam', lid: 'A', naam: 'Test' },
     { soort: 'route', route: 'r41977', stops: [STOP], door: 'C' },
+    { soort: 'routeWeg', route: 'r41977' },
   ])('laat een geldige $soort door', (w) => expect(leesWijziging(w)).toEqual(w));
 
   it.each([
@@ -38,6 +39,9 @@ describe('leesWijziging', () => {
     { soort: 'reis', reis: { ...REIS, dagen: 2.5 } },
     { soort: 'route', route: 'r41977', stops: [], door: 'A' },
     { soort: 'route', route: 'r41977', stops: [{ ...STOP, nachten: 0 }], door: 'A' },
+    { soort: 'route', route: 'r41977', stops: [{ ...STOP, vervoer: 'raket' }], door: 'A' },
+    { soort: 'route', route: 'r41977', stops: [{ ...STOP, lat: undefined }], door: 'A' },
+    { soort: 'routeWeg', route: '../reis' },
   ])('weigert %j', (w) => expect(leesWijziging(w)).toBeNull());
 
   it('laat onbekende velden weg', () => {
