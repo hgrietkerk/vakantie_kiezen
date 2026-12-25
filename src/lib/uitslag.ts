@@ -7,6 +7,8 @@ export interface Uitslag {
   reis: Reis;
   /** Dit veld en het reisplan ontbreken bij oudere uitslagen. */
   bereik?: Bereik;
+  /** Plekken waar het gezin langs wilde. */
+  langs?: string;
   reisplan?: string;
   soort: string;
   activiteiten: { naam: string; type: Categorie; tekst: string; toelichting?: string; foto?: string }[];
@@ -28,7 +30,7 @@ export interface Uitslag {
   bronnen: Bron[];
 }
 
-export type Uitzoekstand = { stand: 'bezig'; sinds: string; bereik: Bereik; begonnen?: boolean } | { stand: 'mislukt'; reden: string };
+export type Uitzoekstand = { stand: 'bezig'; sinds: string; bereik: Bereik; langs?: string; begonnen?: boolean } | { stand: 'mislukt'; reden: string };
 
 /** Een achtergrondfunctie stopt na 15 minuten; daarna komt er geen antwoord meer. */
 const MAX_DUUR_MS = 16 * 60_000;
@@ -80,6 +82,7 @@ export function maakLocatie(p: Plaats, u: Uitslag, keuzes: Partial<Record<PostId
       bestemming: u.bestemming,
       reis: u.reis,
       bereik: u.bereik,
+      langs: u.langs,
       reisplan: u.reisplan,
       heeftRoute: !!u.route?.length,
       fotos: u.fotos ?? [],

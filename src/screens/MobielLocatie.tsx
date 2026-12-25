@@ -55,7 +55,7 @@ export function MobielLocatie() {
         ))}
       </section>
       <div className="m-lijst m-lijst--tweede stapel-24">
-        <Weer plaats={l} toelichting={o.periode} rondreis={o.bereik === 'land'} />
+        <Weer plaats={l} toelichting={o.periode} rondreis={o.bereik === 'land' || !!o.langs} />
         <Bronnen onderzoek={o} />
       </div>
       <div className="m-acties"><PlaatsActies plaats={l} /></div>

@@ -141,7 +141,7 @@ function Uitgezocht({ locatie: l }: { locatie: LocatieType }) {
         <Foto naam={l.naam} onderwerpen={o.fotos} />
         <Reisplan plaats={l} onderzoek={o} />
         <Activiteiten onderzoek={o} />
-        <Weer plaats={l} toelichting={o.periode} rondreis={o.bereik === 'land'} />
+        <Weer plaats={l} toelichting={o.periode} rondreis={o.bereik === 'land' || !!o.langs} />
       </div>
       <aside className="zij zij--440 stapel-24">
         <Stemmen id={l.id} />

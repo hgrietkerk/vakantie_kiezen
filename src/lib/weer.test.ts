@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { vatSamen, weerPeriodes } from './weer';
+import { vatSamen, weerPeriodes, weerZin, type Weer } from './weer';
 
 it('neemt de laatste vijf jaren die helemaal voorbij zijn', () => {
   const reis = { vertrek: '2027-07-10', dagen: 21 };
@@ -19,12 +19,21 @@ const dagen = (max: (number | null)[], regen: (number | null)[]) => ({
 });
 
 it('middelt over de jaren en rekent regendagen om naar de reis', () => {
-  const w = vatSamen([dagen([24, 26], [0, 5]), dagen([28, null], [0.5, null])], 21)!;
+  const w = vatSamen([dagen([24, 26], [0, 5]), dagen([28, null], [0.5, null])], [0, 0.1, 0.5, 3, null, 0, 0, 0, 0], 21)!;
   expect(w).toMatchObject({ gemiddeld: 21, overdag: 26, nacht: 16, vocht: 70, zon: 7.5, daglicht: 15 });
+  expect(w.regenUren).toBe(6);
   expect(w.regendagen).toBeCloseTo(7);
   expect(w.regenMm).toBeCloseTo((5.5 / 3) * 21);
 });
 
 it('geeft niets zonder metingen', () => {
-  expect(vatSamen([dagen([null, null], [0, 0])], 21)).toBeNull();
+  expect(vatSamen([dagen([null, null], [0, 0])], [0], 21)).toBeNull();
+});
+
+it('vat het weer samen in een zin', () => {
+  const hanoi: Weer = { gemiddeld: 29, overdag: 33, nacht: 26, gevoel: 40, vocht: 83, zon: 9.5, daglicht: 13.2, regendagen: 15, regenMm: 236, regenUren: 6.24 };
+  expect(weerZin(hanoi, 21)).toBe('Het is er warm en zonnig, maar wel in een natte tijd, met gemiddeld 6,2 uur regen per dag en een hoge luchtvochtigheid.');
+  expect(weerZin({ ...hanoi, vocht: 35, regendagen: 1, regenUren: 0.1 }, 21)).toBe('Het is er warm en zonnig, met bijna geen regen en droge lucht.');
+  expect(weerZin({ ...hanoi, overdag: 22, vocht: 65, zon: 6, regendagen: 7, regenUren: 2 }, 21)).toBe('Het is er aangenaam en wisselend bewolkt, met af en toe een bui (gemiddeld 2 uur regen per dag).');
+  expect(weerZin({ ...hanoi, overdag: 8, zon: 2, regenUren: 5 }, 21)).toBe('Het is er fris en vaak bewolkt, in een natte tijd, met gemiddeld 5 uur regen per dag.');
 });

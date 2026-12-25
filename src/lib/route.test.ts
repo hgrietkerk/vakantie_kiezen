@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Stop } from '../data/types';
-import { kiesKanten, maakLijnen, maakPassend, maakPinnen, planRoute, routeStatus, schuifIcoon, verplaats } from './route';
+import { kiesKanten, maakLijnen, maakPassend, maakPinnen, plaatsIconen, planRoute, routeStatus, verplaats } from './route';
 
 const cr = [['San José', 1], ['La Fortuna', 4], ['Monteverde', 3], ['Santa Teresa', 6], ['Uvita', 4]].map(([naam, n]) => ({
   naam: String(naam), wat: '', nachten: Number(n), aanZee: false,
@@ -68,13 +68,19 @@ it('gaat over de datumgrens langs de korte kant', () => {
 
 it('zet labels waar ruimte is', () => {
   const kaart = { b: 400, h: 400 };
-  expect(kiesKanten([{ x: 200, y: 200, breedte: 90 }], [], kaart)).toEqual(['rechts']);
-  expect(kiesKanten([{ x: 380, y: 200, breedte: 90 }], [], kaart)).toEqual(['links']);
-  expect(kiesKanten([{ x: 200, y: 200, breedte: 90 }], [], kaart, [{ x: 210, y: 150, b: 100, h: 100 }])).toEqual(['links']);
-  expect(kiesKanten([{ x: 200, y: 200, breedte: 90 }, { x: 250, y: 200, breedte: 90 }], [], kaart)).toEqual(['links', 'rechts']);
+  const kanten = (...a: Parameters<typeof kiesKanten>) => kiesKanten(...a).map((k) => k.kant);
+  expect(kanten([{ x: 200, y: 200, breedte: 90 }], kaart)).toEqual(['rechts']);
+  expect(kanten([{ x: 380, y: 200, breedte: 90 }], kaart)).toEqual(['links']);
+  expect(kanten([{ x: 200, y: 200, breedte: 90 }], kaart, [{ x: 210, y: 150, b: 100, h: 100 }])).toEqual(['links']);
+  expect(kanten([{ x: 200, y: 200, breedte: 90 }, { x: 250, y: 200, breedte: 90 }], kaart)).toEqual(['links', 'rechts']);
 });
 
-it('zet het icoon naast een korte lijn', () => {
-  expect(schuifIcoon({ x: 0, y: 0 }, { x: 100, y: 0 })).toEqual([0, 0]);
-  expect(schuifIcoon({ x: 0, y: 0 }, { x: 0, y: 40 })).toEqual([-30, 0]);
+it('zet iconen vrij van de pinnen en van elkaar', () => {
+  const lijn = (x: number) => ({ van: { x: 0, y: 0 }, naar: { x, y: 0 }, icoon: { x: x * 0.42, y: 0 } });
+  const pinnen = (x: number) => [{ x: 0, y: 0, nrs: 1 }, { x, y: 0, nrs: 1 }];
+  expect(plaatsIconen([lijn(100)], pinnen(100))).toEqual([[0, 0]]);
+  expect(plaatsIconen([lijn(32), lijn(32)], pinnen(32))).toEqual([[0, 32], [0, -32]]);
+  // Een label halverwege: verderop op de lijn is plek.
+  expect(plaatsIconen([lijn(200)], pinnen(200), [{ x: 60, y: -22, b: 60, h: 44 }])).toEqual([[64, 0]]);
+  expect(plaatsIconen([lijn(32), lijn(32), lijn(32)], pinnen(32))[2]).toBeNull();
 });

@@ -32,7 +32,6 @@ export function MobielReisroute() {
         <span className="grijs">{dagenTekst(reis.dagen)}</span>
         <RouteHerkomst route={route} />
       </header>
-      <RouteVak stops={route.stops} />
       {over !== 0 && (
         <div className="m-status">
           <strong>{routeStatus(over)}</strong>
@@ -45,6 +44,7 @@ export function MobielReisroute() {
           </button>
         </div>
       )}
+      <RouteVak stops={route.stops} />
       <section className="m-stops">
         {lijst.map((s, i) => (
           <Fragment key={s.nr}>

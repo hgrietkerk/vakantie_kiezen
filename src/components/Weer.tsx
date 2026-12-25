@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react';
 import type { Plaats } from '../data/types';
 import { usePlanner } from '../lib/planner';
 import { dagenTekst, datum } from '../lib/tekst';
-import { haalWeer, weerPeriodes, type Weer as WeerType } from '../lib/weer';
+import { haalWeer, uren, weerPeriodes, weerZin, type Weer as WeerType } from '../lib/weer';
 
 const graden = (n: number) => `${Math.round(n)}°`;
-const uren = (n: number) => n.toLocaleString('nl-NL', { maximumFractionDigits: 1 });
 
 /** De temperatuurbalk loopt van -10 tot 40 graden. */
 const opSchaal = (graad: number) => Math.min(100, Math.max(0, (graad + 10) * 2));
@@ -71,24 +70,27 @@ export function Weer({ plaats: p, toelichting, rondreis }: { plaats: Plaats; toe
           {uitkomst === 'laden' ? 'Weergegevens laden…' : 'De weergegevens zijn nu niet beschikbaar.'}
         </p>
       ) : (
-        <dl className="weer__blokken">
-          {blokken(uitkomst, dagen).map((b) => (
-            <div key={b.naam}>
-              <dt>{b.naam}</dt>
-              <dd className="weer__waarde"><strong>{b.waarde}</strong> {b.eenheid}</dd>
-              <dd className={`weer__balk weer__balk--${b.kleur}`} aria-hidden="true">
-                <span style={{ marginLeft: `${b.van ?? 0}%`, width: `${b.tot - (b.van ?? 0)}%` }} />
-              </dd>
-              <dd className="grijs">{b.uitleg}</dd>
-            </div>
-          ))}
-        </dl>
+        <>
+          <p className="weer__zin">{weerZin(uitkomst, dagen)}</p>
+          <dl className="weer__blokken">
+            {blokken(uitkomst, dagen).map((b) => (
+              <div key={b.naam}>
+                <dt>{b.naam}</dt>
+                <dd className="weer__waarde"><strong>{b.waarde}</strong> {b.eenheid}</dd>
+                <dd className={`weer__balk weer__balk--${b.kleur}`} aria-hidden="true">
+                  <span style={{ marginLeft: `${b.van ?? 0}%`, width: `${b.tot - (b.van ?? 0)}%` }} />
+                </dd>
+                <dd className="grijs">{b.uitleg}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
       )}
       {toelichting && <p>{toelichting}</p>}
       {typeof uitkomst !== 'string' && (
         <small>
           Gemiddelde van {dag(0)} t/m {dag(dagen - 1)} in {jaren.at(-1)} t/m {jaren[0]}
-          {(rondreis || !p.land) && `, berekend voor ${p.land ? p.naam : `het midden van ${p.naam}`}. Elders kan het anders zijn`}.{' '}
+          {(rondreis || !p.land) && `, berekend voor ${p.land ? p.naam : `het midden van ${p.naam}`}. Elders kan het anders zijn`}. Een uur telt als regen vanaf 0,5 mm.{' '}
           Weergegevens van <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>{' '}
           (<a href="https://creativecommons.org/licenses/by/4.0/deed.nl" target="_blank" rel="noreferrer">CC BY 4.0</a>).
         </small>

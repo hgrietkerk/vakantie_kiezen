@@ -57,20 +57,20 @@ export function Reisroute() {
           />
         </div>
       </div>
+      <div className="status" aria-live="polite">
+        <strong>{routeStatus(over)}</strong>
+        {over !== 0 && (
+          <button
+            type="button"
+            className="knop knop--accent"
+            onClick={() => zetStops(route.id, maakPassend(stops, reis.dagen))}
+          >
+            Maak de route passend
+          </button>
+        )}
+      </div>
       <RouteVak stops={stops} />
       <section className="stapel">
-        <div className="status" aria-live="polite">
-          <strong>{routeStatus(over)}</strong>
-          {over !== 0 && (
-            <button
-              type="button"
-              className="knop knop--accent"
-              onClick={() => zetStops(route.id, maakPassend(stops, reis.dagen))}
-            >
-              Maak de route passend
-            </button>
-          )}
-        </div>
         {lijst.map((s, i) => (
           <Fragment key={s.nr}>
             {i > 0 && <VervoerKeuze route={route} i={i} />}

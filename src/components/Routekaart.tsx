@@ -1,7 +1,7 @@
 import { AttributionControl, LngLatBounds, Map as Kaart, type GeoJSONSource } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Stop } from '../data/types';
-import { kiesKanten, maakLijnen, maakPinnen, schuifIcoon, type Kant } from '../lib/route';
+import { kiesKanten, maakLijnen, maakPinnen, plaatsIconen, type Kant } from '../lib/route';
 import { dagenTekst } from '../lib/tekst';
 import { maakStijl, Punt, STIJL, Zoomknoppen } from './kaartbasis';
 import { VervoerIcoon, VERVOERNAAM } from './Vervoer';
@@ -19,7 +19,7 @@ export default function Routekaart({ stops, vast }: RoutekaartProps) {
   const [stijlKlaar, setStijlKlaar] = useState(false);
   const [mislukt, setMislukt] = useState(false);
   const [kanten, setKanten] = useState<Kant[]>([]);
-  const [schuif, setSchuif] = useState<[number, number][]>([]);
+  const [schuif, setSchuif] = useState<([number, number] | null)[]>([]);
   const pinnen = useMemo(() => maakPinnen(stops), [stops]);
   const lijnen = useMemo(() => maakLijnen(stops), [stops]);
 
@@ -102,17 +102,18 @@ export default function Routekaart({ stops, vast }: RoutekaartProps) {
     if (!kaart) return;
     const schik = () => {
       const { clientWidth: b, clientHeight: h } = kaart.getContainer();
-      const verschoven = lijnen.map((l) => schuifIcoon(kaart.project(l.van), kaart.project(l.naar)));
-      setSchuif(verschoven);
-      setKanten(
-        kiesKanten(
-          pinnen.map((p) => ({ ...kaart.project([p.lon, p.lat]), breedte: Math.max(p.naam.length * 8.5, 60) + 20 })),
-          lijnen.map((l, i) => {
-            const { x, y } = kaart.project(l.icoon);
-            return { x: x + verschoven[i][0], y: y + verschoven[i][1] };
-          }),
-          { b, h },
-          vast ? [] : [{ x: b - 70, y: 0, b: 70, h: 114 }],
+      const opKaart = pinnen.map((p) => {
+        const { x, y } = kaart.project([p.lon, p.lat]);
+        return { x, y, nrs: p.nrs.length, breedte: Math.max(p.naam.length * 8.5, 60) + 20 };
+      });
+      const knoppen = vast ? [] : [{ x: b - 70, y: 0, b: 70, h: 114 }];
+      const labels = kiesKanten(opKaart, { b, h }, knoppen);
+      setKanten(labels.map((l) => l.kant));
+      setSchuif(
+        plaatsIconen(
+          lijnen.map((l) => ({ van: kaart.project(l.van), naar: kaart.project(l.naar), icoon: kaart.project(l.icoon) })),
+          opKaart,
+          labels.map((l) => l.vak).concat(knoppen),
         ),
       );
     };
@@ -129,8 +130,8 @@ export default function Routekaart({ stops, vast }: RoutekaartProps) {
       {mislukt && <p className="wereld__fout">De kaart werkt niet in deze browser. De route staat ook in de lijst.</p>}
       {kaart && (
         <>
-          {lijnen.map((l, i) => (
-            <Punt key={i} kaart={kaart} lat={l.icoon[1]} lon={l.icoon[0]} schuif={schuif[i]}>
+          {lijnen.map((l, i) => schuif[i] && (
+            <Punt key={i} kaart={kaart} lat={l.icoon[1]} lon={l.icoon[0]} schuif={schuif[i]!}>
               <span className="vervoerpunt" role="img" aria-label={VERVOERNAAM[l.vervoer]} title={VERVOERNAAM[l.vervoer]}>
                 <VervoerIcoon vervoer={l.vervoer} />
               </span>
