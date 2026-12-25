@@ -2,7 +2,7 @@ import { AttributionControl, Map as Kaart } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Locatie, Plaats } from '../data/types';
-import { NIVEAU, type Plek } from '../lib/plaatsen';
+import { NIVEAU, type Label, type Plek } from '../lib/plaatsen';
 import { usePlanner } from '../lib/planner';
 import { euro } from '../lib/tekst';
 import { Hart } from './Hart';
@@ -49,7 +49,7 @@ export interface KaartProps {
   /** De plek die nu gekozen is; de kaart gaat ernaartoe als `volg` waar is. */
   plek: Plek | null;
   volg: boolean;
-  opKlik: (lat: number, lon: number, niveau: number) => void;
+  opKlik: (lat: number, lon: number, niveau: number, label?: Label) => void;
 }
 
 export default function Wereldkaart({ klein, plek, volg, opKlik }: KaartProps) {
@@ -95,12 +95,22 @@ export default function Wereldkaart({ klein, plek, volg, opKlik }: KaartProps) {
       if (e.originalEvent.target !== k.getCanvas()) return; // een speld
       // Klik je op een plaatsnaam, dan bedoel je die plaats en niet het punt onder de letters.
       const { x, y } = e.point;
-      const naam = k
-        .queryRenderedFeatures([[x - 4, y - 4], [x + 4, y + 4]])
-        .find((f) => f.sourceLayer === 'place' && f.geometry.type === 'Point' && f.properties.class !== 'continent');
+      const naamBij = (marge: number) =>
+        k
+          .queryRenderedFeatures([[x - marge, y - marge], [x + marge, y + marge]])
+          .find((f) => f.sourceLayer === 'place' && f.geometry.type === 'Point' && f.properties.class !== 'continent');
+      const naam = naamBij(4) ?? naamBij(14);
       if (naam?.geometry.type === 'Point') {
         const [lon, lat] = naam.geometry.coordinates;
-        return klik.current(lat, lon, NIVEAU_PER_KLASSE[naam.properties.class] ?? NIVEAU.dorp);
+        const { class: klasse, ...p } = naam.properties;
+        const tekst: unknown = p['name:nl'] ?? p['name:latin'] ?? p.name;
+        // OpenFreeMap maakt het kenmerk van het OSM-nummer met een 1 (punt) erachter.
+        const id = Number(naam.id);
+        const label =
+          klasse !== 'country' && klasse !== 'state' && typeof tekst === 'string' && id % 10 === 1
+            ? { id: `n${Math.floor(id / 10)}`, naam: tekst, lat, lon }
+            : undefined;
+        return klik.current(lat, lon, NIVEAU_PER_KLASSE[klasse] ?? NIVEAU.dorp, label);
       }
       const { lat, lng } = e.lngLat.wrap();
       // Losse plaatsen zijn pas te zien als je inzoomt; daarvoor bedoel je het land.

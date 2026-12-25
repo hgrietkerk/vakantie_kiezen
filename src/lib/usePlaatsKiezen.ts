@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { plekOp, type Plek } from './plaatsen';
+import { plekOp, type Label, type Plek } from './plaatsen';
 
 export type Keuzestap =
   | { stap: 'rust' }
@@ -15,13 +15,13 @@ export function usePlaatsKiezen() {
   const [volg, setVolg] = useState(false);
   const laatste = useRef(0);
 
-  const klik = useCallback(async (lat: number, lon: number, niveau: number) => {
+  const klik = useCallback(async (lat: number, lon: number, niveau: number, label?: Label) => {
     const dit = ++laatste.current;
     setVolg(false);
     setStand({ stap: 'zoekt' });
     let nieuw: Keuzestap;
     try {
-      const plek = await plekOp(lat, lon, niveau);
+      const plek = await plekOp(lat, lon, niveau, label);
       nieuw = plek ? { stap: 'gekozen', plek } : { stap: 'melding', tekst: 'Hier is geen plaats gevonden. Klik op het land of op een plaatsnaam.' };
     } catch (e) {
       console.error(e);
