@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useMobiel } from './lib/useMobiel';
 import { usePlanner } from './lib/planner';
+import { Beheer } from './screens/Beheer';
 import { Gezin } from './screens/Gezin';
 import { Instellingen } from './screens/Instellingen';
 import { Kaart } from './screens/Kaart';
@@ -29,6 +30,7 @@ export function App() {
       <Route path="/gezin" element={<Gezin terug="/" />} />
       <Route path="/instellingen" element={<Instellingen />} />
       <Route path="/locatie/:id" element={mobiel ? <MobielLocatie /> : <Locatie />} />
+      <Route path="/beheer" element={<Beheer />} />
       <Route path="/routes" element={<Reisroutes />} />
       <Route path="/routes/:id" element={mobiel ? <MobielReisroute /> : <Reisroute />} />
       <Route path="*" element={<Navigate to="/" replace />} />

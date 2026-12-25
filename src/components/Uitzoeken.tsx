@@ -36,7 +36,7 @@ export function PlaatsActies({ plaats: p }: { plaats: Plaats | Locatie }) {
     const n = stemmen[p.id].length;
     if (!window.confirm(`${p.naam} verwijderen${n ? ', met alle stemmen' : ''}?`)) return;
     navigate('/');
-    verwijder(p.id);
+    verwijder([p.id]);
   };
 
   const start = (e: FormEvent) => {

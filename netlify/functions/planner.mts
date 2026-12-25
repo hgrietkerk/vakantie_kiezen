@@ -54,17 +54,22 @@ async function startUitzoeken(store: Store, id: string, bereik: Bereik, langs?: 
   return new Response(null, { status: 204 });
 }
 
+/** De plaats zelf gaat als laatste, zodat een afgebroken verwijdering zichtbaar blijft en opnieuw kan. */
+async function verwijder(store: Store, id: string) {
+  const lijsten = await Promise.all(['stemmen', 'niveaus'].map((soort) => store.list({ prefix: `${soort}/${id}/` })));
+  const sleutels = lijsten.flatMap(({ blobs }) => blobs.map(({ key }) => key));
+  await Promise.all([...sleutels, `uitzoeken/${id}`, `uitslagen/${id}`, `routes/${id}`].map((sleutel) => store.delete(sleutel)));
+  await store.delete(`plaatsen/${id}`);
+}
+
 async function bewaar(store: Store, w: Exclude<Wijziging, { soort: 'uitzoeken' }>) {
   switch (w.soort) {
     case 'reis':
       return store.setJSON('reis', w.reis);
     case 'plaats':
       return store.setJSON(`plaatsen/${w.plaats.id}`, w.plaats);
-    case 'plaatsWeg': {
-      await Promise.all(['plaatsen', 'uitzoeken', 'uitslagen', 'routes'].map((soort) => store.delete(`${soort}/${w.id}`)));
-      const lijsten = await Promise.all(['stemmen', 'niveaus'].map((soort) => store.list({ prefix: `${soort}/${w.id}/` })));
-      return Promise.all(lijsten.flatMap(({ blobs }) => blobs.map(({ key }) => store.delete(key))));
-    }
+    case 'plaatsWeg':
+      return Promise.all(w.ids.map((id) => verwijder(store, id)));
     case 'niveau':
       return store.setJSON(`niveaus/${w.id}/${w.post}`, w.niveau);
     case 'naam':

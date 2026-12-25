@@ -26,7 +26,7 @@ export interface Opslag {
 export type Wijziging =
   | { soort: 'reis'; reis: Reis }
   | { soort: 'plaats'; plaats: Plaats }
-  | { soort: 'plaatsWeg'; id: string }
+  | { soort: 'plaatsWeg'; ids: string[] }
   | { soort: 'uitzoeken'; id: string; bereik: Bereik; langs?: string }
   | { soort: 'niveau'; id: string; post: PostId; niveau: Niveau }
   | { soort: 'naam'; lid: Gezinslid; naam: string }
@@ -44,13 +44,13 @@ export function pasToe(o: Opslag, w: Wijziging): Opslag {
     case 'plaats':
       return { ...o, plaatsen: { ...o.plaatsen, [w.plaats.id]: w.plaats } };
     case 'plaatsWeg': {
-      const { [w.id]: _plaats, ...plaatsen } = o.plaatsen;
-      const { [w.id]: _stemmen, ...stemmen } = o.stemmen;
-      const { [w.id]: _stand, ...uitzoeken } = o.uitzoeken;
-      const { [w.id]: _uitslag, ...uitslagen } = o.uitslagen;
-      const { [w.id]: _niveaus, ...niveaus } = o.niveaus;
-      const { [w.id]: _route, ...routes } = o.routes;
-      return { ...o, plaatsen, stemmen, uitzoeken, uitslagen, niveaus, routes };
+      const zonder = <T>(lijst: Record<string, T>) =>
+        Object.fromEntries(Object.entries(lijst).filter(([id]) => !w.ids.includes(id)));
+      return {
+        ...o,
+        plaatsen: zonder(o.plaatsen), stemmen: zonder(o.stemmen), uitzoeken: zonder(o.uitzoeken),
+        uitslagen: zonder(o.uitslagen), niveaus: zonder(o.niveaus), routes: zonder(o.routes),
+      };
     }
     case 'uitzoeken':
       return { ...o, uitzoeken: { ...o.uitzoeken, [w.id]: { stand: 'bezig', sinds: new Date().toISOString(), bereik: w.bereik, langs: w.langs } } };
@@ -124,7 +124,9 @@ export function leesWijziging(x: unknown): Wijziging | null {
       return plaats && { soort: 'plaats', plaats };
     }
     case 'plaatsWeg':
-      return isPlaatsId(x.id) ? { soort: 'plaatsWeg', id: x.id } : null;
+      return Array.isArray(x.ids) && x.ids.length > 0 && x.ids.length <= 200 && x.ids.every(isPlaatsId)
+        ? { soort: 'plaatsWeg', ids: x.ids }
+        : null;
     case 'uitzoeken':
       if (!isPlaatsId(x.id) || !isBereik(x.bereik)) return null;
       if (x.langs === undefined) return { soort: 'uitzoeken', id: x.id, bereik: x.bereik };

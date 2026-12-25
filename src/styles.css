@@ -214,6 +214,38 @@ img.foto--mobiel { height: 200px; }
 .bronnen { margin: 0; padding-left: 20px; }
 .bronnen li { padding: 4px 0; overflow-wrap: anywhere; }
 
+/* Beheer */
+.m-beheer { padding: 16px; gap: 16px; }
+.kengetallen { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 40vw), 1fr)); gap: 8px; }
+.kengetallen > div { min-width: 0; padding: 12px 16px; background: var(--vlak); border-radius: var(--hoek); }
+.kengetallen dt { font-size: 14px; font-weight: 600; }
+.kengetallen dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.kengetallen strong { font-size: 22px; font-weight: 700; }
+.beheer__balk { position: sticky; top: 0; z-index: 2; }
+.beheer thead button { padding: 6px 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.beheer thead th { vertical-align: middle; }
+.beheer thead th, .beheer tbody th, .beheer tbody td { padding-right: 16px; }
+.beheer tbody th, .beheer tbody td { padding-block: 8px; }
+.beheer tbody th { font-weight: 600; }
+.beheer tbody th > *, .beheer .beheer__totaal > * { display: block; }
+.beheer tbody th a { padding: 4px 0; }
+.beheer small { font-weight: 400; }
+.beheer .beheer__vink { width: 44px; padding: 0; }
+.beheer__vink label { width: 44px; height: 44px; display: grid; place-items: center start; cursor: pointer; }
+.beheer__vink input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.beheer .gekozen > * { background: var(--vlak); }
+.beheer__totaal, .beheer__breed { white-space: nowrap; }
+.beheer .beheer__smal { display: none; }
+@media (max-width: 1023px) {
+  .beheer .beheer__breed { display: none; }
+  .beheer .beheer__smal { display: block; }
+}
+@media (max-width: 767px) {
+  .beheer thead th, .beheer tbody th, .beheer tbody td { padding-right: 8px; }
+  .beheer .beheer__vink, .beheer__vink label { width: 34px; }
+  .beheer .beheer__stemmen { padding-right: 0; text-align: right; }
+}
+
 /* Instellingen */
 .instellingen { max-width: 640px; margin: 0 auto; padding: 32px; font-size: 16px; display: flex; flex-direction: column; gap: 28px; }
 .instellingen h1 { font-size: 30px; }
@@ -282,7 +314,7 @@ img.foto--mobiel { height: 200px; }
 .zonder-route > div { flex: 1 1 320px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1.5px dashed var(--inkt); border-radius: var(--hoek); }
 
 /* Telefoon */
-.ondernav { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: 1fr 1fr; border-top: var(--lijn); background: var(--wit); padding-bottom: env(safe-area-inset-bottom); }
+.ondernav { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: repeat(3, 1fr); border-top: var(--lijn); background: var(--wit); padding-bottom: env(safe-area-inset-bottom); }
 .ondernav a { height: 60px; display: grid; place-items: center; text-decoration: none; font-weight: 500; }
 .ondernav a[aria-current] { font-weight: 700; box-shadow: inset 0 4px 0 var(--inkt); }
 

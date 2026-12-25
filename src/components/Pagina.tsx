@@ -4,7 +4,7 @@ import { GEZIN } from '../lib/opslag';
 import { initiaal, usePlanner } from '../lib/planner';
 import { aantal, datum, duurTekst, spelingTekst } from '../lib/tekst';
 
-type Tab = 'kaart' | 'routes';
+type Tab = 'kaart' | 'routes' | 'beheer';
 
 export function useTitel(titel: string) {
   useEffect(() => {
@@ -21,6 +21,7 @@ function Kop({ tab }: { tab: Tab }) {
       <nav className="kop__nav">
         <Link to="/" aria-current={actief('kaart')}>Kaart</Link>
         <Link to="/routes" aria-current={actief('routes')}>Reisroutes</Link>
+        <Link to="/beheer" aria-current={actief('beheer')}>Beheer</Link>
       </nav>
       <Link to="/instellingen" className="kop__reis">
         <strong>{datum(reis.vertrek, 0, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</strong>
@@ -64,6 +65,7 @@ export function MobielScherm({ titel, tab, children }: Props) {
       <nav className="ondernav">
         <Link to="/" aria-current={actief('kaart')}>Kaart</Link>
         <Link to="/routes" aria-current={actief('routes')}>Reisroutes</Link>
+        <Link to="/beheer" aria-current={actief('beheer')}>Beheer</Link>
       </nav>
     </div>
   );
