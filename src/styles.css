@@ -197,12 +197,13 @@ img.foto--mobiel { height: 200px; }
 .regelknop small { display: block; font-weight: 400; }
 .kosten tfoot th, .kosten tfoot td { padding: 14px 0 0; font-size: 18px; font-weight: 700; }
 .weer { display: flex; flex-direction: column; gap: 14px; }
-.weer__blokken { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 42vw), 1fr)); gap: 12px; }
-.weer__blokken > div { min-width: 0; padding: 14px 16px; background: var(--vlak); border-radius: var(--hoek); display: flex; flex-direction: column; gap: 6px; }
-.weer dt { font-weight: 600; }
-.weer dd { margin: 0; font-size: 14px; }
-.weer__waarde strong { font-size: 28px; font-weight: 700; line-height: 1.1; }
-.weer .weer__balk { height: 8px; margin: 4px 0; border-radius: 4px; background: #d3dce0; overflow: hidden; }
+.weer__blokken { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 40vw), 1fr)); gap: 8px; }
+.weer__zin { font-size: 18px; }
+.weer__blokken > div { min-width: 0; padding: 9px 12px; background: var(--vlak); border-radius: var(--hoek); display: flex; flex-direction: column; gap: 2px; }
+.weer dt { font-size: 14px; font-weight: 600; }
+.weer dd { margin: 0; font-size: 13px; }
+.weer__waarde strong { font-size: 20px; font-weight: 700; line-height: 1.1; }
+.weer .weer__balk { height: 6px; margin: 4px 0; border-radius: 4px; background: #d3dce0; overflow: hidden; }
 .weer__balk span { display: block; height: 100%; border-radius: 4px; background: var(--inkt); }
 .weer .weer__balk--zon { background: #f0d3c5; }
 .weer__balk--zon span { background: var(--accent); }
