@@ -53,14 +53,14 @@ export function PlaatsActies({ plaats: p }: { plaats: Plaats | Locatie }) {
         disabled={bezig}
         onClick={() => venster.current?.showModal()}
       >
-        {bezig ? 'Claude is bezig…' : onderzoek ? 'Opnieuw uitzoeken' : 'Laat Claude uitzoeken'}
+        {bezig ? 'Bezig met uitzoeken…' : onderzoek ? 'Opnieuw uitzoeken' : 'Laat uitzoeken'}
       </button>
       <dialog ref={venster} className="venster" aria-labelledby={kop}>
         <form className="paneel" onSubmit={start}>
-          <h2 id={kop}>Mogelijke activiteiten en kosten laten uitzoeken?</h2>
+          <h2 id={kop}>Moet Vakantiekiezer activiteiten en kosten voor jullie uitzoeken?</h2>
           {p.land ? (
             <fieldset>
-              <legend>Kies wat voor reis het wordt. Claude gaat dan meteen op zoek.</legend>
+              <legend>Kies wat voor reis het wordt. Het zoeken begint dan meteen.</legend>
               {BEREIKEN.map((b) => (
                 <label key={b} className="gebied">
                   <input type="radio" name="bereik" required checked={bereik === b} onChange={() => setBereik(b)} />
@@ -72,7 +72,7 @@ export function PlaatsActies({ plaats: p }: { plaats: Plaats | Locatie }) {
               ))}
             </fieldset>
           ) : (
-            <p>Claude gaat meteen op zoek voor een rondreis door {p.naam}.</p>
+            <p>Het zoeken begint meteen, voor een rondreis door {p.naam}.</p>
           )}
           <div className="knoppen">
             <button type="submit" className="knop knop--accent knop--groei">Uitzoeken</button>
@@ -102,13 +102,13 @@ export function Zoekmelding({ id, reis: toen }: { id: string; reis?: Reis }) {
   const { reis, zoekstand } = usePlanner();
   const { bezig, fout } = zoekstand(id);
   const [kop, tekst] = bezig
-    ? ['Claude zoekt deze plaats uit', 'Dit duurt een paar minuten. Je kunt intussen verder kijken; het resultaat komt hier vanzelf te staan.']
+    ? ['Vakantiekiezer zoekt deze plaats uit', 'Dit duurt een paar minuten. Je kunt intussen verder kijken; het resultaat komt hier vanzelf te staan.']
     : fout
       ? ['Uitzoeken is niet gelukt', 'Probeer het later opnieuw.']
       : !toen
-        ? ['Nog niet uitgezocht', 'Claude kan op internet zoeken naar activiteiten, vluchten en prijzen voor jullie reis. Stemmen kan al wel.']
+        ? ['Nog niet uitgezocht', 'Vakantiekiezer kan op internet zoeken naar activiteiten, vluchten en prijzen voor jullie reis. Stemmen kan al wel.']
         : !zelfde(toen, reis)
-          ? ['Jullie reis is gewijzigd', 'Deze gegevens horen bij de vorige datum, reisduur of het vorige aantal reizigers. Laat Claude het opnieuw uitzoeken.']
+          ? ['Jullie reis is gewijzigd', 'Deze gegevens horen bij de vorige datum, reisduur of het vorige aantal reizigers. Laat de plaats opnieuw uitzoeken.']
           : [];
   return kop ? (
     <section className="tip" role="status">

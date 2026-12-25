@@ -75,7 +75,7 @@ export function Instellingen() {
           />
         </div>
         <div className="tip tip--4" aria-live="polite">
-          <strong>Claude zoekt vluchten</strong>
+          <strong>Vluchtdagen</strong>
           <span>Heen: {vluchtPeriode(concept, 0)}</span>
           <span>Terug: {vluchtPeriode(concept, concept.dagen)}</span>
           <span>Direct, of 1 overstap van maximaal 3 uur</span>

@@ -51,7 +51,7 @@ export function KostenKnop({ id, post: k }: { id: string; post: Kostenpost }) {
                 ))}
               </ul>
             ) : (
-              <p>Claude vond hier geen bron voor. Dit is een schatting.</p>
+              <p>Hier is geen bron voor gevonden. Dit is een schatting.</p>
             )}
           </div>
           <button type="button" className="knop" onClick={() => venster.current?.close()}>Sluiten</button>

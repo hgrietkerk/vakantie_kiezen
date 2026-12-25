@@ -75,7 +75,7 @@ export function Reisroute() {
                 className="knop knop--accent"
                 onClick={() => zetStops(route.id, maakPassend(stops, reis.dagen))}
               >
-                Laat Claude de route passend maken
+                Maak de route passend
               </button>
             )}
           </div>

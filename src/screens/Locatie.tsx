@@ -76,7 +76,7 @@ export function Kostenuitleg({ onderzoek: o }: { onderzoek: Onderzoek }) {
       {o.kostenToelichting}{' '}
       {o.kosten[0].details
         ? 'Kies een onderdeel om te zien waar het bedrag vandaan komt, of om het eenvoudiger of luxer te maken.'
-        : 'Laat Claude opnieuw uitzoeken om per onderdeel de aannames te zien en eenvoudiger of luxer te kiezen.'}
+        : 'Laat de plaats opnieuw uitzoeken om per onderdeel de aannames te zien en eenvoudiger of luxer te kiezen.'}
     </small>
   );
 }
@@ -177,7 +177,7 @@ export function Locatie() {
           <Link to="/" className="terug">Terug naar de kaart</Link>
           <h1 className="titel-groot">{l.naam}</h1>
           <span className="grijs">
-            {o.soort}, toegevoegd door {naam(l.door)}. Uitgezocht door Claude op {o.uitgezochtOp}.
+            {o.soort}, toegevoegd door {naam(l.door)}. Automatisch uitgezocht op {o.uitgezochtOp}.
           </span>
         </div>
         <div className="knoppen"><PlaatsActies plaats={l} /></div>

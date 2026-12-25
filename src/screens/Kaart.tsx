@@ -22,7 +22,7 @@ function Kaartje({ plaats: p }: { plaats: Plaats | Locatie }) {
           <small>{bekend ? `Vlucht ${euro(p.vlucht)} p.p.` : p.land || 'Hele land'}</small>
           <small>Toegevoegd door {naam(p.door)}</small>
         </span>
-        {bekend ? <strong className="kaartje__prijs">{euro(p.totaal)}</strong> : <span className="bezig">{zoekstand(p.id).bezig ? 'Claude is bezig' : 'Nog niet uitgezocht'}</span>}
+        {bekend ? <strong className="kaartje__prijs">{euro(p.totaal)}</strong> : <span className="bezig">{zoekstand(p.id).bezig ? 'Wordt uitgezocht' : 'Nog niet uitgezocht'}</span>}
       </Link>
       <div className="kaartje__onder">
         <div className="stemmers">{stemmen[p.id].map((g) => <span key={g} title={naam(g)}>{initiaal(naam(g))}</span>)}</div>
@@ -57,7 +57,7 @@ export function Kaart() {
         <div className="tussen">
           <div className="stapel">
             <h2>{locaties.length ? `Onze ${aantal(locaties.length, 'locatie', 'locaties')}` : 'Nog geen locaties'}</h2>
-            <small>{locaties.length ? 'Bedragen zijn schattingen van Claude voor het hele gezelschap.' : 'Zoek een plaats of klik op de kaart om er een toe te voegen.'}</small>
+            <small>{locaties.length ? 'Bedragen zijn schattingen voor het hele gezelschap.' : 'Zoek een plaats of klik op de kaart om er een toe te voegen.'}</small>
           </div>
           {locaties.length > 1 && (
             <Keuze
