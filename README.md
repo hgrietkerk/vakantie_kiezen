@@ -54,6 +54,10 @@ Het weer komt van [Open-Meteo](https://open-meteo.com): het gemiddelde van de re
 jaar, zie `src/lib/weer.ts`. De browser vraagt het zelf op, zonder sleutel. Gratis voor niet-commercieel
 gebruik; de bronvermelding onder de blokjes is verplicht.
 
+## Beheer
+
+Op `/beheer` staan alle plaatsen met hun kosten. Je kunt er meer plaatsen tegelijk verwijderen.
+
 ## Reisroutes
 
 Bij een rondreis kan het gezin invullen waar het langs wil, ook in een ander land. Die wens gaat mee met de zoekopdracht.

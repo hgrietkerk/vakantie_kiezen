@@ -9,7 +9,7 @@ describe('leesWijziging', () => {
   it.each([
     { soort: 'reis', reis: REIS },
     { soort: 'plaats', plaats: PLAATS },
-    { soort: 'plaatsWeg', id: 'r41977' },
+    { soort: 'plaatsWeg', ids: ['r41977', 'n1'] },
     { soort: 'uitzoeken', id: 'r41977', bereik: 'regio' },
     { soort: 'uitzoeken', id: 'r41977', bereik: 'land', langs: 'Iguazú, de pampa' },
     { soort: 'stem', locatie: 'r41977', lid: 'A', voor: true },
@@ -25,7 +25,8 @@ describe('leesWijziging', () => {
     { soort: 'wis' },
     { soort: 'plaats', plaats: { ...PLAATS, id: 'sl' } },
     { soort: 'plaats', plaats: { ...PLAATS, lat: 91 } },
-    { soort: 'plaatsWeg', id: 'vn' },
+    { soort: 'plaatsWeg', ids: ['r41977', '../reis'] },
+    { soort: 'plaatsWeg', ids: [] },
     { soort: 'uitzoeken', id: 'vn', bereik: 'stad' },
     { soort: 'uitzoeken', id: 'r41977', bereik: 'wereld' },
     { soort: 'uitzoeken', id: 'r41977', bereik: 'land', langs: 'x'.repeat(301) },
@@ -65,5 +66,7 @@ it('haalt een plaats weg met de stemmen en keuzes erbij', () => {
   expect(met.plaatsen.r41977).toEqual(PLAATS);
   const luxe = pasToe(met, { soort: 'niveau', id: 'r41977', post: 'eten', niveau: 'luxe' });
   expect(luxe.niveaus.r41977).toEqual({ eten: 'luxe' });
-  expect(pasToe(luxe, { soort: 'plaatsWeg', id: 'r41977' })).toEqual(LEEG);
+  expect(pasToe(luxe, { soort: 'plaatsWeg', ids: ['r41977'] })).toEqual(LEEG);
+  const twee = pasToe(luxe, { soort: 'plaats', plaats: { ...PLAATS, id: 'n1' } });
+  expect(Object.keys(pasToe(twee, { soort: 'plaatsWeg', ids: ['r41977'] }).plaatsen)).toEqual(['n1']);
 });
