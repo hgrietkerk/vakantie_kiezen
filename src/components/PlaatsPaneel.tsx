@@ -1,14 +1,17 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import type { Plek } from '../lib/plaatsen';
 import { usePlanner } from '../lib/planner';
 import type { Keuzestap } from '../lib/usePlaatsKiezen';
 
 function Bevestigen({ plek, sluit }: { plek: Plek; sluit: () => void }) {
   const { bestaande, voegToe } = usePlanner();
+  const navigate = useNavigate();
   const al = bestaande(plek);
   const toevoegen = () => {
     voegToe(plek);
     sluit();
+    // Daar komt meteen de vraag of Claude aan de slag mag.
+    navigate(`/locatie/${plek.id}`, { state: { vraagUitzoeken: true } });
   };
 
   return (
