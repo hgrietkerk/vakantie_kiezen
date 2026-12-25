@@ -8,7 +8,7 @@ type Tab = 'kaart' | 'routes';
 
 export function useTitel(titel: string) {
   useEffect(() => {
-    document.title = `${titel} – Waarheen?`;
+    document.title = `${titel} – Vakantiekiezer`;
   }, [titel]);
 }
 
@@ -17,7 +17,7 @@ function Kop({ tab }: { tab: Tab }) {
   const actief = (t: Tab) => (t === tab ? ('page' as const) : undefined);
   return (
     <header className="kop">
-      <Link to="/" className="kop__naam">Waarheen?</Link>
+      <Link to="/" className="kop__naam">Vakantiekiezer</Link>
       <nav className="kop__nav">
         <Link to="/" aria-current={actief('kaart')}>Kaart</Link>
         <Link to="/routes" aria-current={actief('routes')}>Reisroutes</Link>

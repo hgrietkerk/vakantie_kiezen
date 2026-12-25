@@ -15,7 +15,7 @@ export function MobielKaart() {
   return (
     <MobielScherm titel="Kaart" tab="kaart">
       <header className="m-kop">
-        <h1>Waarheen?</h1>
+        <h1>Vakantiekiezer</h1>
         <Link to="/instellingen">
           <strong>{datum(reis.vertrek, 0, { day: 'numeric', month: 'long' })} {reis.speling > 0 && spelingTekst(reis.speling)}</strong>
           <span>{duurTekst(reis.dagen)}</span>
