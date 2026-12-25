@@ -13,6 +13,7 @@ import { LEEG, leesWijziging, pasToe, type Opslag, type Wijziging } from '../../
 //   stemmen/<loc>/<lid>   bestaat zolang iemand op de locatie stemt
 //   uitzoeken/<id>        Claude is met de plaats bezig, of het is mislukt
 //   uitslagen/<id>        wat Claude over de plaats heeft gevonden
+//   niveaus/<id>/<post>   hoe eenvoudig of luxe het gezin een kostenpost wil
 //   routes/<id>           stops en wie de route het laatst wijzigde
 
 async function lees(store: Store): Promise<Opslag> {
@@ -27,6 +28,7 @@ async function lees(store: Store): Promise<Opslag> {
       if (waarde === null) return null; // net verwijderd
       if (soort === 'uitzoeken') uitzoeken[id] = waarde;
       if (soort === 'uitslagen') uitslagen[id] = waarde;
+      if (soort === 'niveaus') return { soort: 'niveau', id, post: lid, niveau: waarde };
       if (soort === 'reis') return { soort: 'reis', reis: waarde };
       if (soort === 'plaatsen') return { soort: 'plaats', plaats: waarde };
       if (soort === 'namen') return { soort: 'naam', lid: id, naam: waarde };
@@ -60,9 +62,11 @@ async function bewaar(store: Store, w: Exclude<Wijziging, { soort: 'uitzoeken' }
       return store.setJSON(`plaatsen/${w.plaats.id}`, w.plaats);
     case 'plaatsWeg': {
       await Promise.all(['plaatsen', 'uitzoeken', 'uitslagen', 'routes'].map((soort) => store.delete(`${soort}/${w.id}`)));
-      const { blobs } = await store.list({ prefix: `stemmen/${w.id}/` });
-      return Promise.all(blobs.map(({ key }) => store.delete(key)));
+      const lijsten = await Promise.all(['stemmen', 'niveaus'].map((soort) => store.list({ prefix: `${soort}/${w.id}/` })));
+      return Promise.all(lijsten.flatMap(({ blobs }) => blobs.map(({ key }) => store.delete(key))));
     }
+    case 'niveau':
+      return store.setJSON(`niveaus/${w.id}/${w.post}`, w.niveau);
     case 'naam':
       return store.setJSON(`namen/${w.lid}`, w.naam);
     case 'stem': {

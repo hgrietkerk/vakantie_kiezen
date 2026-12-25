@@ -3,6 +3,8 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { Keuze } from '../components/Keuze';
 import { Pagina } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
+import { Foto } from '../components/Foto';
+import { KostenKnop } from '../components/KostenKnop';
 import { PlaatsActies, Reisplan, Zoekmelding } from '../components/Uitzoeken';
 import { Weer } from '../components/Weer';
 import type { Categorie, Locatie as LocatieType, Onderzoek } from '../data/types';
@@ -68,7 +70,18 @@ export function Stemmen({ id }: { id: string }) {
   );
 }
 
-function Kosten({ onderzoek: o }: { onderzoek: Onderzoek }) {
+export function Kostenuitleg({ onderzoek: o }: { onderzoek: Onderzoek }) {
+  return (
+    <small>
+      {o.kostenToelichting}{' '}
+      {o.kosten[0].details
+        ? 'Kies een onderdeel om te zien waar het bedrag vandaan komt, of om het eenvoudiger of luxer te maken.'
+        : 'Laat Claude opnieuw uitzoeken om per onderdeel de aannames te zien en eenvoudiger of luxer te kiezen.'}
+    </small>
+  );
+}
+
+function Kosten({ id, onderzoek: o }: { id: string; onderzoek: Onderzoek }) {
   return (
     <section className="blok stapel-16">
       <h2>Wat kost het</h2>
@@ -77,7 +90,7 @@ function Kosten({ onderzoek: o }: { onderzoek: Onderzoek }) {
           <thead>
             <tr>
               <th scope="col">Onderdeel</th>
-              <th scope="col">Gemiddeld</th>
+              <th scope="col">Bedrag</th>
               <th scope="col">Aantal</th>
               <th scope="col">Totaal</th>
             </tr>
@@ -85,7 +98,7 @@ function Kosten({ onderzoek: o }: { onderzoek: Onderzoek }) {
           <tbody>
             {o.kosten.map((k) => (
               <tr key={k.naam}>
-                <th scope="row">{k.naam}</th>
+                <th scope="row"><KostenKnop id={id} post={k} /></th>
                 <td>{euro(k.bedrag)} {k.per}</td>
                 <td>{k.aantal} {k.eenheid}</td>
                 <td>{euro(k.bedrag * k.aantal)}</td>
@@ -100,7 +113,7 @@ function Kosten({ onderzoek: o }: { onderzoek: Onderzoek }) {
           </tfoot>
         </table>
       </div>
-      <small>{o.kostenToelichting}</small>
+      <Kostenuitleg onderzoek={o} />
     </section>
   );
 }
@@ -124,14 +137,14 @@ function Uitgezocht({ locatie: l }: { locatie: LocatieType }) {
   return (
     <div className="kolommen">
       <div className="hoofd stapel-24">
-        <div className="foto">Foto van {l.naam}</div>
+        <Foto locatie={l} />
         <Reisplan plaats={l} onderzoek={o} />
         <Activiteiten onderzoek={o} />
         <Weer plaats={l} toelichting={o.periode} rondreis={o.bereik === 'land'} />
       </div>
       <aside className="zij zij--440 stapel-24">
         <Stemmen id={l.id} />
-        <Kosten onderzoek={o} />
+        <Kosten id={l.id} onderzoek={o} />
         <section className="blok stapel-12">
           <h2>Vlucht</h2>
           <div className="vluchtregel">

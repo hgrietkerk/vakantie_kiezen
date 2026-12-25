@@ -13,7 +13,26 @@ export interface Activiteit {
   kort?: string;
 }
 
+export type Niveau = 'eenvoudig' | 'gemiddeld' | 'luxe';
+export type PostId = 'vlucht' | 'binnenlands' | 'overnachten' | 'vervoer' | 'eten';
+
+export interface Bron {
+  titel: string;
+  url: string;
+}
+
+/** Waarop een bedrag steunt. Alleen `gemiddeld` als er niets te kiezen valt. */
+export interface Kostendetails {
+  niveaus: Partial<Record<Niveau, { bedrag: number; aanname: string }>> & { gemiddeld: { bedrag: number; aanname: string } };
+  bronnen: Bron[];
+}
+
 export interface Kostenpost {
+  post: PostId;
+  /** Wat het gezin koos; daar hoort `bedrag` bij. */
+  niveau: Niveau;
+  /** Ontbreekt bij plaatsen die zijn uitgezocht voordat Claude de aannames meegaf. */
+  details?: Kostendetails;
   naam: string;
   bedrag: number;
   per: string;
@@ -36,7 +55,9 @@ export interface Onderzoek {
   /** Ontbreekt bij plaatsen die zijn uitgezocht voordat dit werd gevraagd. */
   bereik?: Bereik;
   reisplan?: string;
-  bronnen: { titel: string; url: string }[];
+  /** Wikipedia-artikelen met een passende foto, de beste eerst. */
+  fotos: string[];
+  bronnen: Bron[];
 }
 
 /** Een plaats op de kaart waarop het gezin kan stemmen. */

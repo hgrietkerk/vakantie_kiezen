@@ -1,5 +1,5 @@
-import type { Bereik, Gezinslid, Plaats, Reis, Stop } from '../data/types';
-import type { Uitslag, Uitzoekstand } from './uitslag';
+import type { Bereik, Gezinslid, Niveau, Plaats, PostId, Reis, Stop } from '../data/types';
+import { NIVEAUS, type Uitslag, type Uitzoekstand } from './uitslag';
 
 // Gedeeld door de app en de Netlify-functie: wat er wordt opgeslagen en welke
 // wijzigingen zijn toegestaan. Importeer hier geen afbeeldingen of React.
@@ -18,6 +18,8 @@ export interface Opslag {
   /** Plaatsen waar Claude mee bezig is of die mislukten. */
   uitzoeken: Record<string, Uitzoekstand>;
   uitslagen: Record<string, Uitslag>;
+  /** Hoe eenvoudig of luxe het gezin een kostenpost wil, per plaats. */
+  niveaus: Record<string, Partial<Record<PostId, Niveau>>>;
   routes: Record<string, { stops: Stop[]; door: Gezinslid }>;
 }
 
@@ -26,11 +28,12 @@ export type Wijziging =
   | { soort: 'plaats'; plaats: Plaats }
   | { soort: 'plaatsWeg'; id: string }
   | { soort: 'uitzoeken'; id: string; bereik: Bereik }
+  | { soort: 'niveau'; id: string; post: PostId; niveau: Niveau }
   | { soort: 'naam'; lid: Gezinslid; naam: string }
   | { soort: 'stem'; locatie: string; lid: Gezinslid; voor: boolean }
   | { soort: 'route'; route: string; stops: Stop[]; door: Gezinslid };
 
-export const LEEG: Opslag = { namen: {}, stemmen: {}, plaatsen: {}, uitzoeken: {}, uitslagen: {}, routes: {} };
+export const LEEG: Opslag = { namen: {}, stemmen: {}, plaatsen: {}, uitzoeken: {}, uitslagen: {}, niveaus: {}, routes: {} };
 
 export function pasToe(o: Opslag, w: Wijziging): Opslag {
   switch (w.soort) {
@@ -43,11 +46,14 @@ export function pasToe(o: Opslag, w: Wijziging): Opslag {
       const { [w.id]: _stemmen, ...stemmen } = o.stemmen;
       const { [w.id]: _stand, ...uitzoeken } = o.uitzoeken;
       const { [w.id]: _uitslag, ...uitslagen } = o.uitslagen;
+      const { [w.id]: _niveaus, ...niveaus } = o.niveaus;
       const { [w.id]: _route, ...routes } = o.routes;
-      return { ...o, plaatsen, stemmen, uitzoeken, uitslagen, routes };
+      return { ...o, plaatsen, stemmen, uitzoeken, uitslagen, niveaus, routes };
     }
     case 'uitzoeken':
       return { ...o, uitzoeken: { ...o.uitzoeken, [w.id]: { stand: 'bezig', sinds: new Date().toISOString(), bereik: w.bereik } } };
+    case 'niveau':
+      return { ...o, niveaus: { ...o.niveaus, [w.id]: { ...o.niveaus[w.id], [w.post]: w.niveau } } };
     case 'naam':
       return { ...o, namen: { ...o.namen, [w.lid]: w.naam } };
     case 'stem': {
@@ -67,6 +73,9 @@ const isGetal = (x: unknown, min: number, max: number): x is number =>
 const isGeheel = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && isGetal(x, min, max);
 const isLid = (x: unknown): x is Gezinslid => GEZIN.includes(x as Gezinslid);
 const isBereik = (x: unknown): x is Bereik => x === 'stad' || x === 'regio' || x === 'land';
+const POSTEN: PostId[] = ['vlucht', 'binnenlands', 'overnachten', 'vervoer', 'eten'];
+const isPost = (x: unknown): x is PostId => POSTEN.includes(x as PostId);
+const isNiveau = (x: unknown): x is Niveau => NIVEAUS.includes(x as Niveau);
 const isDatum = (x: unknown): x is string =>
   typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x));
 
@@ -109,6 +118,10 @@ export function leesWijziging(x: unknown): Wijziging | null {
       return isPlaatsId(x.id) ? { soort: 'plaatsWeg', id: x.id } : null;
     case 'uitzoeken':
       return isPlaatsId(x.id) && isBereik(x.bereik) ? { soort: 'uitzoeken', id: x.id, bereik: x.bereik } : null;
+    case 'niveau':
+      return isPlaatsId(x.id) && isPost(x.post) && isNiveau(x.niveau)
+        ? { soort: 'niveau', id: x.id, post: x.post, niveau: x.niveau }
+        : null;
     case 'naam':
       return isLid(x.lid) && isTekst(x.naam, 30) ? { soort: 'naam', lid: x.lid, naam: x.naam.trim() } : null;
     case 'stem':

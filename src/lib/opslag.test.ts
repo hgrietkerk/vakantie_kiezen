@@ -12,6 +12,7 @@ describe('leesWijziging', () => {
     { soort: 'plaatsWeg', id: 'r41977' },
     { soort: 'uitzoeken', id: 'r41977', bereik: 'regio' },
     { soort: 'stem', locatie: 'r41977', lid: 'A', voor: true },
+    { soort: 'niveau', id: 'r41977', post: 'overnachten', niveau: 'luxe' },
     { soort: 'naam', lid: 'A', naam: 'Test' },
     { soort: 'route', route: 'r41977', stops: [STOP], door: 'C' },
   ])('laat een geldige $soort door', (w) => expect(leesWijziging(w)).toEqual(w));
@@ -25,6 +26,8 @@ describe('leesWijziging', () => {
     { soort: 'plaatsWeg', id: 'vn' },
     { soort: 'uitzoeken', id: 'vn', bereik: 'stad' },
     { soort: 'uitzoeken', id: 'r41977', bereik: 'wereld' },
+    { soort: 'niveau', id: 'r41977', post: 'hotel', niveau: 'luxe' },
+    { soort: 'niveau', id: 'r41977', post: 'eten', niveau: 'duur' },
     { soort: 'stem', locatie: '../reis', lid: 'A', voor: true },
     { soort: 'stem', locatie: 'r41977', lid: 'E', voor: true },
     // Van de voorbeelden die er vroeger in zaten; staat nog in de opslag.
@@ -51,8 +54,10 @@ it('telt een stem één keer en haalt hem weer weg', () => {
   expect(pasToe(twee, { ...voor, voor: false }).stemmen.r41977).toEqual([]);
 });
 
-it('haalt een plaats weg met de stemmen erop', () => {
+it('haalt een plaats weg met de stemmen en keuzes erbij', () => {
   const met = pasToe(pasToe(LEEG, { soort: 'plaats', plaats: PLAATS }), { soort: 'stem', locatie: 'r41977', lid: 'A', voor: true });
   expect(met.plaatsen.r41977).toEqual(PLAATS);
-  expect(pasToe(met, { soort: 'plaatsWeg', id: 'r41977' })).toEqual(LEEG);
+  const luxe = pasToe(met, { soort: 'niveau', id: 'r41977', post: 'eten', niveau: 'luxe' });
+  expect(luxe.niveaus.r41977).toEqual({ eten: 'luxe' });
+  expect(pasToe(luxe, { soort: 'plaatsWeg', id: 'r41977' })).toEqual(LEEG);
 });

@@ -139,7 +139,8 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 .gebied input[type='radio'] { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); }
 .gebied span { display: flex; flex-direction: column; }
 
-.venster { width: min(480px, calc(100% - 32px)); padding: 0; border: 0; border-radius: var(--hoek); color: inherit; }
+.venster { width: min(480px, calc(100% - 32px)); padding: 0; border: 0; border-radius: var(--hoek); color: inherit; font-weight: 400; text-align: left; }
+.venster h3 { margin: 0; font-size: 16px; }
 .venster::backdrop { background: rgb(22 35 46 / 0.5); }
 
 .locaties { padding: 20px 24px 24px; border-top: var(--lijn); display: flex; flex-direction: column; gap: 14px; }
@@ -156,7 +157,12 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 
 /* Locatie */
 .foto { width: 100%; height: 260px; background: #dce4e8; border: var(--lijn); border-radius: var(--hoek); display: grid; place-items: center; font-size: 14px; color: #33434e; }
+img.foto { display: block; object-fit: cover; }
+.fotolijst { margin: 0; }
+.fotolijst figcaption { padding-top: 6px; font-size: 14px; color: var(--grijs); overflow-wrap: anywhere; }
 .foto--mobiel { height: 130px; border-radius: 0; border-inline: 0; }
+img.foto--mobiel { height: 200px; }
+.foto--mobiel + figcaption { padding-inline: 16px; }
 .blok { padding: 20px; border: var(--lijn); border-radius: var(--hoek); }
 .tip { padding: 18px 20px; background: var(--vlak); border-radius: var(--hoek); display: flex; flex-direction: column; gap: 6px; }
 .tip h2 { font-size: 18px; }
@@ -180,6 +186,13 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 .kosten thead th:nth-child(4) { width: 20%; }
 .kosten tbody th, .kosten tbody td { padding: 12px 0; }
 .kosten tbody th, .kosten tbody td:last-child { font-weight: 600; }
+/* De hele regel is aan te klikken, niet alleen de naam. */
+.kosten tbody tr, .m-kosten { position: relative; }
+.kostenknop { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.kostenknop::after { content: ''; position: absolute; inset: 0; }
+.kostenknop:focus-visible { outline: none; }
+.kostenknop:focus-visible::after { outline: 3px solid var(--accent); }
+.kostenknop small { display: block; font-weight: 400; }
 .kosten tfoot th, .kosten tfoot td { padding: 14px 0 0; font-size: 18px; font-weight: 700; }
 .weer { display: flex; flex-direction: column; gap: 14px; }
 .weer__blokken { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 42vw), 1fr)); gap: 12px; }
@@ -268,6 +281,7 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 .m-lijst__kop { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 6px; }
 .m-lijst__kop h2, .m-lijst__kop strong { font-size: 20px; font-weight: 700; }
 .m-kosten { display: grid; grid-template-columns: 1fr auto 76px; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--haarlijn); }
+.m-kosten > div:first-child { font-weight: 600; }
 .m-kosten strong:last-child { text-align: right; }
 .m-toelichting { padding-top: 10px; }
 .m-activiteit { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--haarlijn); }

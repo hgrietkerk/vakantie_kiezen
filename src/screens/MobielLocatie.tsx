@@ -1,11 +1,13 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
+import { Foto } from '../components/Foto';
+import { KostenKnop } from '../components/KostenKnop';
 import { MobielScherm } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
 import { PlaatsActies, Reisplan, Zoekmelding } from '../components/Uitzoeken';
 import { Weer } from '../components/Weer';
 import { usePlanner } from '../lib/planner';
 import { euro } from '../lib/tekst';
-import { Bronnen } from './Locatie';
+import { Bronnen, Kostenuitleg } from './Locatie';
 import { Plaats } from './Plaats';
 
 export function MobielLocatie() {
@@ -26,7 +28,7 @@ export function MobielLocatie() {
         </div>
       </header>
       <div className="m-plaats"><Zoekmelding id={l.id} reis={o.reis} /></div>
-      <div className="foto foto--mobiel">Foto van {l.naam}</div>
+      <Foto locatie={l} mobiel />
       {o.reisplan && <div className="m-lijst"><Reisplan plaats={l} onderzoek={o} /></div>}
       <section className="m-lijst">
         <div className="m-lijst__kop">
@@ -35,12 +37,12 @@ export function MobielLocatie() {
         </div>
         {o.kosten.map((k) => (
           <div key={k.naam} className="m-kosten">
-            <strong>{k.naam}</strong>
+            <div><KostenKnop id={l.id} post={k} /></div>
             <span className="grijs">{euro(k.bedrag)} {k.per}</span>
             <strong>{euro(k.bedrag * k.aantal)}</strong>
           </div>
         ))}
-        <small className="m-toelichting">{o.kostenToelichting}</small>
+        <div className="m-toelichting"><Kostenuitleg onderzoek={o} /></div>
       </section>
       <section className="m-lijst m-lijst--tweede">
         <div className="m-lijst__kop"><h2>Wat is er te doen</h2></div>
