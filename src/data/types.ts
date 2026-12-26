@@ -63,6 +63,8 @@ export interface Onderzoek {
   langs?: string;
   reisplan?: string;
   heeftRoute: boolean;
+  /** Uitleg per stop uit het voorstel, op naam; ontbreekt bij oudere uitslagen. */
+  stopuitleg?: Record<string, StopUitleg>;
   /** Wikipedia-artikelen met een passende foto, de beste eerst. */
   fotos: string[];
   bronnen: Bron[];
@@ -97,6 +99,15 @@ export interface Stop {
   lon: number;
   /** Hoe het gezin hier komt vanaf de vorige stop. */
   vervoer: Vervoermiddel;
+}
+
+/** Waarom het gezin bij een stop komt. */
+export interface StopUitleg {
+  waarom: string;
+  uniek: string;
+  doen: string;
+  /** Engels Wikipedia-artikel met een passende foto, of leeg. */
+  foto: string;
 }
 
 /** Een route hoort bij de plaats met hetzelfde id. */

@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import type { Bereik, Bron, Kostendetails, Plaats, PostId, Reis, Stop } from '../../src/data/types';
+import type { Bereik, Bron, Kostendetails, Plaats, PostId, Reis, Stop, StopUitleg } from '../../src/data/types';
 import { leesStop, VERVOER, type Betaalwijze } from '../../src/lib/opslag';
 import { datum } from '../../src/lib/tekst';
 import type { Uitslag } from '../../src/lib/uitslag';
@@ -40,6 +40,10 @@ const SCHEMA = object({
     items: object({
       naam: tekst('Naam van de plaats, zonder land.'),
       wat: tekst('Wat jullie daar doen, hooguit 70 tekens.'),
+      waarom: tekst('Een of twee zinnen: waarom jullie hier langsgaan en waarom het op dit punt in de route past.'),
+      uniek: tekst('Een of twee zinnen: wat deze plek bijzonder maakt en jullie elders op deze reis niet vinden. Concreet, geen reclametaal.'),
+      doen: tekst('Twee of drie zinnen: wat jullie hier vooral gaan doen, passend bij het aantal nachten en bij de activiteiten.'),
+      foto: tekst('Titel van een bestaand artikel op de Engelse Wikipedia waarvan de hoofdfoto deze plek goed laat zien. Leeg als er geen passend artikel is.'),
       nachten: { type: 'integer', description: 'Aantal nachten, minstens 1.' },
       aanZee: { type: 'boolean', description: 'Of de plaats aan zee ligt.' },
       lat: { type: 'number', description: 'Breedtegraad van de plaats, twee decimalen.' },
@@ -121,8 +125,8 @@ function vraag(p: Plaats, r: Reis, bereik: Bereik, langs?: string) {
 Reis: ${r.personen} personen, van ${dag(0)} tot en met ${dag(r.dagen - 1)} (${r.dagen} dagen en ${r.dagen - 1} nachten), vertrek met ${r.speling} dagen speling, vanaf Amsterdam. Hooguit één overstap van maximaal 3 uur.`;
 }
 
-type Antwoord = Omit<Uitslag, 'op' | 'reis' | 'bereik' | 'langs' | 'kosten' | 'fotos' | 'route'> & {
-  route: unknown[];
+type Antwoord = Omit<Uitslag, 'op' | 'reis' | 'bereik' | 'langs' | 'kosten' | 'fotos' | 'route' | 'stopuitleg'> & {
+  route: (StopUitleg & { naam: string })[];
   kosten: Record<PostId, Kostendetails['niveaus'] & { bronnen: Bron[] }>;
   fotos: string[];
 };
@@ -184,10 +188,14 @@ export async function zoekUit(plaats: Plaats, reis: Reis, bereik: Bereik, langs?
       }),
     ) as Record<PostId, Kostendetails>;
     const route = u.route.map(leesStop).filter((s): s is Stop => s !== null);
+    const stopuitleg = Object.fromEntries(
+      u.route.map(({ naam, waarom, uniek, doen, foto }): [string, StopUitleg] => [naam, { waarom, uniek, doen, foto }]),
+    );
     return {
       ...u,
       activiteiten: u.activiteiten.map((a) => ({ ...a, prijs: geldig(a.prijs, 5000) ? a.prijs : undefined })),
       route,
+      stopuitleg,
       kosten,
       fotos: u.fotos.slice(0, 5),
       bronnen: echt(u.bronnen),

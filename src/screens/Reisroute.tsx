@@ -4,6 +4,7 @@ import { RouteVak } from '../components/KaartVak';
 import { Keuze } from '../components/Keuze';
 import { Pagina } from '../components/Pagina';
 import { RouteHerkomst, StopKnoppen, StopToevoegen, VervoerKeuze } from '../components/RouteBewerken';
+import { StopKnop } from '../components/StopKnop';
 import { Teller } from '../components/Teller';
 import { usePlanner } from '../lib/planner';
 import { maakPassend, planRoute, routeStatus } from '../lib/route';
@@ -79,7 +80,7 @@ export function Reisroute() {
               <span className="nummer">{s.nr}</span>
               <span className="stop__dagen">{s.dagen}</span>
               <div className="stop__tekst">
-                <h2>{s.naam}</h2>
+                <StopKnop route={route} stop={s} als="h2" />
                 <span>{s.wat}</span>
               </div>
               <StopKnoppen route={route} i={i} />

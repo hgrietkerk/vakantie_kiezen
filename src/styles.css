@@ -275,6 +275,9 @@ img.foto--mobiel { height: 200px; }
 .stop { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 0; border-bottom: 1px solid var(--haarlijn); }
 .stop h2 { font-size: 19px; }
 .stop__dagen { width: 112px; font-weight: 600; }
+/* Het hele tekstvak opent de uitleg, niet alleen de naam. */
+.stop__tekst, .m-stops__regel { position: relative; }
+.m-stops .regelknop::after { inset: -10px 0 -24px; }
 .stop__tekst { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; }
 .stop__knoppen { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .m-stops .stop__knoppen { padding-top: 10px; justify-content: space-between; }
