@@ -240,6 +240,8 @@ img.foto--mobiel { height: 200px; }
 .beheer__vink input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 .beheer .gekozen > * { background: var(--vlak); }
 .beheer__totaal, .beheer__breed { white-space: nowrap; }
+.beheer__doorregel { font-weight: 400; white-space: nowrap; }
+.beheer__door { max-width: 100%; margin-left: -4px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-weight: 400; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .beheer .beheer__smal { display: none; }
 @media (max-width: 1023px) {
   .beheer .beheer__breed { display: none; }

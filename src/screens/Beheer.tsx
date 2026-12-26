@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { Keuze } from '../components/Keuze';
 import { NAAM } from '../components/KostenKnop';
 import { MobielScherm, Pagina } from '../components/Pagina';
-import type { Locatie, Plaats } from '../data/types';
-import { LIMIET } from '../lib/opslag';
+import type { Gezinslid, Locatie, Plaats } from '../data/types';
+import { GEZIN, LIMIET } from '../lib/opslag';
 import { usePlanner } from '../lib/planner';
 import { aantal, dagenTekst, euro, stemmenTekst } from '../lib/tekst';
 import { useMobiel } from '../lib/useMobiel';
@@ -92,6 +92,19 @@ function BetaalKeuze() {
   );
 }
 
+/** Wie de plaats heeft toegevoegd, om te corrigeren als iemand op een ander apparaat zat. */
+function DoorKeuze({ plaats: p }: { plaats: Plaats }) {
+  const { naam, zetDoor } = usePlanner();
+  return (
+    <label>
+      <span className="verborgen">{p.naam} toegevoegd door</span>
+      <select className="beheer__door" value={p.door} onChange={(e) => zetDoor(p.id, e.target.value as Gezinslid)}>
+        {GEZIN.map((lid) => <option key={lid} value={lid}>{naam(lid)}</option>)}
+      </select>
+    </label>
+  );
+}
+
 function Scherm({ children }: { children: ReactNode }) {
   return useMobiel() ? (
     <MobielScherm titel="Beheer" tab="beheer"><div className="inhoud m-beheer">{children}</div></MobielScherm>
@@ -102,7 +115,7 @@ function Scherm({ children }: { children: ReactNode }) {
 
 /** Alle plaatsen met hun kosten, om te vergelijken en op te ruimen. */
 export function Beheer() {
-  const { plaatsen, stemmen, naam, zoekstand, verwijder, vergelijk } = usePlanner();
+  const { plaatsen, stemmen, zoekstand, verwijder, vergelijk } = usePlanner();
   const [gekozen, setGekozen] = useState<ReadonlySet<string>>(new Set());
   const [sorteer, setSorteer] = useState<{ kolom: Kolom; af: boolean }>({ kolom: 'naam', af: false });
 
@@ -195,6 +208,7 @@ export function Beheer() {
                     <th scope="row">
                       <Link to={`/locatie/${p.id}`}>{p.naam}</Link>
                       <small>{p.land || 'Hele land'}</small>
+                      <span className="beheer__smal beheer__doorregel">Door <DoorKeuze plaats={p} /></span>
                       {u && vergelijk && vergelijk !== 'gemiddeld' && !u.onderzoek.kosten[0].details && (
                         <span className="bezig">Alleen gemiddeld bekend</span>
                       )}
@@ -210,7 +224,7 @@ export function Beheer() {
                       {u ? `${dagenTekst(u.onderzoek.reis.dagen)}, ${aantal(u.onderzoek.reis.personen, 'persoon', 'personen')}` : '–'}
                     </td>
                     <td className="beheer__stemmen">{stemmen[p.id].length}</td>
-                    <td className="beheer__breed">{naam(p.door)}</td>
+                    <td className="beheer__breed"><DoorKeuze plaats={p} /></td>
                   </tr>
                 );
               })}
