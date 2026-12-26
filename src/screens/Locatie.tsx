@@ -3,18 +3,19 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { Keuze } from '../components/Keuze';
 import { Pagina } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
+import { ActiviteitenPost, ActiviteitenUitleg, KiesActiviteit, prijsTekst } from '../components/ActiviteitKeuze';
 import { ActiviteitKnop } from '../components/ActiviteitKnop';
 import { Foto } from '../components/Foto';
 import { KostenKnop } from '../components/KostenKnop';
 import { PlaatsActies, Reisplan, Zoekmelding } from '../components/Uitzoeken';
 import { Weer } from '../components/Weer';
-import type { Categorie, Locatie as LocatieType, Onderzoek } from '../data/types';
+import type { Categorie, Kostenpost, Locatie as LocatieType, Onderzoek } from '../data/types';
 import { GEZIN } from '../lib/opslag';
 import { initiaal, usePlanner } from '../lib/planner';
 import { euro } from '../lib/tekst';
 import { Plaats } from './Plaats';
 
-function Activiteiten({ onderzoek }: { onderzoek: Onderzoek }) {
+function Activiteiten({ id, onderzoek }: { id: string; onderzoek: Onderzoek }) {
   const [filter, setFilter] = useState<'Alles' | Categorie>('Alles');
   const soorten = (['Avontuur', 'Strand', 'Natuur', 'Cultuur'] as const).filter((s) => onderzoek.activiteiten.some((a) => a.type === s));
   const filters = ['Alles' as const, ...soorten];
@@ -24,14 +25,21 @@ function Activiteiten({ onderzoek }: { onderzoek: Onderzoek }) {
         <h2>Wat is er te doen</h2>
         <Keuze opties={filters.map((f) => ({ waarde: f, label: f }))} waarde={filter} kies={setFilter} />
       </div>
+      <ActiviteitenUitleg onderzoek={onderzoek} />
       <div className="activiteiten">
         {onderzoek.activiteiten
           .filter((a) => filter === 'Alles' || a.type === filter)
           .map((a) => (
             <div key={a.naam}>
               <small>{a.type}</small>
-              <strong><ActiviteitKnop activiteit={a} /></strong>
+              <strong><ActiviteitKnop id={id} activiteit={a} /></strong>
               <span>{a.tekst}</span>
+              {a.prijs !== undefined && (
+                <div className="tussen tussen--vast">
+                  <span>{prijsTekst(a.prijs)}</span>
+                  <KiesActiviteit id={id} activiteit={a} />
+                </div>
+              )}
             </div>
           ))}
       </div>
@@ -71,6 +79,11 @@ export function Stemmen({ id }: { id: string }) {
   );
 }
 
+export const KostenNaam = ({ id, post, onderzoek }: { id: string; post: Kostenpost; onderzoek: Onderzoek }) =>
+  post.post === 'activiteiten'
+    ? <ActiviteitenPost id={id} post={post} activiteiten={onderzoek.activiteiten} />
+    : <KostenKnop id={id} post={post} />;
+
 export function Kostenuitleg({ onderzoek: o }: { onderzoek: Onderzoek }) {
   return (
     <small>
@@ -99,7 +112,7 @@ function Kosten({ id, onderzoek: o }: { id: string; onderzoek: Onderzoek }) {
           <tbody>
             {o.kosten.map((k) => (
               <tr key={k.naam}>
-                <th scope="row"><KostenKnop id={id} post={k} /></th>
+                <th scope="row"><KostenNaam id={id} post={k} onderzoek={o} /></th>
                 <td>{euro(k.bedrag)} {k.per}</td>
                 <td>{k.aantal} {k.eenheid}</td>
                 <td>{euro(k.bedrag * k.aantal)}</td>
@@ -140,7 +153,7 @@ function Uitgezocht({ locatie: l }: { locatie: LocatieType }) {
       <div className="hoofd stapel-24">
         <Foto naam={l.naam} onderwerpen={o.fotos} />
         <Reisplan plaats={l} onderzoek={o} />
-        <Activiteiten onderzoek={o} />
+        <Activiteiten id={l.id} onderzoek={o} />
         <Weer plaats={l} toelichting={o.periode} rondreis={o.bereik === 'land' || !!o.langs} />
       </div>
       <aside className="zij zij--440 stapel-24">

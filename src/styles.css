@@ -172,6 +172,8 @@ img.foto--mobiel { height: 200px; }
 .tip h2 { font-size: 18px; }
 .activiteiten { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 0 32px; }
 .activiteiten > div { display: flex; flex-direction: column; gap: 3px; padding: 14px 0; border-top: var(--lijn); }
+.kiesknop { position: relative; z-index: 1; flex: none; }
+.kiesknop[aria-pressed='true'] { background: var(--inkt); color: var(--wit); }
 .activiteiten strong { font-size: 18px; }
 .gezin { display: flex; gap: 8px; }
 .gezin span { width: 36px; height: 36px; border: var(--lijn); border-radius: 50%; display: grid; place-items: center; font-weight: 600; }

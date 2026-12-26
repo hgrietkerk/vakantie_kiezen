@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Activiteit } from '../data/types';
+import { KiesActiviteit, prijsTekst } from './ActiviteitKeuze';
 import { Foto } from './Foto';
 
 /** De naam van een activiteit; opent een venster met foto en uitleg. */
-export function ActiviteitKnop({ activiteit: a }: { activiteit: Activiteit }) {
+export function ActiviteitKnop({ id, activiteit: a }: { id: string; activiteit: Activiteit }) {
   const [open, setOpen] = useState(false);
   const venster = useRef<HTMLDialogElement>(null);
   const kop = useId();
@@ -25,6 +26,12 @@ export function ActiviteitKnop({ activiteit: a }: { activiteit: Activiteit }) {
             <Foto naam={a.naam} onderwerpen={a.foto ? [a.foto] : []} />
             <p>{a.toelichting ?? a.tekst}</p>
             {!a.toelichting && <small>Laat de plaats opnieuw uitzoeken voor meer uitleg en een foto.</small>}
+            {a.prijs !== undefined && (
+              <div className="tussen tussen--vast">
+                <strong>{prijsTekst(a.prijs)}</strong>
+                <KiesActiviteit id={id} activiteit={a} />
+              </div>
+            )}
             <button type="button" className="knop" onClick={() => venster.current?.close()}>Sluiten</button>
           </div>
         </dialog>

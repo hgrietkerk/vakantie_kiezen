@@ -44,6 +44,16 @@ it('rekent met het niveau dat het gezin koos', () => {
   expect(maakLocatie(PLAATS, UITSLAG, { overnachten: 'luxe' })).toEqual(maakLocatie(PLAATS, UITSLAG));
 });
 
+it('telt alleen gekozen activiteiten met een prijs mee', () => {
+  const u = { ...UITSLAG, activiteiten: UITSLAG.activiteiten.map((a, i) => ({ ...a, prijs: i ? i * 10 : undefined })) };
+  const geen = maakLocatie(PLAATS, u);
+  expect(geen.totaal).toBe(maakLocatie(PLAATS, UITSLAG).totaal);
+  const l = maakLocatie(PLAATS, u, {}, ['Activiteit 0', 'Activiteit 2', 'Activiteit 3', 'Bestaat niet meer']);
+  expect(l.totaal - geen.totaal).toBe(4 * 50);
+  expect(l.onderzoek.kosten.at(-1)).toMatchObject({ post: 'activiteiten', bedrag: 50, aantal: 4 });
+  expect(maakLocatie(PLAATS, UITSLAG, {}, ['Activiteit 2']).onderzoek.kosten).toHaveLength(4);
+});
+
 it('geeft het op als Claude te lang niets laat horen', () => {
   const stand = { stand: 'bezig', sinds: '2026-12-24T12:00:00Z', bereik: 'stad' } as const;
   expect(isBezig(stand, Date.parse('2026-12-24T12:10:00Z'))).toBe(true);

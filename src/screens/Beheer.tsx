@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Keuze } from '../components/Keuze';
 import { MobielScherm, Pagina } from '../components/Pagina';
 import type { Locatie, Plaats } from '../data/types';
+import { LIMIET } from '../lib/opslag';
 import { usePlanner } from '../lib/planner';
 import { aantal, dagenTekst, euro, stemmenTekst } from '../lib/tekst';
 import { useMobiel } from '../lib/useMobiel';
@@ -60,7 +61,7 @@ function BetaalKeuze() {
           : betaalwijze === 'eigen'
             ? 'De kosten gaan rechtstreeks naar het account van de sleutel, niet van het Netlify-tegoed.'
             : 'De kosten gaan van het Netlify-tegoed. Is dat op, dan is de site niet meer bereikbaar.'}
-        {' '}Voor elke manier geldt een maximum van 10 plaatsen per dag en 25 per maand.
+        {' '}Zo kunnen jullie maximaal {LIMIET[betaalwijze].dag} plaatsen per dag en {LIMIET[betaalwijze].maand} per maand laten uitzoeken.
       </small>
     </section>
   );

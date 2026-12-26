@@ -1,14 +1,14 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
+import { ActiviteitenUitleg, KiesActiviteit, prijsTekst } from '../components/ActiviteitKeuze';
 import { ActiviteitKnop } from '../components/ActiviteitKnop';
 import { Foto } from '../components/Foto';
-import { KostenKnop } from '../components/KostenKnop';
 import { MobielScherm } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
 import { PlaatsActies, Reisplan, Zoekmelding } from '../components/Uitzoeken';
 import { Weer } from '../components/Weer';
 import { usePlanner } from '../lib/planner';
 import { euro } from '../lib/tekst';
-import { Bronnen, Kostenuitleg } from './Locatie';
+import { Bronnen, KostenNaam, Kostenuitleg } from './Locatie';
 import { Plaats } from './Plaats';
 
 export function MobielLocatie() {
@@ -38,7 +38,7 @@ export function MobielLocatie() {
         </div>
         {o.kosten.map((k) => (
           <div key={k.naam} className="m-kosten">
-            <div><KostenKnop id={l.id} post={k} /></div>
+            <div><KostenNaam id={l.id} post={k} onderzoek={o} /></div>
             <span className="grijs">{euro(k.bedrag)} {k.per}</span>
             <strong>{euro(k.bedrag * k.aantal)}</strong>
           </div>
@@ -47,10 +47,14 @@ export function MobielLocatie() {
       </section>
       <section className="m-lijst m-lijst--tweede">
         <div className="m-lijst__kop"><h2>Wat is er te doen</h2></div>
+        <ActiviteitenUitleg onderzoek={o} />
         {o.activiteiten.map((a) => (
           <div key={a.naam} className="m-activiteit">
-            <strong><ActiviteitKnop activiteit={a} /></strong>
-            <span className="grijs">{a.type}</span>
+            <span className="stapel">
+              <strong><ActiviteitKnop id={l.id} activiteit={a} /></strong>
+              <small>{a.type}{a.prijs !== undefined && `, ${prijsTekst(a.prijs)}`}</small>
+            </span>
+            <KiesActiviteit id={l.id} activiteit={a} />
           </div>
         ))}
       </section>

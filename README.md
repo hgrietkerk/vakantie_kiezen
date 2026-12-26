@@ -40,7 +40,7 @@ prijzen van een toegevoegde plaats. Vooraf kiest het gezin hoe ver de reis gaat:
 of het hele land. Die keuze bepaalt het reisplan en telt mee in de kosten. 
 Op `/beheer` staat waar het van betaald wordt: het Netlify-tegoed (via Netlify AI Gateway) of een eigen API-sleutel,
 rechtstreeks bij Anthropic. Die sleutel staat als geheime omgevingsvariabele `CLAUDE_API_KEY` in Netlify, nooit in de code.
-`netlify/lib/opslag.mts` begrenst per betaalwijze het aantal plaatsen per dag (10) en per maand (25). Het verbruik per
+`netlify/lib/opslag.mts` begrenst per betaalwijze het aantal plaatsen per dag en per maand; de aantallen staan in `LIMIET` in `src/lib/opslag.ts`. Het verbruik per
 plaats staat in de functielogs. Voor elke kostenpost geeft Claude een eenvoudige, gemiddelde en luxe variant, met
 aannames en bronnen; de keuze van het gezin telt mee in het totaal. Lokaal werkt dit alleen als het project aan Netlify is gekoppeld.
 

@@ -30,7 +30,7 @@ export function KostenKnop({ id, post: k }: { id: string; post: Kostenpost }) {
               <legend>Kies wat bij jullie past. Het totaal verandert mee, voor het hele gezin.</legend>
               {opties.map((n) => (
                 <label key={n} className="gebied">
-                  <input type="radio" name={kop} checked={k.niveau === n} onChange={() => kiesNiveau(id, k.post, n)} />
+                  <input type="radio" name={kop} checked={k.niveau === n} onChange={() => k.post !== 'activiteiten' && kiesNiveau(id, k.post, n)} />
                   <span>
                     <strong>{NAAM[n]}: {euro(niveaus[n]!.bedrag)} {k.per}</strong>
                     <small>{niveaus[n]!.aanname}</small>

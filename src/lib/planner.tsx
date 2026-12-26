@@ -23,6 +23,8 @@ interface Planner {
   zoekUit: (id: string, bereik: Bereik, langs?: string) => void;
   /** Kiest voor het hele gezin hoe eenvoudig of luxe een kostenpost wordt. */
   kiesNiveau: (id: string, post: PostId, niveau: Niveau) => void;
+  /** Telt een activiteit mee in de kosten, voor het hele gezin. */
+  kiesActiviteit: (id: string, naam: string, kies: boolean) => void;
   zoekstand: (id: string) => { bezig: boolean; fout: boolean };
   routes: Route[];
   zetStops: (id: string, stops: Stop[]) => void;
@@ -60,7 +62,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     if (!opslag) return null;
     const naam = (lid: Gezinslid) => opslag.namen[lid] || lid;
     const plaatsen = Object.values(opslag.plaatsen)
-      .map((p) => (opslag.uitslagen[p.id] ? maakLocatie(p, opslag.uitslagen[p.id], opslag.niveaus[p.id]) : p))
+      .map((p) => (opslag.uitslagen[p.id] ? maakLocatie(p, opslag.uitslagen[p.id], opslag.niveaus[p.id], opslag.activiteiten[p.id]) : p))
       .sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
     const stemmen = Object.fromEntries(plaatsen.map((l) => [l.id, opslag.stemmen[l.id] ?? []]));
     return {
@@ -87,6 +89,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       verwijder: (ids) => wijzig({ soort: 'plaatsWeg', ids }),
       zoekUit: (id, bereik, langs) => wijzig({ soort: 'uitzoeken', id, bereik, langs }),
       kiesNiveau: (id, post, niveau) => wijzig({ soort: 'niveau', id, post, niveau }),
+      kiesActiviteit: (id, naam, kies) => wijzig({ soort: 'activiteit', id, naam, kies }),
       zoekstand: (id) => {
         const stand = opslag.uitzoeken[id];
         const bezig = isBezig(stand);
