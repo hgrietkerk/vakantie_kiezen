@@ -4,6 +4,7 @@ import { RouteVak } from '../components/KaartVak';
 import { Keuze } from '../components/Keuze';
 import { MobielScherm } from '../components/Pagina';
 import { RouteHerkomst, StopKnoppen, StopToevoegen, VervoerKeuze } from '../components/RouteBewerken';
+import { StopKnop } from '../components/StopKnop';
 import { usePlanner } from '../lib/planner';
 import { maakPassend, planRoute, routeStatus } from '../lib/route';
 import { dagenTekst } from '../lib/tekst';
@@ -54,7 +55,7 @@ export function MobielReisroute() {
               <span className="nummer">{s.nr}</span>
               <div className="stapel">
                 <span className="m-stops__regel">
-                  <strong>{s.naam}</strong>
+                  <StopKnop route={route} stop={s} als="strong" />
                   <span>{s.dagen}</span>
                 </span>
                 <span className="grijs">{s.wat}</span>
