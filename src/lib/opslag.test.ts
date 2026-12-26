@@ -17,12 +17,14 @@ describe('leesWijziging', () => {
     { soort: 'naam', lid: 'A', naam: 'Test' },
     { soort: 'route', route: 'r41977', stops: [STOP], door: 'C' },
     { soort: 'routeWeg', route: 'r41977' },
+    { soort: 'betaalwijze', betaalwijze: 'eigen' },
   ])('laat een geldige $soort door', (w) => expect(leesWijziging(w)).toEqual(w));
 
   it.each([
     null,
     'stem',
     { soort: 'wis' },
+    { soort: 'betaalwijze', betaalwijze: 'gratis' },
     { soort: 'plaats', plaats: { ...PLAATS, id: 'sl' } },
     { soort: 'plaats', plaats: { ...PLAATS, lat: 91 } },
     { soort: 'plaatsWeg', ids: ['r41977', '../reis'] },

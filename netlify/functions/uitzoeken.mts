@@ -25,7 +25,7 @@ export default async (req: Request, context: Context) => {
   if (!plaats) return;
   const reis = ((await store.get('reis', { type: 'json' })) as Reis | null) ?? STANDAARD_REIS;
   try {
-    const uitslag = await zoekUit(plaats, reis, plaats.land ? stand.bereik : 'land', stand.langs);
+    const uitslag = await zoekUit(plaats, reis, plaats.land ? stand.bereik : 'land', stand.langs, stand.betaalwijze);
     // De plaats kan intussen verwijderd zijn.
     if (await store.get(`plaatsen/${id}`)) await store.setJSON(`uitslagen/${id}`, uitslag);
     await store.delete(sleutel);

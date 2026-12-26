@@ -1,8 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { Bereik, Bron, Kostendetails, Plaats, PostId, Reis, Stop } from '../../src/data/types';
-import { leesStop, VERVOER } from '../../src/lib/opslag';
+import { leesStop, VERVOER, type Betaalwijze } from '../../src/lib/opslag';
 import { datum } from '../../src/lib/tekst';
 import type { Uitslag } from '../../src/lib/uitslag';
+import { eigenSleutel } from './opslag.mts';
 
 const MODEL = 'claude-opus-5-6';
 const MAX_ZOEKOPDRACHTEN = 10;
@@ -128,8 +129,11 @@ type Antwoord = Omit<Uitslag, 'op' | 'reis' | 'bereik' | 'langs' | 'kosten' | 'f
 const geldig = (n: unknown, max: number) => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= max;
 
 /** Laat Claude een plaats uitzoeken. Gooit een fout als er geen bruikbaar antwoord komt. */
-export async function zoekUit(plaats: Plaats, reis: Reis, bereik: Bereik, langs?: string): Promise<Uitslag> {
-  const claude = new Anthropic(); // Netlify AI Gateway vult de sleutel en het adres in.
+export async function zoekUit(plaats: Plaats, reis: Reis, bereik: Bereik, langs?: string, betaalwijze?: Betaalwijze): Promise<Uitslag> {
+  const sleutel = betaalwijze === 'eigen' ? eigenSleutel() : undefined;
+  if (betaalwijze === 'eigen' && !sleutel) throw new Error('CLAUDE_API_KEY ontbreekt');
+  // Zonder eigen sleutel vult Netlify AI Gateway de sleutel en het adres in.
+  const claude = sleutel ? new Anthropic({ apiKey: sleutel, authToken: null, baseURL: 'https://api.anthropic.com' }) : new Anthropic();
   const berichten: Anthropic.MessageParam[] = [{ role: 'user', content: vraag(plaats, reis, bereik, langs) }];
   const gezien = new Set<string>();
   const verbruik = { in: 0, cache: 0, uit: 0, zoeken: 0 };
@@ -163,7 +167,7 @@ export async function zoekUit(plaats: Plaats, reis: Reis, bereik: Bereik, langs?
       container = antwoord.container?.id ?? container;
       continue;
     }
-    console.log('Verbruik', JSON.stringify({ plaats: plaats.naam, bereik, stop: antwoord.stop_reason, ...verbruik }));
+    console.log('Verbruik', JSON.stringify({ plaats: plaats.naam, bereik, betaalwijze, stop: antwoord.stop_reason, ...verbruik }));
     if (antwoord.stop_reason !== 'end_turn') throw new Error(`Geen bruikbaar antwoord: ${antwoord.stop_reason}`);
 
     const json = antwoord.content.findLast((b) => b.type === 'text')?.text ?? '';

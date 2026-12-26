@@ -21,7 +21,14 @@ export interface Opslag {
   /** Hoe eenvoudig of luxe het gezin een kostenpost wil, per plaats. */
   niveaus: Record<string, Partial<Record<PostId, Niveau>>>;
   routes: Record<string, { stops: Stop[]; door: Gezinslid }>;
+  /** Waar het uitzoeken van wordt betaald. */
+  betaalwijze?: Betaalwijze;
+  /** Of er een eigen API-sleutel is ingesteld. */
+  eigenSleutel?: boolean;
 }
+
+/** Netlify-tegoed, of rechtstreeks met een eigen API-sleutel. */
+export type Betaalwijze = 'netlify' | 'eigen';
 
 export type Wijziging =
   | { soort: 'reis'; reis: Reis }
@@ -33,7 +40,8 @@ export type Wijziging =
   | { soort: 'stem'; locatie: string; lid: Gezinslid; voor: boolean }
   | { soort: 'route'; route: string; stops: Stop[]; door: Gezinslid }
   /** Terug naar de route uit het onderzoek. */
-  | { soort: 'routeWeg'; route: string };
+  | { soort: 'routeWeg'; route: string }
+  | { soort: 'betaalwijze'; betaalwijze: Betaalwijze };
 
 export const LEEG: Opslag = { namen: {}, stemmen: {}, plaatsen: {}, uitzoeken: {}, uitslagen: {}, niveaus: {}, routes: {} };
 
@@ -41,6 +49,8 @@ export function pasToe(o: Opslag, w: Wijziging): Opslag {
   switch (w.soort) {
     case 'reis':
       return { ...o, reis: w.reis };
+    case 'betaalwijze':
+      return { ...o, betaalwijze: w.betaalwijze };
     case 'plaats':
       return { ...o, plaatsen: { ...o.plaatsen, [w.plaats.id]: w.plaats } };
     case 'plaatsWeg': {
@@ -151,6 +161,8 @@ export function leesWijziging(x: unknown): Wijziging | null {
     }
     case 'routeWeg':
       return isPlaatsId(x.route) ? { soort: 'routeWeg', route: x.route } : null;
+    case 'betaalwijze':
+      return x.betaalwijze === 'netlify' || x.betaalwijze === 'eigen' ? { soort: 'betaalwijze', betaalwijze: x.betaalwijze } : null;
     default:
       return null;
   }

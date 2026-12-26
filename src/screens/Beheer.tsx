@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { Keuze } from '../components/Keuze';
 import { MobielScherm, Pagina } from '../components/Pagina';
 import type { Locatie, Plaats } from '../data/types';
 import { usePlanner } from '../lib/planner';
@@ -35,6 +36,33 @@ function Kengetallen() {
         </div>
       ))}
     </dl>
+  );
+}
+
+function BetaalKeuze() {
+  const { betaalwijze, eigenSleutel, zetBetaalwijze } = usePlanner();
+  return (
+    <section className="stapel-8">
+      <h2 className="kop-20">Uitzoeken betalen met</h2>
+      {eigenSleutel && (
+        <Keuze
+          opties={[
+            { waarde: 'eigen', label: 'Eigen API-sleutel' },
+            { waarde: 'netlify', label: 'Netlify-tegoed' },
+          ]}
+          waarde={betaalwijze}
+          kies={zetBetaalwijze}
+        />
+      )}
+      <small>
+        {!eigenSleutel
+          ? 'Het uitzoeken gaat van het Netlify-tegoed. Er is geen eigen API-sleutel ingesteld.'
+          : betaalwijze === 'eigen'
+            ? 'De kosten gaan rechtstreeks naar het account van de sleutel, niet van het Netlify-tegoed.'
+            : 'De kosten gaan van het Netlify-tegoed. Is dat op, dan is de site niet meer bereikbaar.'}
+        {' '}Voor elke manier geldt een maximum van 10 plaatsen per dag en 25 per maand.
+      </small>
+    </section>
   );
 }
 
@@ -161,6 +189,7 @@ export function Beheer() {
           <small>Bedragen zijn schattingen voor het hele gezelschap, voor de reisduur waarmee de plaats is uitgezocht.</small>
         </>
       )}
+      <BetaalKeuze />
     </Scherm>
   );
 }
