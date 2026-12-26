@@ -14,6 +14,7 @@ import { LEEG, leesWijziging, pasToe, type Opslag, type Wijziging } from '../../
 //   uitzoeken/<id>        Claude is met de plaats bezig, of het is mislukt
 //   uitslagen/<id>        wat Claude over de plaats heeft gevonden
 //   niveaus/<id>/<post>   hoe eenvoudig of luxe het gezin een kostenpost wil
+//   vergelijk             het niveau waarop alle plaatsen worden doorgerekend
 //   betaalwijze           waar het uitzoeken van wordt betaald
 //   activiteiten/<id>/<…> naam van een activiteit die het gezin wil doen
 //   routes/<id>           stops en wie de route het laatst wijzigde
@@ -33,6 +34,7 @@ async function lees(store: Store): Promise<Opslag> {
       if (soort === 'uitslagen') uitslagen[id] = waarde;
       if (soort === 'niveaus') return { soort: 'niveau', id, post: lid, niveau: waarde };
       if (soort === 'activiteiten') return { soort: 'activiteit', id, naam: waarde, kies: true };
+      if (soort === 'vergelijk') return { soort: 'vergelijk', niveau: waarde };
       if (soort === 'reis') return { soort: 'reis', reis: waarde };
       if (soort === 'plaatsen') return { soort: 'plaats', plaats: waarde };
       if (soort === 'namen') return { soort: 'naam', lid: id, naam: waarde };
@@ -84,6 +86,8 @@ async function bewaar(store: Store, w: Exclude<Wijziging, { soort: 'uitzoeken' }
       return Promise.all(w.ids.map((id) => verwijder(store, id)));
     case 'niveau':
       return store.setJSON(`niveaus/${w.id}/${w.post}`, w.niveau);
+    case 'vergelijk':
+      return w.niveau ? store.setJSON('vergelijk', w.niveau) : store.delete('vergelijk');
     case 'activiteit': {
       const sleutel = `activiteiten/${w.id}/${sleuteldeel(w.naam)}`;
       return w.kies ? store.setJSON(sleutel, w.naam) : store.delete(sleutel);

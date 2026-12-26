@@ -46,6 +46,9 @@ const OUD_VELD = {
   vervoer: 'vervoerPerDag', eten: 'etenPerDag',
 } as const;
 
+/** Elke kostenpost op hetzelfde niveau, om plaatsen eerlijk te vergelijken. */
+export const allesOp = (n: Niveau): Record<PostId, Niveau> => ({ vlucht: n, binnenlands: n, overnachten: n, vervoer: n, eten: n });
+
 /** Een plaats met de uitslag erbij is een gewone locatie, met de prijs van wat het gezin koos. */
 export function maakLocatie(p: Plaats, u: Uitslag, keuzes: Partial<Record<PostId, Niveau>> = {}, gekozen: string[] = []): Locatie {
   const { personen, dagen, vertrek } = u.reis;

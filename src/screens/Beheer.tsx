@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Keuze } from '../components/Keuze';
+import { NAAM } from '../components/KostenKnop';
 import { MobielScherm, Pagina } from '../components/Pagina';
 import type { Locatie, Plaats } from '../data/types';
 import { LIMIET } from '../lib/opslag';
@@ -37,6 +38,30 @@ function Kengetallen() {
         </div>
       ))}
     </dl>
+  );
+}
+
+function PrijsKeuze() {
+  const { vergelijk, zetVergelijk } = usePlanner();
+  return (
+    <section className="stapel-8">
+      <h2 className="kop-20">Reken alle plaatsen door met</h2>
+      <Keuze
+        opties={[
+          { waarde: 'keuze', label: 'Per plaats' },
+          { waarde: 'eenvoudig', label: 'Goedkoopst' },
+          { waarde: 'gemiddeld', label: 'Gemiddeld' },
+          { waarde: 'luxe', label: 'Luxe' },
+        ]}
+        waarde={vergelijk ?? 'keuze'}
+        kies={(w) => zetVergelijk(w === 'keuze' ? null : w)}
+      />
+      <small>
+        {vergelijk
+          ? `Vlucht, overnachten, vervoer en eten staan voor elke plaats op ${NAAM[vergelijk]}, in de hele app en voor het hele gezin. Jullie keuzes per plaats blijven bewaard.`
+          : 'Elke plaats telt met wat jullie daar zelf kozen. Is er niets gekozen, dan is dat gemiddeld.'}
+      </small>
+    </section>
   );
 }
 
@@ -77,7 +102,7 @@ function Scherm({ children }: { children: ReactNode }) {
 
 /** Alle plaatsen met hun kosten, om te vergelijken en op te ruimen. */
 export function Beheer() {
-  const { plaatsen, stemmen, naam, zoekstand, verwijder } = usePlanner();
+  const { plaatsen, stemmen, naam, zoekstand, verwijder, vergelijk } = usePlanner();
   const [gekozen, setGekozen] = useState<ReadonlySet<string>>(new Set());
   const [sorteer, setSorteer] = useState<{ kolom: Kolom; af: boolean }>({ kolom: 'naam', af: false });
 
@@ -128,6 +153,7 @@ export function Beheer() {
       </div>
       {plaatsen.length > 0 && (
         <>
+          <PrijsKeuze />
           <Kengetallen />
           <div className="status beheer__balk">
             <strong aria-live="polite">{weg.length ? `${aantal(weg.length, 'plaats', 'plaatsen')} gekozen` : 'Kies plaatsen om te verwijderen'}</strong>
@@ -169,6 +195,9 @@ export function Beheer() {
                     <th scope="row">
                       <Link to={`/locatie/${p.id}`}>{p.naam}</Link>
                       <small>{p.land || 'Hele land'}</small>
+                      {u && vergelijk && vergelijk !== 'gemiddeld' && !u.onderzoek.kosten[0].details && (
+                        <span className="bezig">Alleen gemiddeld bekend</span>
+                      )}
                       {stand && <span className="bezig">{stand}</span>}
                     </th>
                     <td className="beheer__totaal">

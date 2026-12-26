@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Plaats } from '../data/types';
-import { isBezig, maakLocatie, type Uitslag } from './uitslag';
+import { allesOp, isBezig, maakLocatie, type Uitslag } from './uitslag';
 
 const PLAATS: Plaats = { id: 'r1', naam: 'Buenos Aires', land: 'Argentinië', lat: -34.6, lon: -58.4, door: 'A' };
 const UITSLAG: Uitslag = {
@@ -40,6 +40,7 @@ it('rekent met het niveau dat het gezin koos', () => {
   const l = maakLocatie(PLAATS, u, { overnachten: 'luxe', vlucht: 'eenvoudig', binnenlands: 'luxe' });
   expect(l.totaal).toBe(gemiddeld + 20 * 140 - 4 * 200);
   expect(l.vlucht).toBe(700);
+  expect(maakLocatie(PLAATS, u, allesOp('eenvoudig')).totaal).toBe(4 * 700 + 20 * 70 + 21 * 20 + 21 * 50);
   // Bij een oude uitslag valt er niets te kiezen.
   expect(maakLocatie(PLAATS, UITSLAG, { overnachten: 'luxe' })).toEqual(maakLocatie(PLAATS, UITSLAG));
 });

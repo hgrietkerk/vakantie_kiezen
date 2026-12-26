@@ -4,11 +4,11 @@ import { usePlanner } from '../lib/planner';
 import { euro } from '../lib/tekst';
 import { NIVEAUS } from '../lib/uitslag';
 
-const NAAM = { eenvoudig: 'Eenvoudig', gemiddeld: 'Gemiddeld', luxe: 'Luxe' };
+export const NAAM = { eenvoudig: 'Eenvoudig', gemiddeld: 'Gemiddeld', luxe: 'Luxe' };
 
 /** De naam van een kostenpost; opent de aannames en bronnen, en de keuze tussen eenvoudig en luxe. */
 export function KostenKnop({ id, post: k }: { id: string; post: Kostenpost }) {
-  const { kiesNiveau } = usePlanner();
+  const { kiesNiveau, vergelijk } = usePlanner();
   const venster = useRef<HTMLDialogElement>(null);
   const kop = useId();
   // Uitgezocht voordat Claude de aannames meegaf.
@@ -27,10 +27,14 @@ export function KostenKnop({ id, post: k }: { id: string; post: Kostenpost }) {
           <h2 id={kop}>{k.naam}</h2>
           {opties.length > 1 ? (
             <fieldset>
-              <legend>Kies wat bij jullie past. Het totaal verandert mee, voor het hele gezin.</legend>
+              <legend>
+                {vergelijk
+                  ? `Op Beheer staan nu alle plaatsen op ${NAAM[vergelijk]}. Zet daar “Per plaats” aan om hier te kiezen.`
+                  : 'Kies wat bij jullie past. Het totaal verandert mee, voor het hele gezin.'}
+              </legend>
               {opties.map((n) => (
                 <label key={n} className="gebied">
-                  <input type="radio" name={kop} checked={k.niveau === n} onChange={() => k.post !== 'activiteiten' && kiesNiveau(id, k.post, n)} />
+                  <input type="radio" name={kop} checked={k.niveau === n} disabled={!!vergelijk} onChange={() => k.post !== 'activiteiten' && kiesNiveau(id, k.post, n)} />
                   <span>
                     <strong>{NAAM[n]}: {euro(niveaus[n]!.bedrag)} {k.per}</strong>
                     <small>{niveaus[n]!.aanname}</small>
