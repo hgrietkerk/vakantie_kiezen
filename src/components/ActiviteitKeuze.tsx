@@ -27,7 +27,7 @@ export function ActiviteitenUitleg({ onderzoek: o }: { onderzoek: Onderzoek }) {
     <small>
       {o.activiteiten.some((a) => a.prijs !== undefined)
         ? 'Kies wat jullie willen doen. De kosten tellen mee in het totaal, voor het hele gezin.'
-        : 'De kosten van deze activiteiten zijn nog niet uitgezocht. Kies “Verander type reis” om opnieuw te laten zoeken.'}
+        : 'De kosten van deze activiteiten zijn nog niet uitgezocht. Kies “Zoek opnieuw uit” om ze op te laten zoeken.'}
     </small>
   );
 }

@@ -50,7 +50,7 @@ export function PlaatsActies({ plaats: p }: { plaats: Plaats | Locatie }) {
         disabled={bezig}
         onClick={() => venster.current?.showModal()}
       >
-        {bezig ? 'Bezig met uitzoeken…' : onderzoek ? 'Verander type reis' : 'Laat uitzoeken'}
+        {bezig ? 'Bezig met uitzoeken…' : onderzoek ? 'Zoek opnieuw uit' : 'Laat uitzoeken'}
       </button>
       <dialog ref={venster} className="venster" aria-labelledby={kop}>
         <form className="paneel" onSubmit={start}>
@@ -124,7 +124,7 @@ export function Zoekmelding({ id, reis: toen }: { id: string; reis?: Reis }) {
       : !toen
         ? ['Nog niet uitgezocht', 'Vakantiekiezer kan op internet zoeken naar activiteiten, vluchten en prijzen voor jullie reis. Stemmen kan al wel.']
         : !zelfde(toen, reis)
-          ? ['Jullie reis is gewijzigd', 'Deze gegevens horen bij de vorige datum, reisduur of het vorige aantal reizigers. Kies “Verander type reis” om opnieuw te laten zoeken.']
+          ? ['Jullie reis is gewijzigd', 'Deze gegevens horen bij de vorige datum, reisduur of het vorige aantal reizigers. Kies “Zoek opnieuw uit” voor nieuwe gegevens.']
           : [];
   return kop ? (
     <section className="tip" role="status">
