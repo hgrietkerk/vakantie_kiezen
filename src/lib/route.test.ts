@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Stop } from '../data/types';
-import { kiesKanten, maakLijnen, maakPassend, maakPinnen, plaatsIconen, planRoute, routeStatus, verplaats } from './route';
+import { maakLijnen, maakPassend, maakPinnen, metVervoer, plaatsIconen, planRoute, routeStatus, spreidPinnen, verplaats } from './route';
 
 const cr = [['San José', 1], ['La Fortuna', 4], ['Monteverde', 3], ['Santa Teresa', 6], ['Uvita', 4]].map(([naam, n]) => ({
   naam: String(naam), wat: '', nachten: Number(n), aanZee: false,
@@ -47,7 +47,7 @@ it('verplaatst een stop, maar niet voorbij de randen', () => {
 
 const stop = (naam: string, lat: number, lon: number, vervoer: Stop['vervoer'], nachten = 2): Stop => ({ naam, wat: '', nachten, aanZee: false, lat, lon, vervoer });
 
-it('laat het vervoer op zijn plek in de volgorde', () => {
+it('laat de aankomst per vliegtuig en de rit ertussen per trein', () => {
   const stops = [stop('A', 0, 0, 'vliegtuig'), stop('B', 1, 1, 'trein')];
   expect(verplaats(stops, 1, 0).map((s) => [s.naam, s.vervoer])).toEqual([['B', 'vliegtuig'], ['A', 'trein']]);
 });
@@ -66,13 +66,27 @@ it('gaat over de datumgrens langs de korte kant', () => {
   expect(lijn.naar[0]).toBe(188);
 });
 
-it('zet labels waar ruimte is', () => {
-  const kaart = { b: 400, h: 400 };
-  const kanten = (...a: Parameters<typeof kiesKanten>) => kiesKanten(...a).map((k) => k.kant);
-  expect(kanten([{ x: 200, y: 200, breedte: 90 }], kaart)).toEqual(['rechts']);
-  expect(kanten([{ x: 380, y: 200, breedte: 90 }], kaart)).toEqual(['links']);
-  expect(kanten([{ x: 200, y: 200, breedte: 90 }], kaart, [{ x: 210, y: 150, b: 100, h: 100 }])).toEqual(['links']);
-  expect(kanten([{ x: 200, y: 200, breedte: 90 }, { x: 250, y: 200, breedte: 90 }], kaart)).toEqual(['links', 'rechts']);
+const galapagos = stop('Galápagos', -0.74, -90.31, 'auto', 1);
+const peru = [stop('Lima', -12.05, -77.04, 'vliegtuig'), stop('Máncora', -4.1, -81.05, 'vliegtuig'), stop('Lima', -12.05, -77.04, 'vliegtuig')];
+const vervoer = (stops: Stop[]) => stops.map((s) => `${s.naam} ${s.vervoer}`);
+
+it('vliegt naar en van een verre stop die erbij komt en eerder wordt gezet', () => {
+  const erbij = metVervoer(peru, [...peru, galapagos]);
+  expect(vervoer(erbij)[3]).toBe('Galápagos vliegtuig');
+  expect(vervoer(verplaats(erbij, 3, 2))).toEqual(['Lima vliegtuig', 'Máncora vliegtuig', 'Galápagos vliegtuig', 'Lima vliegtuig']);
+});
+
+it('houdt gekozen vervoer op ritten die blijven en rijdt korte nieuwe ritten', () => {
+  const stops = [stop('A', 0, 0, 'vliegtuig'), stop('B', 0, 9, 'bus'), stop('C', 0, 10, 'vliegtuig'), stop('D', 0, 11, 'trein')];
+  expect(vervoer(metVervoer(stops, [stops[0], stops[1], stops[3]]))).toEqual(['A vliegtuig', 'B bus', 'D trein']);
+  expect(vervoer(verplaats(stops, 2, 3))).toEqual(['A vliegtuig', 'B bus', 'D trein', 'C trein']);
+  expect(vervoer(metVervoer(stops, stops.slice(1)))[0]).toBe('B vliegtuig');
+});
+
+it('duwt pinnen die over elkaar vallen uit elkaar', () => {
+  const uit = spreidPinnen([{ x: 100, y: 100, nrs: 1 }, { x: 110, y: 104, nrs: 1 }, { x: 100, y: 100, nrs: 1 }, { x: 300, y: 100, nrs: 1 }]);
+  for (const [i, j] of [[0, 1], [0, 2], [1, 2]]) expect(Math.hypot(uit[i].x - uit[j].x, uit[i].y - uit[j].y)).toBeGreaterThan(28);
+  expect(uit[3]).toEqual({ x: 300, y: 100, nrs: 1 });
 });
 
 it('zet iconen vrij van de pinnen en van elkaar', () => {

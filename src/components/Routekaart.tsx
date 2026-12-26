@@ -1,7 +1,8 @@
 import { AttributionControl, LngLatBounds, Map as Kaart, type GeoJSONSource } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Stop } from '../data/types';
-import { kiesKanten, maakLijnen, maakPinnen, plaatsIconen, type Kant } from '../lib/route';
+import { lijnNaar, schikPassend, type Labelplek, type Lijn } from '../lib/labels';
+import { maakLijnen, maakPinnen, pinVak, plaatsIconen, spreidPinnen } from '../lib/route';
 import { dagenTekst } from '../lib/tekst';
 import { maakStijl, Punt, STIJL, Zoomknoppen } from './kaartbasis';
 import { VervoerIcoon, VERVOERNAAM } from './Vervoer';
@@ -12,13 +13,23 @@ export interface RoutekaartProps {
   vast?: boolean;
 }
 
+interface Pinplek {
+  /** Null als er geen plek voor het label is; na inzoomen wel. */
+  plek: Labelplek | null;
+  /** Zonder dagen. */
+  kort: boolean;
+  /** Waar het lijntje naar het label eindigt. */
+  eind: { x: number; y: number } | null;
+  schuif: [number, number];
+}
+
 /** De stops van een reis, verbonden met lijnen waarop het vervoer staat. */
 export default function Routekaart({ stops, vast }: RoutekaartProps) {
   const vak = useRef<HTMLDivElement>(null);
   const [kaart, setKaart] = useState<Kaart | null>(null);
   const [stijlKlaar, setStijlKlaar] = useState(false);
   const [mislukt, setMislukt] = useState(false);
-  const [kanten, setKanten] = useState<Kant[]>([]);
+  const [plekken, setPlekken] = useState<Pinplek[]>([]);
   const [schuif, setSchuif] = useState<([number, number] | null)[]>([]);
   const pinnen = useMemo(() => maakPinnen(stops), [stops]);
   const lijnen = useMemo(() => maakLijnen(stops), [stops]);
@@ -82,12 +93,12 @@ export default function Routekaart({ stops, vast }: RoutekaartProps) {
   }, [kaart, stijlKlaar, lijnen]);
 
   // Alleen als er andere plaatsen op staan, niet bij een nacht meer of minder.
-  const plekken = pinnen.map((p) => `${p.lon},${p.lat}`).sort().join(' ');
+  const punten = pinnen.map((p) => `${p.lon},${p.lat}`).sort().join(' ');
   useEffect(() => {
     if (!kaart) return;
     const inBeeld = () => {
       const rand = new LngLatBounds();
-      for (const plek of plekken.split(' ')) rand.extend(plek.split(',').map(Number) as [number, number]);
+      for (const plek of punten.split(' ')) rand.extend(plek.split(',').map(Number) as [number, number]);
       const { clientWidth: b, clientHeight: h } = kaart.getContainer();
       kaart.fitBounds(rand, { maxZoom: 9, padding: { top: h * 0.16, bottom: h * 0.2, left: b * 0.16, right: b * 0.16 }, animate: false });
     };
@@ -96,30 +107,54 @@ export default function Routekaart({ stops, vast }: RoutekaartProps) {
     return () => {
       kaart.off('resize', inBeeld);
     };
-  }, [kaart, plekken]);
+  }, [kaart, punten]);
 
   useEffect(() => {
     if (!kaart) return;
+    const el = kaart.getContainer();
     const schik = () => {
-      const { clientWidth: b, clientHeight: h } = kaart.getContainer();
-      const opKaart = pinnen.map((p) => {
+      const maat = { b: el.clientWidth, h: el.clientHeight };
+      const echt = pinnen.map((p) => {
         const { x, y } = kaart.project([p.lon, p.lat]);
-        return { x, y, nrs: p.nrs.length, breedte: Math.max(p.naam.length * 8.5, 60) + 20 };
+        return { x, y, nrs: p.nrs.length };
       });
-      const knoppen = vast ? [] : [{ x: b - 70, y: 0, b: 70, h: 114 }];
-      const labels = kiesKanten(opKaart, { b, h }, knoppen);
-      setKanten(labels.map((l) => l.kant));
-      setSchuif(
-        plaatsIconen(
-          lijnen.map((l) => ({ van: kaart.project(l.van), naar: kaart.project(l.naar), icoon: kaart.project(l.icoon) })),
-          opKaart,
-          labels.map((l) => l.vak).concat(knoppen),
-        ),
-      );
+      const opKaart = spreidPinnen(echt);
+      const ritten = lijnen.map((l) => ({ van: kaart.project(l.van), naar: kaart.project(l.naar), icoon: kaart.project(l.icoon) }));
+      const knoppen = vast ? [] : [{ x: maat.b - 70, y: 0, b: 70, h: 114 }];
+      // De kaart zet ze niet altijd in de volgorde van de pinnen.
+      const elementen = [...el.querySelectorAll<HTMLElement>('[data-pin]')];
+      const teksten = pinnen.map((p) => elementen.find((e) => e.dataset.pin === p.naam)!);
+      const schikMet = (kort: boolean) => {
+        const punten = opKaart.map(({ x, y }, i) => {
+          teksten[i].classList.toggle('routepin__label--kort', kort);
+          return { x, y, b: teksten[i].offsetWidth, h: teksten[i].offsetHeight };
+        });
+        const labels = schikPassend(
+          punten, opKaart.map(pinVak).concat(knoppen), maat,
+          ritten.map(({ van, naar }): Lijn => [van.x, van.y, naar.x, naar.y]),
+        );
+        return { kort, punten, labels };
+      };
+      // Op een volle of kleine kaart alleen de namen; de dagen staan ook in de lijst.
+      let indeling = schikMet(false);
+      if (indeling.labels.includes(null)) indeling = schikMet(true);
+      const { kort, punten, labels } = indeling;
+      setPlekken(labels.map((plek, i) => ({
+        plek, kort, eind: plek && lijnNaar(plek, punten[i].b, punten[i].h), schuif: [opKaart[i].x - echt[i].x, opKaart[i].y - echt[i].y],
+      })));
+      const vakken = labels.flatMap((plek, i) => {
+        const { x, y, b, h } = punten[i];
+        return plek ? { x: x + plek.dx - b / 2, y: y + plek.dy - h / 2, b, h } : [];
+      });
+      setSchuif(plaatsIconen(ritten, opKaart, vakken.concat(knoppen)));
     };
     schik();
     kaart.on('moveend', schik);
+    // De letters kunnen later binnenkomen en zijn dan breder.
+    let actief = true;
+    void document.fonts.ready.then(() => actief && schik());
     return () => {
+      actief = false;
       kaart.off('moveend', schik);
     };
   }, [kaart, pinnen, lijnen, vast]);
@@ -137,17 +172,25 @@ export default function Routekaart({ stops, vast }: RoutekaartProps) {
               </span>
             </Punt>
           ))}
-          {pinnen.map((p, i) => (
-            <Punt key={p.naam} kaart={kaart} lat={p.lat} lon={p.lon}>
-              <span className={`routepin routepin--${kanten[i] ?? 'rechts'}`}>
-                <b>{p.nrs.join('·')}</b>
-                <span>
-                  <strong>{p.naam}</strong>
-                  <small>{dagenTekst(p.dagen)}</small>
+          {pinnen.map((p, i) => {
+            const { plek, kort, eind, schuif: pinSchuif } = plekken[i] ?? {};
+            return (
+              <Punt key={p.naam} kaart={kaart} lat={p.lat} lon={p.lon} schuif={pinSchuif}>
+                <span className="routepin" style={pinSchuif ? undefined : { visibility: 'hidden' }}>
+                  {eind && <span className="speld__lijn" style={{ width: Math.hypot(eind.x, eind.y), rotate: `${Math.atan2(eind.y, eind.x)}rad` }} />}
+                  <b title={plek ? undefined : p.naam}>{p.nrs.join('·')}</b>
+                  <span
+                    data-pin={p.naam}
+                    className={kort ? 'routepin__label routepin__label--kort' : 'routepin__label'}
+                    style={plek ? { left: plek.dx, top: plek.dy } : { visibility: 'hidden' }}
+                  >
+                    <strong>{p.naam}</strong>
+                    <small>{dagenTekst(p.dagen)}</small>
+                  </span>
                 </span>
-              </span>
-            </Punt>
-          ))}
+              </Punt>
+            );
+          })}
           {!vast && <Zoomknoppen kaart={kaart} />}
         </>
       )}

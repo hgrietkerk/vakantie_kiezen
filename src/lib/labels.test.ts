@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { lijnNaar, schikLabels, type Labelpunt } from './labels';
+import { lijnNaar, schikLabels, schikPassend, type Labelpunt } from './labels';
 
 const KAART = { b: 1280, h: 620 };
 const punt = (x: number, y: number): Labelpunt => ({ x, y, b: 120, h: 56 });
@@ -33,4 +33,15 @@ it('blijft binnen de kaart en weg van de knoppen', () => {
   const [boven, knop] = schikLabels([punt(600, 20), punt(1150, 560)], [{ x: 1200, y: 500, b: 50, h: 90 }], KAART);
   expect(20 + boven.dy - 28).toBeGreaterThanOrEqual(0);
   expect(1150 + knop.dx + 60).toBeLessThanOrEqual(1200);
+});
+
+it('laat labels weg die op een kleine kaart echt niet passen', () => {
+  const vol = Array.from({ length: 12 }, (_, i) => punt(120 + (i % 4) * 20, 100 + Math.floor(i / 4) * 20));
+  const kaart = { b: 320, h: 300 };
+  const plekken = schikPassend(vol, [], kaart, []);
+  const over = vol.flatMap((p, i) => (plekken[i] ? [{ p, plek: plekken[i] }] : []));
+  expect(over.length).toBeGreaterThan(2);
+  expect(over.length).toBeLessThan(12);
+  expect(overlappen(over.map((o) => o.p), over.map((o) => o.plek))).toBe(0);
+  expect(schikPassend([punt(600, 300)], [], KAART, [])).toEqual(schikLabels([punt(600, 300)], [], KAART));
 });
