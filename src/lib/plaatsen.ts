@@ -85,6 +85,23 @@ export async function zoekPlekken(tekst: string): Promise<Plek[]> {
   return [...uniek.values()];
 }
 
+/**
+ * Wat er wijzigt als een plaats een andere naam krijgt. Is dat de naam van het land,
+ * dan wordt de plaats het hele land, met de plek in het midden daarvan.
+ */
+export async function hernoemd({ land }: Pick<Plek, 'land'>, invoer: string): Promise<Partial<Pick<Plek, 'naam' | 'land' | 'lat' | 'lon'>>> {
+  const naam = knip(invoer.trim());
+  if (!land || naam.toLowerCase() !== land.toLowerCase()) return { naam };
+  try {
+    const midden = (await zoekPlekken(land)).find((p) => !p.land);
+    if (midden) return { naam: land, land: '', lat: midden.lat, lon: midden.lon };
+  } catch (e) {
+    // De naam wijzigen kan ook zonder de zoekdienst; de plek blijft dan staan.
+    console.error(e);
+  }
+  return { naam: land, land: '' };
+}
+
 /** Hoe precies een punt wordt opgezocht: van land tot dorp. */
 export const NIVEAU = { land: 3, streek: 5, stad: 10, dorp: 13 };
 

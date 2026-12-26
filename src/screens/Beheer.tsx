@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Keuze } from '../components/Keuze';
 import { NAAM } from '../components/KostenKnop';
+import { NaamWijzigen } from '../components/NaamWijzigen';
 import { MobielScherm, Pagina } from '../components/Pagina';
 import type { Gezinslid, Locatie, Plaats } from '../data/types';
 import { GEZIN, LIMIET } from '../lib/opslag';
@@ -71,11 +72,11 @@ function BetaalKeuze() {
 
 /** Wie de plaats heeft toegevoegd, om te corrigeren als iemand op een ander apparaat zat. */
 function DoorKeuze({ plaats: p }: { plaats: Plaats }) {
-  const { naam, zetDoor } = usePlanner();
+  const { naam, wijzigPlaats } = usePlanner();
   return (
     <label>
       <span className="verborgen">{p.naam} toegevoegd door</span>
-      <select className="beheer__door" value={p.door} onChange={(e) => zetDoor(p.id, e.target.value as Gezinslid)}>
+      <select className="beheer__door" value={p.door} onChange={(e) => wijzigPlaats(p.id, { door: e.target.value as Gezinslid })}>
         {GEZIN.map((lid) => <option key={lid} value={lid}>{naam(lid)}</option>)}
       </select>
     </label>
@@ -188,7 +189,7 @@ export function Beheer() {
                       </td>
                     )}
                     <th scope="row">
-                      <Link to={`/locatie/${p.id}`}>{p.naam}</Link>
+                      <div className="beheer__naamregel"><Link to={`/locatie/${p.id}`}>{p.naam}</Link><NaamWijzigen plaats={p} /></div>
                       <small>{p.land || 'Hele land'}</small>
                       <span className="beheer__smal beheer__doorregel">Door <DoorKeuze plaats={p} /></span>
                       {u && vergelijk && vergelijk !== 'gemiddeld' && !u.onderzoek.kosten[0].details && (
