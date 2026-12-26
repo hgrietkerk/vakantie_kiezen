@@ -4,6 +4,7 @@ import type { Bereik, Locatie, Onderzoek, Plaats, Reis } from '../data/types';
 import { MAX_LANGS } from '../lib/opslag';
 import { usePlanner } from '../lib/planner';
 import { bereikTekst } from '../lib/tekst';
+import { useMobiel } from '../lib/useMobiel';
 
 const UITLEG: Record<Bereik, (p: Plaats) => string> = {
   stad: () => 'Vast verblijf, met uitstapjes in de directe omgeving',
@@ -12,10 +13,10 @@ const UITLEG: Record<Bereik, (p: Plaats) => string> = {
 };
 const BEREIKEN: Bereik[] = ['stad', 'regio', 'land'];
 
-/** Verwijderen en (opnieuw) laten uitzoeken van een plaats die het gezin zelf toevoegde. */
+/** De route bekijken en een plaats (opnieuw) laten uitzoeken. Verwijderen kan op de beheerpagina. */
 export function PlaatsActies({ plaats: p }: { plaats: Plaats | Locatie }) {
   const navigate = useNavigate();
-  const { stemmen, verwijder, zoekUit, zoekstand } = usePlanner();
+  const { routes, zoekUit, zoekstand } = usePlanner();
   const { bezig } = zoekstand(p.id);
   const venster = useRef<HTMLDialogElement>(null);
   const kop = useId();
@@ -32,13 +33,6 @@ export function PlaatsActies({ plaats: p }: { plaats: Plaats | Locatie }) {
     navigate('.', { replace: true, state: null });
   }, [nieuw, navigate]);
 
-  const weg = () => {
-    const n = stemmen[p.id].length;
-    if (!window.confirm(`${p.naam} verwijderen${n ? ', met alle stemmen' : ''}?`)) return;
-    navigate('/');
-    verwijder([p.id]);
-  };
-
   const start = (e: FormEvent) => {
     e.preventDefault();
     const keuze = p.land ? bereik : 'land';
@@ -49,14 +43,14 @@ export function PlaatsActies({ plaats: p }: { plaats: Plaats | Locatie }) {
 
   return (
     <>
-      <button type="button" className="knop" onClick={weg}>Verwijderen</button>
+      {routes.some((r) => r.id === p.id) && <Link to={`/routes/${p.id}`} className="knop">Bekijk de route</Link>}
       <button
         type="button"
         className={onderzoek ? 'knop' : 'knop knop--accent'}
         disabled={bezig}
         onClick={() => venster.current?.showModal()}
       >
-        {bezig ? 'Bezig met uitzoeken…' : onderzoek ? 'Opnieuw uitzoeken' : 'Laat uitzoeken'}
+        {bezig ? 'Bezig met uitzoeken…' : onderzoek ? 'Verander type reis' : 'Laat uitzoeken'}
       </button>
       <dialog ref={venster} className="venster" aria-labelledby={kop}>
         <form className="paneel" onSubmit={start}>
@@ -103,6 +97,7 @@ export function PlaatsActies({ plaats: p }: { plaats: Plaats | Locatie }) {
 
 /** Welke reis is uitgezocht. Ontbreekt bij plaatsen die zijn uitgezocht voordat dit werd gevraagd. */
 export function Reisplan({ plaats: p, onderzoek: o }: { plaats: Plaats; onderzoek: Onderzoek }) {
+  const mobiel = useMobiel();
   const { routes } = usePlanner();
   if (!o.bereik || !o.reisplan) return null;
   return (
@@ -110,7 +105,8 @@ export function Reisplan({ plaats: p, onderzoek: o }: { plaats: Plaats; onderzoe
       <h2>{p.land ? bereikTekst(o.bereik, p) : `Rondreis door ${p.naam}`}</h2>
       <p>{o.reisplan}</p>
       {o.langs && <p className="grijs">Jullie wilden langs: {o.langs}</p>}
-      {routes.some((r) => r.id === p.id) && <div><Link to={`/routes/${p.id}`} className="knop">Bekijk de route op de kaart</Link></div>}
+      {/* Op de telefoon staan de knoppen helemaal onderaan. */}
+      {mobiel && routes.some((r) => r.id === p.id) && <div><Link to={`/routes/${p.id}`} className="knop">Bekijk de route</Link></div>}
     </section>
   );
 }
@@ -128,7 +124,7 @@ export function Zoekmelding({ id, reis: toen }: { id: string; reis?: Reis }) {
       : !toen
         ? ['Nog niet uitgezocht', 'Vakantiekiezer kan op internet zoeken naar activiteiten, vluchten en prijzen voor jullie reis. Stemmen kan al wel.']
         : !zelfde(toen, reis)
-          ? ['Jullie reis is gewijzigd', 'Deze gegevens horen bij de vorige datum, reisduur of het vorige aantal reizigers. Laat de plaats opnieuw uitzoeken.']
+          ? ['Jullie reis is gewijzigd', 'Deze gegevens horen bij de vorige datum, reisduur of het vorige aantal reizigers. Kies “Verander type reis” om opnieuw te laten zoeken.']
           : [];
   return kop ? (
     <section className="tip" role="status">
