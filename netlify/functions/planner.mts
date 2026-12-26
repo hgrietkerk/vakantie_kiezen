@@ -48,7 +48,8 @@ async function startUitzoeken(store: Store, id: string, bereik: Bereik, langs?: 
   ]);
   if (!plaats) return Response.json({ fout: 'Onbekende plaats' }, { status: 404 });
   if (!isBezig(stand ?? undefined)) {
-    if (!(await neemBeurt())) return Response.json({ fout: 'Maximum van vandaag bereikt' }, { status: 429 });
+    const limiet = await neemBeurt();
+    if (limiet) return Response.json({ limiet }, { status: 429 });
     await store.setJSON(`uitzoeken/${id}`, { stand: 'bezig', sinds: new Date().toISOString(), bereik, langs } satisfies Uitzoekstand);
   }
   return new Response(null, { status: 204 });
