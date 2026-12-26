@@ -27,7 +27,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/" element={<KaartScherm />} />
-      <Route path="/gezin" element={<Gezin terug="/" />} />
+      <Route path="/gezin" element={<Gezin />} />
       <Route path="/instellingen" element={<Instellingen />} />
       <Route path="/locatie/:id" element={mobiel ? <MobielLocatie /> : <Locatie />} />
       <Route path="/beheer" element={<Beheer />} />

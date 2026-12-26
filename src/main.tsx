@@ -6,8 +6,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
+import { beginOpKaart } from './lib/begin';
 import { PlannerProvider } from './lib/planner';
 import './styles.css';
+
+beginOpKaart();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -6,7 +6,7 @@ import { GEZIN } from '../lib/opslag';
 import { usePlanner } from '../lib/planner';
 
 /** Kiezen wie je bent en de namen van het gezin invullen. */
-export function Gezin({ terug }: { terug?: string }) {
+export function Gezin() {
   useTitel('Wie ben jij?');
   const navigate = useNavigate();
   const { ik, kiesIk, naam, zetNaam } = usePlanner();
@@ -22,7 +22,7 @@ export function Gezin({ terug }: { terug?: string }) {
       if (nieuw !== undefined && nieuw !== huidig(g)) zetNaam(g, nieuw);
     }
     kiesIk(lid);
-    if (terug) navigate(terug);
+    navigate('/');
   };
 
   return (
