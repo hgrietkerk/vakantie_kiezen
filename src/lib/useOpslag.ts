@@ -7,7 +7,7 @@ const VERVERS_MS = 20_000;
 /** Als Claude iets uitzoekt, willen we de uitslag snel zien. */
 const VERVERS_BEZIG_MS = 5_000;
 
-export type Fout = 'laden' | 'bewaren' | 'limiet';
+export type Fout = 'laden' | 'bewaren' | 'limietDag' | 'limietMaand';
 
 async function haalOp(): Promise<Opslag> {
   const antwoord = await fetch(API);
@@ -75,7 +75,7 @@ export function useOpslag() {
         let mislukt: Fout | null = 'bewaren';
         try {
           const antwoord = await stuur(API, w);
-          if (antwoord.status === 429) mislukt = 'limiet';
+          if (antwoord.status === 429) mislukt = (await antwoord.json()).limiet === 'maand' ? 'limietMaand' : 'limietDag';
           if (!antwoord.ok) throw new Error(`Bewaren mislukt (${antwoord.status})`);
           if (w.soort === 'uitzoeken') {
             const start = await stuur('/api/uitzoeken', { id: w.id });
