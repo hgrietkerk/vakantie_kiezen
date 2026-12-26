@@ -1,11 +1,13 @@
-import { expect, it } from 'vitest';
-import { leesPlek, metLabel, type Resultaat } from './plaatsen';
+import { afterEach, expect, it, vi } from 'vitest';
+import { hernoemd, leesPlek, metLabel, type Resultaat } from './plaatsen';
 
 const fortuna: Resultaat = {
   osm_type: 'relation', osm_id: 6362231, category: 'boundary', addresstype: 'village', name: 'La Fortuna',
   lat: '10.47', lon: '-84.64', address: { county: 'San Carlos', state: 'Alajuela', country: 'Costa Rica' },
   boundingbox: ['10.3', '10.5', '-84.7', '-84.5'],
 };
+
+afterEach(() => vi.unstubAllGlobals());
 
 it('leest een plaats met land en streek', () => {
   expect(leesPlek(fortuna)).toEqual({
@@ -38,4 +40,12 @@ it('neemt de naam van de kaart over', () => {
   expect(metLabel(gemeente, { id: 'n1', naam: 'Polokwane', lat: -23.9, lon: 29.4 })).toMatchObject({
     id: 'n1', naam: 'Polokwane', streek: 'Limpopo', land: 'Zuid-Afrika', lat: -23.9, lon: 29.4,
   });
+});
+
+it('maakt van een plaats het hele land als die de naam van het land krijgt', async () => {
+  const turkije: Resultaat = { ...fortuna, name: 'Turkije', addresstype: 'country', lat: '39', lon: '35', address: { country: 'Turkije' } };
+  vi.stubGlobal('fetch', async () => Response.json([turkije]));
+  expect(await hernoemd({ land: 'Turkije' }, ' turkije ')).toEqual({ naam: 'Turkije', land: '', lat: 39, lon: 35 });
+  expect(await hernoemd({ land: 'Turkije' }, ' Rondje Turkije ')).toEqual({ naam: 'Rondje Turkije' });
+  expect(await hernoemd({ land: '' }, 'Klein-Azië')).toEqual({ naam: 'Klein-Azië' });
 });
