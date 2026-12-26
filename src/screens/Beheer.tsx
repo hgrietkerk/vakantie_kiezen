@@ -45,7 +45,7 @@ function PrijsKeuze() {
   const { vergelijk, zetVergelijk } = usePlanner();
   return (
     <section className="stapel-8">
-      <h2 className="kop-20">Reken alle plaatsen door met</h2>
+      <h2 className="kop-20">Toon totale kosten bij</h2>
       <Keuze
         opties={[
           { waarde: 'keuze', label: 'Per plaats' },

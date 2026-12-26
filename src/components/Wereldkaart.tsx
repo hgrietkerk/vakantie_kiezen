@@ -2,6 +2,7 @@ import { AttributionControl, Map as Kaart } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Locatie, Plaats } from '../data/types';
+import { lijnNaar, schikLabels, type Labelplek, type Vak } from '../lib/labels';
 import { NIVEAU, type Label, type Plek } from '../lib/plaatsen';
 import { usePlanner } from '../lib/planner';
 import { euro } from '../lib/tekst';
@@ -14,31 +15,48 @@ const NIVEAU_PER_KLASSE: Record<string, number> = {
   country: NIVEAU.land, state: NIVEAU.streek, city: NIVEAU.stad, town: NIVEAU.stad,
 };
 
-function Speld({ kaart, plaats, klein }: { kaart: Kaart; plaats: Plaats | Locatie; klein?: boolean }) {
+interface SpeldProps {
+  kaart: Kaart;
+  plaats: Plaats | Locatie;
+  klein?: boolean;
+  /** Waar het label staat; ontbreekt tot de kaart is ingedeeld. */
+  plek?: Labelplek & { b: number; h: number };
+}
+
+/** Een punt op de kaart met een label ernaast, verbonden met een lijntje. */
+function Speld({ kaart, plaats, klein, plek }: SpeldProps) {
   const { stemmen } = usePlanner();
   const totaal = 'totaal' in plaats ? euro(plaats.totaal) : null;
-  if (klein) {
-    return (
-      <Punt kaart={kaart} lat={plaats.lat} lon={plaats.lon}>
-        <Link to={`/locatie/${plaats.id}`} className="speldje" aria-label={totaal ? `${plaats.naam}, ${totaal}` : plaats.naam}>
-          <span>{totaal ?? plaats.naam}</span>
-        </Link>
-      </Punt>
-    );
-  }
+  const eind = plek && lijnNaar(plek, plek.b, plek.h);
   return (
-    <Punt kaart={kaart} lat={plaats.lat} lon={plaats.lon} anker="bottom">
-      <Link to={`/locatie/${plaats.id}`} className="speld">
-        <span className="speld__label">
-          <strong>{plaats.naam}</strong>
-          <span className="speld__regel">
-            {totaal && <span>{totaal}</span>}
-            <Hart vol maat={12} />
-            <span aria-label="stemmen">{stemmen[plaats.id].length}</span>
-          </span>
-        </span>
-        <span className="speld__lijn" />
-      </Link>
+    <Punt kaart={kaart} lat={plaats.lat} lon={plaats.lon}>
+      <span className="speld" data-plaats={plaats.id} style={plek ? undefined : { visibility: 'hidden' }}>
+        {eind && (
+          <>
+            <span className="speld__lijn" style={{ width: Math.hypot(eind.x, eind.y), rotate: `${Math.atan2(eind.y, eind.x)}rad` }} />
+            <span className="speld__punt" />
+          </>
+        )}
+        <Link
+          to={`/locatie/${plaats.id}`}
+          className={klein ? 'speldje' : 'speld__link'}
+          style={{ left: plek?.dx, top: plek?.dy }}
+          aria-label={klein && totaal ? `${plaats.naam}, ${totaal}` : undefined}
+        >
+          {klein ? (
+            <span className="speldje__label">{totaal ?? plaats.naam}</span>
+          ) : (
+            <span className="speld__label">
+              <strong>{plaats.naam}</strong>
+              <span className="speld__regel">
+                {totaal && <span>{totaal}</span>}
+                <Hart vol maat={12} />
+                <span aria-label="stemmen">{stemmen[plaats.id].length}</span>
+              </span>
+            </span>
+          )}
+        </Link>
+      </span>
     </Punt>
   );
 }
@@ -53,10 +71,11 @@ export interface KaartProps {
 }
 
 export default function Wereldkaart({ klein, plek, volg, opKlik }: KaartProps) {
-  const { plaatsen } = usePlanner();
+  const { plaatsen, stemmen } = usePlanner();
   const vak = useRef<HTMLDivElement>(null);
   const [kaart, setKaart] = useState<Kaart | null>(null);
   const [mislukt, setMislukt] = useState(false);
+  const [plekken, setPlekken] = useState<Record<string, SpeldProps['plek']>>({});
   const klik = useRef(opKlik);
   useEffect(() => {
     klik.current = opKlik;
@@ -136,6 +155,36 @@ export default function Wereldkaart({ klein, plek, volg, opKlik }: KaartProps) {
     kaart.fitBounds(plek.vak, { maxZoom: 11, padding: klein ? 30 : { left: 380, right: 60, top: 60, bottom: 60 } });
   }, [kaart, klein, plek, volg]);
 
+  // Na elke beweging en elke andere prijs of stem passen de labels misschien anders.
+  useEffect(() => {
+    if (!kaart) return;
+    const schik = () => {
+      const el = kaart.getContainer();
+      const rand = el.getBoundingClientRect();
+      const vakVan = (e: Element): Vak => {
+        const { left, top, width, height } = e.getBoundingClientRect();
+        return { x: left - rand.left, y: top - rand.top, b: width, h: height };
+      };
+      const spelden = [...el.querySelectorAll<HTMLElement>('[data-plaats]')].map((speld) => {
+        const { x, y } = vakVan(speld);
+        const { b, h } = vakVan(speld.querySelector('.speld__label, .speldje__label')!);
+        return { id: speld.dataset.plaats!, x, y, b, h };
+      });
+      const bezet = [...el.parentElement!.querySelectorAll('.thuis > span, .zoom, .zoek__regel')].map(vakVan);
+      const plek = schikLabels(spelden, bezet, { b: rand.width, h: rand.height }, klein);
+      setPlekken(Object.fromEntries(spelden.map(({ id, b, h }, i) => [id, { ...plek[i], b, h }])));
+    };
+    schik();
+    kaart.on('moveend', schik);
+    // De letters kunnen later binnenkomen en zijn dan breder.
+    let actief = true;
+    void document.fonts.ready.then(() => actief && schik());
+    return () => {
+      actief = false;
+      kaart.off('moveend', schik);
+    };
+  }, [kaart, klein, plaatsen, stemmen]);
+
   return (
     <>
       <div ref={vak} className="wereld__kaart" />
@@ -147,7 +196,7 @@ export default function Wereldkaart({ klein, plek, volg, opKlik }: KaartProps) {
               <span className="thuis"><span>Amsterdam</span><i /></span>
             </Punt>
           )}
-          {plaatsen.map((l) => <Speld key={l.id} kaart={kaart} plaats={l} klein={klein} />)}
+          {plaatsen.map((l) => <Speld key={l.id} kaart={kaart} plaats={l} klein={klein} plek={plekken[l.id]} />)}
           {plek && <Punt kaart={kaart} lat={plek.lat} lon={plek.lon}><span className="plek" /></Punt>}
           <Zoomknoppen kaart={kaart} />
         </>
