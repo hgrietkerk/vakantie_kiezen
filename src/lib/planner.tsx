@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { Bereik, Gezinslid, Locatie, Niveau, Plaats, PostId, Reis, Route, Stop } from '../data/types';
-import { GEZIN, STANDAARD_REIS } from './opslag';
+import { GEZIN, STANDAARD_REIS, type Betaalwijze } from './opslag';
 import { isBezig, maakLocatie } from './uitslag';
 import { useOpslag, type Fout } from './useOpslag';
 
@@ -28,6 +28,9 @@ interface Planner {
   zetStops: (id: string, stops: Stop[]) => void;
   /** Zet de route uit het onderzoek terug. */
   herstelRoute: (id: string) => void;
+  betaalwijze: Betaalwijze;
+  eigenSleutel: boolean;
+  zetBetaalwijze: (betaalwijze: Betaalwijze) => void;
 }
 
 const MELDING: Record<Fout, string> = {
@@ -98,6 +101,9 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         .sort((a, b) => stemmen[b.id].length - stemmen[a.id].length),
       zetStops: (route, stops) => ik && wijzig({ soort: 'route', route, stops, door: ik }),
       herstelRoute: (route) => wijzig({ soort: 'routeWeg', route }),
+      betaalwijze: opslag.betaalwijze ?? 'netlify',
+      eigenSleutel: !!opslag.eigenSleutel,
+      zetBetaalwijze: (betaalwijze) => wijzig({ soort: 'betaalwijze', betaalwijze }),
     };
   }, [opslag, ik, wijzig]);
 

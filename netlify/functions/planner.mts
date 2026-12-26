@@ -2,7 +2,7 @@ import type { Store } from '@netlify/blobs';
 import type { Config, Context } from '@netlify/functions';
 import type { Bereik, Gezinslid } from '../../src/data/types';
 import { isBezig, type Uitslag, type Uitzoekstand } from '../../src/lib/uitslag';
-import { neemBeurt, opslag } from '../lib/opslag.mts';
+import { eigenSleutel, leesBetaalwijze, neemBeurt, opslag } from '../lib/opslag.mts';
 import { LEEG, leesWijziging, pasToe, type Opslag, type Wijziging } from '../../src/lib/opslag';
 
 // Elk gegeven heeft een eigen sleutel. Blobs kent geen transacties, dus zo
@@ -14,15 +14,17 @@ import { LEEG, leesWijziging, pasToe, type Opslag, type Wijziging } from '../../
 //   uitzoeken/<id>        Claude is met de plaats bezig, of het is mislukt
 //   uitslagen/<id>        wat Claude over de plaats heeft gevonden
 //   niveaus/<id>/<post>   hoe eenvoudig of luxe het gezin een kostenpost wil
+//   betaalwijze           waar het uitzoeken van wordt betaald
 //   routes/<id>           stops en wie de route het laatst wijzigde
 
 async function lees(store: Store): Promise<Opslag> {
-  const { blobs } = await store.list();
+  const [{ blobs }, betaalwijze] = await Promise.all([store.list(), leesBetaalwijze(store)]);
   const uitzoeken: Record<string, Uitzoekstand> = {};
   const uitslagen: Record<string, Uitslag> = {};
   const wijzigingen = await Promise.all(
     blobs.map(async ({ key }): Promise<unknown> => {
       const [soort, id, lid] = key.split('/');
+      if (soort === 'betaalwijze') return null; // al gelezen
       if (soort === 'stemmen') return { soort: 'stem', locatie: id, lid, voor: true };
       const waarde = await store.get(key, { type: 'json' });
       if (waarde === null) return null; // net verwijderd
@@ -36,7 +38,7 @@ async function lees(store: Store): Promise<Opslag> {
       return null;
     }),
   );
-  const basis = { ...LEEG, uitzoeken, uitslagen };
+  const basis = { ...LEEG, uitzoeken, uitslagen, betaalwijze, eigenSleutel: !!eigenSleutel() };
   return wijzigingen.map(leesWijziging).filter((w) => w !== null).reduce(pasToe, basis);
 }
 
@@ -48,9 +50,10 @@ async function startUitzoeken(store: Store, id: string, bereik: Bereik, langs?: 
   ]);
   if (!plaats) return Response.json({ fout: 'Onbekende plaats' }, { status: 404 });
   if (!isBezig(stand ?? undefined)) {
-    const limiet = await neemBeurt();
+    const betaalwijze = await leesBetaalwijze(store);
+    const limiet = await neemBeurt(betaalwijze);
     if (limiet) return Response.json({ limiet }, { status: 429 });
-    await store.setJSON(`uitzoeken/${id}`, { stand: 'bezig', sinds: new Date().toISOString(), bereik, langs } satisfies Uitzoekstand);
+    await store.setJSON(`uitzoeken/${id}`, { stand: 'bezig', sinds: new Date().toISOString(), bereik, langs, betaalwijze } satisfies Uitzoekstand);
   }
   return new Response(null, { status: 204 });
 }
@@ -67,6 +70,8 @@ async function bewaar(store: Store, w: Exclude<Wijziging, { soort: 'uitzoeken' }
   switch (w.soort) {
     case 'reis':
       return store.setJSON('reis', w.reis);
+    case 'betaalwijze':
+      return store.setJSON('betaalwijze', w.betaalwijze);
     case 'plaats':
       return store.setJSON(`plaatsen/${w.plaats.id}`, w.plaats);
     case 'plaatsWeg':

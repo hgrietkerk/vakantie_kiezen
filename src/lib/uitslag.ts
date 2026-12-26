@@ -1,4 +1,5 @@
 import type { Bereik, Bron, Categorie, Kostendetails, Kostenpost, Locatie, Niveau, Plaats, PostId, Reis, Stop } from '../data/types';
+import type { Betaalwijze } from './opslag';
 import { datum } from './tekst';
 
 /** Wat Claude over een plaats heeft gevonden, met prijzen voor de reis van dat moment. */
@@ -30,7 +31,7 @@ export interface Uitslag {
   bronnen: Bron[];
 }
 
-export type Uitzoekstand = { stand: 'bezig'; sinds: string; bereik: Bereik; langs?: string; begonnen?: boolean } | { stand: 'mislukt'; reden: string };
+export type Uitzoekstand = { stand: 'bezig'; sinds: string; bereik: Bereik; langs?: string; betaalwijze?: Betaalwijze; begonnen?: boolean } | { stand: 'mislukt'; reden: string };
 
 /** Een achtergrondfunctie stopt na 15 minuten; daarna komt er geen antwoord meer. */
 const MAX_DUUR_MS = 16 * 60_000;
