@@ -20,6 +20,10 @@ export interface Opslag {
   uitslagen: Record<string, Uitslag>;
   /** Hoe eenvoudig of luxe het gezin een kostenpost wil, per plaats. */
   niveaus: Record<string, Partial<Record<PostId, Niveau>>>;
+  /** Rekent alle plaatsen op dit niveau door, in plaats van met de keuzes per plaats. */
+  vergelijk?: Niveau;
+  /** Namen van de activiteiten die het gezin wil doen, per plaats. */
+  activiteiten: Record<string, string[]>;
   routes: Record<string, { stops: Stop[]; door: Gezinslid }>;
   /** Waar het uitzoeken van wordt betaald. */
   betaalwijze?: Betaalwijze;
@@ -30,12 +34,21 @@ export interface Opslag {
 /** Netlify-tegoed, of rechtstreeks met een eigen API-sleutel. */
 export type Betaalwijze = 'netlify' | 'eigen';
 
+/** Zoveel plaatsen mag het gezin per betaalwijze laten uitzoeken. Elke keer kost geld. */
+export const LIMIET: Record<Betaalwijze, { dag: number; maand: number }> = {
+  netlify: { dag: 10, maand: 25 },
+  eigen: { dag: 25, maand: 100 },
+};
+
 export type Wijziging =
   | { soort: 'reis'; reis: Reis }
   | { soort: 'plaats'; plaats: Plaats }
   | { soort: 'plaatsWeg'; ids: string[] }
   | { soort: 'uitzoeken'; id: string; bereik: Bereik; langs?: string }
   | { soort: 'niveau'; id: string; post: PostId; niveau: Niveau }
+  /** null: weer met de keuzes per plaats. */
+  | { soort: 'vergelijk'; niveau: Niveau | null }
+  | { soort: 'activiteit'; id: string; naam: string; kies: boolean }
   | { soort: 'naam'; lid: Gezinslid; naam: string }
   | { soort: 'stem'; locatie: string; lid: Gezinslid; voor: boolean }
   | { soort: 'route'; route: string; stops: Stop[]; door: Gezinslid }
@@ -43,7 +56,7 @@ export type Wijziging =
   | { soort: 'routeWeg'; route: string }
   | { soort: 'betaalwijze'; betaalwijze: Betaalwijze };
 
-export const LEEG: Opslag = { namen: {}, stemmen: {}, plaatsen: {}, uitzoeken: {}, uitslagen: {}, niveaus: {}, routes: {} };
+export const LEEG: Opslag = { namen: {}, stemmen: {}, plaatsen: {}, uitzoeken: {}, uitslagen: {}, niveaus: {}, activiteiten: {}, routes: {} };
 
 export function pasToe(o: Opslag, w: Wijziging): Opslag {
   switch (w.soort) {
@@ -59,13 +72,19 @@ export function pasToe(o: Opslag, w: Wijziging): Opslag {
       return {
         ...o,
         plaatsen: zonder(o.plaatsen), stemmen: zonder(o.stemmen), uitzoeken: zonder(o.uitzoeken),
-        uitslagen: zonder(o.uitslagen), niveaus: zonder(o.niveaus), routes: zonder(o.routes),
+        uitslagen: zonder(o.uitslagen), niveaus: zonder(o.niveaus), activiteiten: zonder(o.activiteiten), routes: zonder(o.routes),
       };
     }
     case 'uitzoeken':
       return { ...o, uitzoeken: { ...o.uitzoeken, [w.id]: { stand: 'bezig', sinds: new Date().toISOString(), bereik: w.bereik, langs: w.langs } } };
     case 'niveau':
       return { ...o, niveaus: { ...o.niveaus, [w.id]: { ...o.niveaus[w.id], [w.post]: w.niveau } } };
+    case 'vergelijk':
+      return { ...o, vergelijk: w.niveau ?? undefined };
+    case 'activiteit': {
+      const andere = (o.activiteiten[w.id] ?? []).filter((naam) => naam !== w.naam);
+      return { ...o, activiteiten: { ...o.activiteiten, [w.id]: w.kies ? [...andere, w.naam] : andere } };
+    }
     case 'naam':
       return { ...o, namen: { ...o.namen, [w.lid]: w.naam } };
     case 'stem': {
@@ -144,6 +163,12 @@ export function leesWijziging(x: unknown): Wijziging | null {
     case 'niveau':
       return isPlaatsId(x.id) && isPost(x.post) && isNiveau(x.niveau)
         ? { soort: 'niveau', id: x.id, post: x.post, niveau: x.niveau }
+        : null;
+    case 'vergelijk':
+      return x.niveau === null || isNiveau(x.niveau) ? { soort: 'vergelijk', niveau: x.niveau } : null;
+    case 'activiteit':
+      return isPlaatsId(x.id) && isTekst(x.naam, 100) && x.naam !== '' && typeof x.kies === 'boolean'
+        ? { soort: 'activiteit', id: x.id, naam: x.naam, kies: x.kies }
         : null;
     case 'naam':
       return isLid(x.lid) && isTekst(x.naam, 30) ? { soort: 'naam', lid: x.lid, naam: x.naam.trim() } : null;

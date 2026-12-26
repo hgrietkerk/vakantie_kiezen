@@ -12,7 +12,7 @@ export interface Uitslag {
   langs?: string;
   reisplan?: string;
   soort: string;
-  activiteiten: { naam: string; type: Categorie; tekst: string; toelichting?: string; foto?: string }[];
+  activiteiten: { naam: string; type: Categorie; tekst: string; toelichting?: string; foto?: string; prijs?: number }[];
   /** De stops van het reisplan; ontbreekt bij oudere uitslagen. */
   route?: Stop[];
   periode: string;
@@ -46,8 +46,11 @@ const OUD_VELD = {
   vervoer: 'vervoerPerDag', eten: 'etenPerDag',
 } as const;
 
+/** Elke kostenpost op hetzelfde niveau, om plaatsen eerlijk te vergelijken. */
+export const allesOp = (n: Niveau): Record<PostId, Niveau> => ({ vlucht: n, binnenlands: n, overnachten: n, vervoer: n, eten: n });
+
 /** Een plaats met de uitslag erbij is een gewone locatie, met de prijs van wat het gezin koos. */
-export function maakLocatie(p: Plaats, u: Uitslag, keuzes: Partial<Record<PostId, Niveau>> = {}): Locatie {
+export function maakLocatie(p: Plaats, u: Uitslag, keuzes: Partial<Record<PostId, Niveau>> = {}, gekozen: string[] = []): Locatie {
   const { personen, dagen, vertrek } = u.reis;
   const maakPost = (post: PostId, naam: string, per: string, aantal: number, eenheid: string): Kostenpost => {
     const details = u.kosten?.[post];
@@ -57,12 +60,19 @@ export function maakLocatie(p: Plaats, u: Uitslag, keuzes: Partial<Record<PostId
     return { post, naam, bedrag, per, aantal, eenheid, niveau, details };
   };
   const vlucht = maakPost('vlucht', 'Vlucht', 'p.p.', personen, 'personen');
+  const activiteiten = u.activiteiten.map((a) => ({ ...a, gekozen: a.prijs !== undefined && gekozen.includes(a.naam) }));
+  const activiteitenPost: Kostenpost = {
+    post: 'activiteiten', naam: 'Activiteiten', per: 'p.p.', aantal: personen, eenheid: 'personen', niveau: 'gemiddeld',
+    bedrag: activiteiten.reduce((som, a) => som + (a.gekozen ? a.prijs! : 0), 0),
+  };
   const kosten = [
     vlucht,
     maakPost('binnenlands', 'Vluchten ter plaatse', 'p.p.', personen, 'personen'),
     maakPost('overnachten', 'Overnachten', 'per nacht', dagen - 1, 'nachten'),
     maakPost('vervoer', 'Vervoer', 'per dag', dagen, 'dagen'),
     maakPost('eten', 'Eten', 'per dag', dagen, 'dagen'),
+    // Bij oudere uitslagen zijn de prijzen niet bekend.
+    ...(activiteiten.some((a) => a.prijs !== undefined) ? [activiteitenPost] : []),
   ].filter((k) => k.post !== 'binnenlands' || k.bedrag > 0);
   return {
     ...p,
@@ -71,7 +81,7 @@ export function maakLocatie(p: Plaats, u: Uitslag, keuzes: Partial<Record<PostId
     onderzoek: {
       soort: u.soort,
       uitgezochtOp: datum(u.op.slice(0, 10), 0, { day: 'numeric', month: 'long' }),
-      activiteiten: u.activiteiten,
+      activiteiten,
       periode: u.periode,
       kosten,
       kostenToelichting: u.toelichting,

@@ -12,6 +12,10 @@ export interface Activiteit {
   /** Uitleg en Wikipedia-artikel met foto voor het venster; ontbreken bij oudere uitslagen. */
   toelichting?: string;
   foto?: string;
+  /** Per persoon; ontbreekt bij oudere uitslagen. */
+  prijs?: number;
+  /** Of het gezin deze activiteit wil doen; dan telt de prijs mee. */
+  gekozen?: boolean;
 }
 
 export type Niveau = 'eenvoudig' | 'gemiddeld' | 'luxe';
@@ -29,7 +33,7 @@ export interface Kostendetails {
 }
 
 export interface Kostenpost {
-  post: PostId;
+  post: PostId | 'activiteiten';
   /** Wat het gezin koos; daar hoort `bedrag` bij. */
   niveau: Niveau;
   /** Ontbreekt bij plaatsen die zijn uitgezocht voordat Claude de aannames meegaf. */

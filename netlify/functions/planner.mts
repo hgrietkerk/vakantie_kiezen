@@ -14,7 +14,9 @@ import { LEEG, leesWijziging, pasToe, type Opslag, type Wijziging } from '../../
 //   uitzoeken/<id>        Claude is met de plaats bezig, of het is mislukt
 //   uitslagen/<id>        wat Claude over de plaats heeft gevonden
 //   niveaus/<id>/<post>   hoe eenvoudig of luxe het gezin een kostenpost wil
+//   vergelijk             het niveau waarop alle plaatsen worden doorgerekend
 //   betaalwijze           waar het uitzoeken van wordt betaald
+//   activiteiten/<id>/<…> naam van een activiteit die het gezin wil doen
 //   routes/<id>           stops en wie de route het laatst wijzigde
 
 async function lees(store: Store): Promise<Opslag> {
@@ -31,6 +33,8 @@ async function lees(store: Store): Promise<Opslag> {
       if (soort === 'uitzoeken') uitzoeken[id] = waarde;
       if (soort === 'uitslagen') uitslagen[id] = waarde;
       if (soort === 'niveaus') return { soort: 'niveau', id, post: lid, niveau: waarde };
+      if (soort === 'activiteiten') return { soort: 'activiteit', id, naam: waarde, kies: true };
+      if (soort === 'vergelijk') return { soort: 'vergelijk', niveau: waarde };
       if (soort === 'reis') return { soort: 'reis', reis: waarde };
       if (soort === 'plaatsen') return { soort: 'plaats', plaats: waarde };
       if (soort === 'namen') return { soort: 'naam', lid: id, naam: waarde };
@@ -60,11 +64,15 @@ async function startUitzoeken(store: Store, id: string, bereik: Bereik, langs?: 
 
 /** De plaats zelf gaat als laatste, zodat een afgebroken verwijdering zichtbaar blijft en opnieuw kan. */
 async function verwijder(store: Store, id: string) {
-  const lijsten = await Promise.all(['stemmen', 'niveaus'].map((soort) => store.list({ prefix: `${soort}/${id}/` })));
+  const lijsten = await Promise.all(['stemmen', 'niveaus', 'activiteiten'].map((soort) => store.list({ prefix: `${soort}/${id}/` })));
   const sleutels = lijsten.flatMap(({ blobs }) => blobs.map(({ key }) => key));
   await Promise.all([...sleutels, `uitzoeken/${id}`, `uitslagen/${id}`, `routes/${id}`].map((sleutel) => store.delete(sleutel)));
   await store.delete(`plaatsen/${id}`);
 }
+
+/** Een naam als deel van een sleutel: alleen letters, cijfers, - en _. */
+const sleuteldeel = (naam: string) =>
+  btoa(String.fromCharCode(...new TextEncoder().encode(naam))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 async function bewaar(store: Store, w: Exclude<Wijziging, { soort: 'uitzoeken' }>) {
   switch (w.soort) {
@@ -78,6 +86,12 @@ async function bewaar(store: Store, w: Exclude<Wijziging, { soort: 'uitzoeken' }
       return Promise.all(w.ids.map((id) => verwijder(store, id)));
     case 'niveau':
       return store.setJSON(`niveaus/${w.id}/${w.post}`, w.niveau);
+    case 'vergelijk':
+      return w.niveau ? store.setJSON('vergelijk', w.niveau) : store.delete('vergelijk');
+    case 'activiteit': {
+      const sleutel = `activiteiten/${w.id}/${sleuteldeel(w.naam)}`;
+      return w.kies ? store.setJSON(sleutel, w.naam) : store.delete(sleutel);
+    }
     case 'naam':
       return store.setJSON(`namen/${w.lid}`, w.naam);
     case 'stem': {

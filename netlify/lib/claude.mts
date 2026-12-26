@@ -55,6 +55,7 @@ const SCHEMA = object({
       type: { type: 'string', enum: ['Avontuur', 'Strand', 'Natuur', 'Cultuur'] },
       tekst: tekst('Eén regel uitleg, hooguit 70 tekens.'),
       toelichting: tekst('Drie tot vijf zinnen: wat jullie er doen, waar het is, hoeveel tijd het kost, wat het ongeveer kost en een praktische tip. Noem alleen prijzen of regels die je hebt gevonden, of zeg dat het een schatting is.'),
+      prijs: bedrag('Richtprijs per persoon voor alles wat bij deze activiteit hoort, zoals entree, gids en huur. Zonder eten en vervoer die al in de andere kosten zitten. 0 als het gratis is.'),
       foto: tekst('Titel van een bestaand artikel op de Engelse Wikipedia waarvan de hoofdfoto deze activiteit of plek laat zien. Leeg als er geen passend artikel is.'),
     }),
   },
@@ -185,6 +186,7 @@ export async function zoekUit(plaats: Plaats, reis: Reis, bereik: Bereik, langs?
     const route = u.route.map(leesStop).filter((s): s is Stop => s !== null);
     return {
       ...u,
+      activiteiten: u.activiteiten.map((a) => ({ ...a, prijs: geldig(a.prijs, 5000) ? a.prijs : undefined })),
       route,
       kosten,
       fotos: u.fotos.slice(0, 5),

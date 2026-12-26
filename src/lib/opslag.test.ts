@@ -14,6 +14,9 @@ describe('leesWijziging', () => {
     { soort: 'uitzoeken', id: 'r41977', bereik: 'land', langs: 'Iguazú, de pampa' },
     { soort: 'stem', locatie: 'r41977', lid: 'A', voor: true },
     { soort: 'niveau', id: 'r41977', post: 'overnachten', niveau: 'luxe' },
+    { soort: 'activiteit', id: 'r41977', naam: 'Fietsen door La Boca', kies: true },
+    { soort: 'vergelijk', niveau: 'eenvoudig' },
+    { soort: 'vergelijk', niveau: null },
     { soort: 'naam', lid: 'A', naam: 'Test' },
     { soort: 'route', route: 'r41977', stops: [STOP], door: 'C' },
     { soort: 'routeWeg', route: 'r41977' },
@@ -24,6 +27,9 @@ describe('leesWijziging', () => {
     null,
     'stem',
     { soort: 'wis' },
+    { soort: 'vergelijk', niveau: 'duur' },
+    { soort: 'vergelijk' },
+    { soort: 'activiteit', id: 'r41977', naam: '', kies: true },
     { soort: 'betaalwijze', betaalwijze: 'gratis' },
     { soort: 'plaats', plaats: { ...PLAATS, id: 'sl' } },
     { soort: 'plaats', plaats: { ...PLAATS, lat: 91 } },
@@ -66,9 +72,20 @@ it('telt een stem één keer en haalt hem weer weg', () => {
 it('haalt een plaats weg met de stemmen en keuzes erbij', () => {
   const met = pasToe(pasToe(LEEG, { soort: 'plaats', plaats: PLAATS }), { soort: 'stem', locatie: 'r41977', lid: 'A', voor: true });
   expect(met.plaatsen.r41977).toEqual(PLAATS);
+  const doen = pasToe(met, { soort: 'activiteit', id: 'r41977', naam: 'Raften', kies: true });
+  expect(doen.activiteiten.r41977).toEqual(['Raften']);
+  expect(pasToe(doen, { soort: 'activiteit', id: 'r41977', naam: 'Raften', kies: false }).activiteiten.r41977).toEqual([]);
+  expect(pasToe(doen, { soort: 'plaatsWeg', ids: ['r41977'] })).toEqual(LEEG);
   const luxe = pasToe(met, { soort: 'niveau', id: 'r41977', post: 'eten', niveau: 'luxe' });
   expect(luxe.niveaus.r41977).toEqual({ eten: 'luxe' });
   expect(pasToe(luxe, { soort: 'plaatsWeg', ids: ['r41977'] })).toEqual(LEEG);
   const twee = pasToe(luxe, { soort: 'plaats', plaats: { ...PLAATS, id: 'n1' } });
   expect(Object.keys(pasToe(twee, { soort: 'plaatsWeg', ids: ['r41977'] }).plaatsen)).toEqual(['n1']);
+});
+
+it('rekent alles op één niveau door zonder de keuzes per plaats te wissen', () => {
+  const luxe = pasToe(LEEG, { soort: 'niveau', id: 'r41977', post: 'eten', niveau: 'luxe' });
+  const goedkoop = pasToe(luxe, { soort: 'vergelijk', niveau: 'eenvoudig' });
+  expect(goedkoop).toEqual({ ...luxe, vergelijk: 'eenvoudig' });
+  expect(pasToe(goedkoop, { soort: 'vergelijk', niveau: null })).toEqual(luxe);
 });
