@@ -58,7 +58,9 @@ gebruik; de bronvermelding onder de blokjes is verplicht.
 
 ## Beheer
 
-Op `/beheer` staan alle plaatsen met hun kosten. Je kunt er meer plaatsen tegelijk verwijderen.
+Op `/beheer` staan alle plaatsen met hun kosten. Het eerste gezinslid op de lijst kan er meer plaatsen
+tegelijk verwijderen; bij de anderen ontbreekt die knop. Dat voorkomt vergissingen en is geen beveiliging: iedereen met het
+wachtwoord van de site kan zichzelf als dat gezinslid kiezen.
 
 ## Reisroutes
 
