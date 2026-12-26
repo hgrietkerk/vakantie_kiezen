@@ -6,7 +6,7 @@ import { MobielScherm, Pagina } from '../components/Pagina';
 import type { Gezinslid, Locatie, Plaats } from '../data/types';
 import { GEZIN, LIMIET } from '../lib/opslag';
 import { usePlanner } from '../lib/planner';
-import { aantal, dagenTekst, euro, stemmenTekst } from '../lib/tekst';
+import { aantal, dagenTekst, euro } from '../lib/tekst';
 import { useMobiel } from '../lib/useMobiel';
 
 type Kolom = 'naam' | 'totaal' | 'stemmen';
@@ -14,48 +14,25 @@ type Kolom = 'naam' | 'totaal' | 'stemmen';
 const isUitgezocht = (p: Plaats | Locatie): p is Locatie => 'totaal' in p;
 const perPersoon = (p: Locatie) => Math.round(p.totaal / p.onderzoek.reis.personen);
 
-function Kengetallen() {
-  const { plaatsen, stemmen } = usePlanner();
-  const metPrijs = plaatsen.filter(isUitgezocht).sort((a, b) => a.totaal - b.totaal);
-  const goedkoopste = metPrijs[0];
-  const gemiddeld = metPrijs.reduce((som, p) => som + p.totaal, 0) / metPrijs.length;
-  const meeste = Math.max(0, ...plaatsen.map((p) => stemmen[p.id].length));
-  const favorieten = meeste ? plaatsen.filter((p) => stemmen[p.id].length === meeste) : [];
-
-  const blokken: [string, string, string][] = [
-    ['Plaatsen', String(plaatsen.length), `${metPrijs.length} uitgezocht`],
-    ['Goedkoopste', goedkoopste ? euro(goedkoopste.totaal) : '–', goedkoopste?.naam ?? 'Nog geen prijzen'],
-    ['Gemiddeld', goedkoopste ? euro(Math.round(gemiddeld)) : '–', 'Totaal per reis'],
-    ['Favoriet', favorieten.length ? favorieten.map((p) => p.naam).join(', ') : '–', meeste ? stemmenTekst(meeste) : 'Nog geen stemmen'],
-  ];
-  return (
-    <dl className="kengetallen">
-      {blokken.map(([naam, waarde, uitleg]) => (
-        <div key={naam}>
-          <dt>{naam}</dt>
-          <dd><strong>{waarde}</strong></dd>
-          <dd className="grijs">{uitleg}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function PrijsKeuze() {
+/** Het prijsniveau voor alle plaatsen, met ruimte voor een knop ernaast. */
+function PrijsKeuze({ children }: { children: ReactNode }) {
   const { vergelijk, zetVergelijk } = usePlanner();
   return (
     <section className="stapel-8">
       <h2 className="kop-20">Toon totale kosten bij</h2>
-      <Keuze
-        opties={[
-          { waarde: 'keuze', label: 'Per plaats' },
-          { waarde: 'eenvoudig', label: 'Goedkoopst' },
-          { waarde: 'gemiddeld', label: 'Gemiddeld' },
-          { waarde: 'luxe', label: 'Luxe' },
-        ]}
-        waarde={vergelijk ?? 'keuze'}
-        kies={(w) => zetVergelijk(w === 'keuze' ? null : w)}
-      />
+      <div className="tussen">
+        <Keuze
+          opties={[
+            { waarde: 'keuze', label: 'Per plaats' },
+            { waarde: 'eenvoudig', label: 'Goedkoopst' },
+            { waarde: 'gemiddeld', label: 'Gemiddeld' },
+            { waarde: 'luxe', label: 'Luxe' },
+          ]}
+          waarde={vergelijk ?? 'keuze'}
+          kies={(w) => zetVergelijk(w === 'keuze' ? null : w)}
+        />
+        {children}
+      </div>
       <small>
         {vergelijk
           ? `Vlucht, overnachten, vervoer en eten staan voor elke plaats op ${NAAM[vergelijk]}, in de hele app en voor het hele gezin. Jullie keuzes per plaats blijven bewaard.`
@@ -115,10 +92,12 @@ function Scherm({ children }: { children: ReactNode }) {
 
 /** Alle plaatsen met hun kosten, om te vergelijken en op te ruimen. */
 export function Beheer() {
-  const { plaatsen, stemmen, zoekstand, verwijder, vergelijk } = usePlanner();
+  const { ik, plaatsen, stemmen, zoekstand, verwijder, vergelijk } = usePlanner();
   const [gekozen, setGekozen] = useState<ReadonlySet<string>>(new Set());
   const [sorteer, setSorteer] = useState<{ kolom: Kolom; af: boolean }>({ kolom: 'naam', af: false });
 
+  // Alleen het eerste gezinslid ruimt op. Dat voorkomt vergissingen; iedereen kan zichzelf kiezen, dus het is geen beveiliging.
+  const magWeg = ik === GEZIN[0];
   // Een ander gezinslid kan intussen een gekozen plaats hebben verwijderd.
   const weg = plaatsen.filter((p) => gekozen.has(p.id));
   const alles = plaatsen.length > 0 && weg.length === plaatsen.length;
@@ -166,23 +145,24 @@ export function Beheer() {
       </div>
       {plaatsen.length > 0 && (
         <>
-          <PrijsKeuze />
-          <Kengetallen />
-          <div className="status beheer__balk">
-            <strong aria-live="polite">{weg.length ? `${aantal(weg.length, 'plaats', 'plaatsen')} gekozen` : 'Kies plaatsen om te verwijderen'}</strong>
-            <button type="button" className="knop knop--accent" disabled={!weg.length} onClick={verwijderGekozen}>
-              {weg.length ? `Verwijder ${aantal(weg.length, 'plaats', 'plaatsen')}` : 'Verwijderen'}
-            </button>
-          </div>
+          <PrijsKeuze>
+            {magWeg && (
+              <button type="button" className="knop knop--accent" disabled={!weg.length} onClick={verwijderGekozen}>
+                {weg.length ? `Verwijder ${aantal(weg.length, 'plaats', 'plaatsen')}` : 'Verwijderen'}
+              </button>
+            )}
+          </PrijsKeuze>
           <table className="tabel beheer">
             <thead>
               <tr>
-                <th scope="col" className="beheer__vink">
-                  <label>
-                    <input type="checkbox" checked={alles} onChange={() => setGekozen(new Set(alles ? [] : plaatsen.map((p) => p.id)))} />
-                    <span className="verborgen">Alles kiezen</span>
-                  </label>
-                </th>
+                {magWeg && (
+                  <th scope="col" className="beheer__vink">
+                    <label>
+                      <input type="checkbox" checked={alles} onChange={() => setGekozen(new Set(alles ? [] : plaatsen.map((p) => p.id)))} />
+                      <span className="verborgen">Alles kiezen</span>
+                    </label>
+                  </th>
+                )}
                 {kop('naam', 'Plaats')}
                 {kop('totaal', 'Totaal')}
                 <th scope="col" className="beheer__breed">Per persoon</th>
@@ -199,12 +179,14 @@ export function Beheer() {
                 const stand = bezig ? 'Wordt uitgezocht' : fout ? 'Uitzoeken mislukt' : u ? null : 'Nog niet uitgezocht';
                 return (
                   <tr key={p.id} className={gekozen.has(p.id) ? 'gekozen' : undefined}>
-                    <td className="beheer__vink">
-                      <label>
-                        <input type="checkbox" checked={gekozen.has(p.id)} onChange={() => wissel(p.id)} />
-                        <span className="verborgen">{p.naam} kiezen</span>
-                      </label>
-                    </td>
+                    {magWeg && (
+                      <td className="beheer__vink">
+                        <label>
+                          <input type="checkbox" checked={gekozen.has(p.id)} onChange={() => wissel(p.id)} />
+                          <span className="verborgen">{p.naam} kiezen</span>
+                        </label>
+                      </td>
+                    )}
                     <th scope="row">
                       <Link to={`/locatie/${p.id}`}>{p.naam}</Link>
                       <small>{p.land || 'Hele land'}</small>

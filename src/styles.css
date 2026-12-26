@@ -221,12 +221,6 @@ img.foto--mobiel { height: 200px; }
 
 /* Beheer */
 .m-beheer { padding: 16px; gap: 16px; }
-.kengetallen { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 40vw), 1fr)); gap: 8px; }
-.kengetallen > div { min-width: 0; padding: 12px 16px; background: var(--vlak); border-radius: var(--hoek); }
-.kengetallen dt { font-size: 14px; font-weight: 600; }
-.kengetallen dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
-.kengetallen strong { font-size: 22px; font-weight: 700; }
-.beheer__balk { position: sticky; top: 0; z-index: 2; }
 .beheer thead button { padding: 6px 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .beheer thead th { vertical-align: middle; }
 .beheer thead th, .beheer tbody th, .beheer tbody td { padding-right: 16px; }
