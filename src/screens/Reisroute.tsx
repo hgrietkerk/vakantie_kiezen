@@ -37,6 +37,7 @@ export function Reisroute() {
         <div className="stapel-4">
           <h1 className="titel">Reisroute {naam}</h1>
           <RouteHerkomst route={route} />
+          <div><Link to={`/locatie/${route.id}`} className="tekstlink">Kosten en activiteiten van {naam}</Link></div>
         </div>
         <div className="reisduur">
           <strong>Reisduur</strong>

@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { RouteVak } from '../components/KaartVak';
 import { Keuze } from '../components/Keuze';
 import { MobielScherm } from '../components/Pagina';
@@ -31,6 +31,7 @@ export function MobielReisroute() {
         <h1>Reisroute {naam}</h1>
         <span className="grijs">{dagenTekst(reis.dagen)}</span>
         <RouteHerkomst route={route} />
+        <Link to={`/locatie/${route.id}`} className="tekstlink">Kosten en activiteiten van {naam}</Link>
       </header>
       {over !== 0 && (
         <div className="m-status">
