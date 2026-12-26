@@ -19,6 +19,8 @@ interface Planner {
   /** De plaats op de lijst die hiermee overeenkomt, als die er al is. */
   bestaande: (p: Pick<Plaats, 'id' | 'naam' | 'land'>) => Plaats | undefined;
   voegToe: (p: Omit<Plaats, 'door'>) => void;
+  /** Wijzigt wie de plaats heeft toegevoegd. */
+  zetDoor: (id: string, door: Gezinslid) => void;
   verwijder: (ids: string[]) => void;
   zoekUit: (id: string, bereik: Bereik, langs?: string) => void;
   /** Kiest voor het hele gezin hoe eenvoudig of luxe een kostenpost wordt. */
@@ -90,6 +92,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       bestaande: (p) => plaatsen.find((a) => a.id === p.id || (a.naam === p.naam && a.land === p.land)),
       voegToe: ({ id, naam, land, lat, lon }) =>
         ik && wijzig({ soort: 'plaats', plaats: { id, naam, land, lat, lon, door: ik } }),
+      zetDoor: (id, door) => wijzig({ soort: 'plaats', plaats: { ...opslag.plaatsen[id], door } }),
       verwijder: (ids) => wijzig({ soort: 'plaatsWeg', ids }),
       zoekUit: (id, bereik, langs) => wijzig({ soort: 'uitzoeken', id, bereik, langs }),
       kiesNiveau: (id, post, niveau) => wijzig({ soort: 'niveau', id, post, niveau }),
