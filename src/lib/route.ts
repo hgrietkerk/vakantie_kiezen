@@ -1,4 +1,5 @@
 import type { Stop, Vervoermiddel } from '../data/types';
+import { overlap, type Vak } from './labels';
 import { dagenTekst } from './tekst';
 
 export interface GeplandeStop extends Stop {
@@ -44,13 +45,40 @@ export function maakPassend(stops: Stop[], reisdagen: number): Stop[] {
   return nieuw;
 }
 
-/** Verwisselt stops. Het vervoer hoort bij de plek in de volgorde, niet bij de plaats. */
+const RAD = Math.PI / 180;
+
+/** Afstand hemelsbreed in kilometers. */
+function afstand(a: Stop, b: Stop) {
+  const h = Math.sin(((b.lat - a.lat) * RAD) / 2) ** 2 +
+    Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(((b.lon - a.lon) * RAD) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
+/** Tot hoeveel kilometer hemelsbreed een rit zonder vliegtuig voor de hand ligt. */
+const verste = (v: Vervoermiddel) => (v === 'trein' ? 900 : 500);
+
+/**
+ * Kiest het vervoer opnieuw als de volgorde verandert. Ritten die er al waren houden hun
+ * vervoer, ook in omgekeerde richting. Bij een nieuwe rit bepaalt de afstand of het vliegen wordt.
+ */
+export function metVervoer(oud: Stop[], nieuw: Stop[]): Stop[] {
+  const rit = (a: Stop, b: Stop) => [a.naam, b.naam].sort().join('|');
+  const bekend = new Map(oud.slice(1).map((s, i) => [rit(oud[i], s), s.vervoer]));
+  return nieuw.map((s, i) => {
+    // De eerste stop blijft de aankomst.
+    if (i === 0) return { ...s, vervoer: oud[0].vervoer };
+    const over = s.vervoer === 'vliegtuig' ? 'auto' : s.vervoer;
+    const vervoer = bekend.get(rit(nieuw[i - 1], s)) ?? (afstand(nieuw[i - 1], s) > verste(over) ? 'vliegtuig' : over);
+    return { ...s, vervoer };
+  });
+}
+
+/** Verwisselt stops. */
 export function verplaats(stops: Stop[], van: number, naar: number): Stop[] {
   if (naar < 0 || naar >= stops.length) return stops;
   const nieuw = [...stops];
-  nieuw[van] = { ...stops[naar], vervoer: stops[van].vervoer };
-  nieuw[naar] = { ...stops[van], vervoer: stops[naar].vervoer };
-  return nieuw;
+  [nieuw[van], nieuw[naar]] = [stops[naar], stops[van]];
+  return metVervoer(stops, nieuw);
 }
 
 export interface Pin {
@@ -82,7 +110,6 @@ export interface Lijn {
   icoon: [number, number];
 }
 
-const RAD = Math.PI / 180;
 const mercator = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * RAD) / 2));
 const breedte = (y: number) => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) / RAD;
 
@@ -108,41 +135,39 @@ export function maakLijnen(stops: Stop[]): Lijn[] {
 
 interface Pixel { x: number; y: number }
 
-export type Kant = 'rechts' | 'links' | 'boven' | 'onder';
-export interface Rechthoek { x: number; y: number; b: number; h: number }
+const PIN = 30;
+/** Halve breedte van een pin; '1·8' is breder dan '2'. */
+const halvePin = (nrs: number) => PIN / 2 + (nrs - 1) * 8;
 
-const LABEL_HOOGTE = 44;
-const PIN = 18;
-const overlap = (p: Rechthoek, q: Rechthoek) =>
-  Math.max(0, Math.min(p.x + p.b, q.x + q.b) - Math.max(p.x, q.x)) * Math.max(0, Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y));
+export const pinVak = ({ x, y, nrs }: Pixel & { nrs: number }): Vak => ({ x: x - halvePin(nrs), y: y - PIN / 2, b: halvePin(nrs) * 2, h: PIN });
 
-/** Kiest per pin de kant waar het label de andere pinnen en labels het minst bedekt. */
-export function kiesKanten(
-  pinnen: { x: number; y: number; breedte: number }[],
-  kaart: { b: number; h: number },
-  /** Waar knoppen op de kaart staan. */
-  knoppen: Rechthoek[] = [],
-): { kant: Kant; vak: Rechthoek }[] {
-  const bezet = pinnen.map(({ x, y }) => ({ x: x - 14, y: y - 14, b: 28, h: 28 })).concat(knoppen);
-  return pinnen.map(({ x, y, breedte: b }) => {
-    const h = LABEL_HOOGTE;
-    const kanten: Record<Kant, Rechthoek> = {
-      rechts: { x: x + PIN, y: y - h / 2, b, h },
-      links: { x: x - PIN - b, y: y - h / 2, b, h },
-      boven: { x: x - b / 2, y: y - PIN - h, b, h },
-      onder: { x: x - b / 2, y: y + PIN, b, h },
-    };
-    const last = (r: Rechthoek) =>
-      bezet.reduce((som, z) => som + overlap(r, z), 0) + b * h - overlap(r, { x: 0, y: 0, ...kaart });
-    const kant = (Object.keys(kanten) as Kant[]).reduce((beste, k) => (last(kanten[k]) < last(kanten[beste]) ? k : beste));
-    bezet.push(kanten[kant]);
-    return { kant, vak: kanten[kant] };
-  });
+/** Duwt pinnen die over elkaar vallen net genoeg opzij om alle nummers te kunnen lezen. */
+export function spreidPinnen<P extends Pixel & { nrs: number }>(pinnen: P[]): P[] {
+  const uit = pinnen.map((p) => ({ ...p }));
+  for (let ronde = 0; ronde < 100; ronde++) {
+    let geschoven = false;
+    uit.forEach((p, i) => {
+      for (const q of uit.slice(i + 1)) {
+        const nodig = { x: halvePin(p.nrs) + halvePin(q.nrs), y: PIN };
+        // Pinnen zijn rond, of ovaal bij meer nummers.
+        const dx = (q.x - p.x) / nodig.x || 0.01;
+        const dy = (q.y - p.y) / nodig.y;
+        const ver = Math.hypot(dx, dy);
+        if (ver > 0.99) continue;
+        const duw = (1 - ver) / ver / 2;
+        p.x -= dx * duw * nodig.x;
+        p.y -= dy * duw * nodig.y;
+        q.x += dx * duw * nodig.x;
+        q.y += dy * duw * nodig.y;
+        geschoven = true;
+      }
+    });
+    if (!geschoven) break;
+  }
+  return uit;
 }
 
 const ICOON = 30;
-/** Halve breedte van een pin; '1·8' is breder dan '2'. */
-const halvePin = (nrs: number) => 15 + (nrs - 1) * 8;
 
 /**
  * Hoeveel pixels elk icoon opschuift om vrij te staan van pinnen, labels en andere
@@ -151,11 +176,9 @@ const halvePin = (nrs: number) => 15 + (nrs - 1) * 8;
 export function plaatsIconen(
   lijnen: { van: Pixel; naar: Pixel; icoon: Pixel }[],
   pinnen: (Pixel & { nrs: number })[],
-  labels: Rechthoek[] = [],
+  labels: Vak[] = [],
 ): ([number, number] | null)[] {
-  const bezet = pinnen
-    .map(({ x, y, nrs }) => ({ x: x - halvePin(nrs), y: y - ICOON / 2, b: halvePin(nrs) * 2, h: ICOON }))
-    .concat(labels);
+  const bezet = pinnen.map(pinVak).concat(labels);
   return lijnen.map(({ van, naar, icoon }) => {
     const dx = naar.x - van.x;
     const dy = naar.y - van.y;

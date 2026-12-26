@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Route, Stop, Vervoermiddel } from '../data/types';
 import { VERVOER } from '../lib/opslag';
 import { usePlanner } from '../lib/planner';
-import { verplaats } from '../lib/route';
+import { metVervoer, verplaats } from '../lib/route';
 import { aantal } from '../lib/tekst';
 import { VervoerIcoon, VERVOERNAAM } from './Vervoer';
 import { Zoeken } from './Zoeken';
@@ -22,11 +22,7 @@ export function StopKnoppen({ route: { id, stops }, i }: { route: Route; i: numb
   const { zetStops } = usePlanner();
   const { naam, nachten } = stops[i];
   const zetNachten = (n: number) => zetStops(id, stops.map((s, j) => (j === i ? { ...s, nachten: n } : s)));
-  const zonder = () => {
-    // Het vervoer hoort bij de plek in de volgorde: de eerste stop blijft de aankomst.
-    const over = stops.filter((_, j) => j !== i);
-    zetStops(id, i === 0 ? over.map((s, j) => (j === 0 ? { ...s, vervoer: stops[0].vervoer } : s)) : over);
-  };
+  const zonder = () => zetStops(id, metVervoer(stops, stops.filter((_, j) => j !== i)));
   return (
     <div className="stop__knoppen">
       <div className="stop__nachten">
@@ -78,12 +74,11 @@ export function StopToevoegen({ route: { id, stops } }: { route: Route }) {
         label="Welke plaats wil je toevoegen?"
         begin={() => {}}
         kies={({ naam, streek, land, lat, lon }) => {
-          const vorige = stops[stops.length - 1].vervoer;
           const nieuw: Stop = {
             naam, wat: [streek, land].filter(Boolean).join(', '), nachten: 1, aanZee: false, lat, lon,
-            vervoer: vorige === 'vliegtuig' ? 'auto' : vorige,
+            vervoer: stops[stops.length - 1].vervoer,
           };
-          zetStops(id, [...stops, nieuw]);
+          zetStops(id, metVervoer(stops, [...stops, nieuw]));
           setOpen(false);
         }}
       />
