@@ -8,7 +8,7 @@ import { StopKnop } from '../components/StopKnop';
 import { Link, Navigate, useNavigate } from '../lib/nav';
 import { usePlanner } from '../lib/planner';
 import { maakPassend, planRoute, routeStatus } from '../lib/route';
-import { dagenTekst } from '../lib/tekst';
+import { duurTekst } from '../lib/tekst';
 
 export function MobielReisroute() {
   const { id } = useParams();
@@ -33,7 +33,7 @@ export function MobielReisroute() {
       />
       <header className="m-routekop">
         <h1>Reisroute {naam}</h1>
-        <span className="grijs">{dagenTekst(reis.dagen)}</span>
+        <span className="grijs">{duurTekst(reis.dagen)}</span>
         <RouteHerkomst route={route} />
         <Link to={`/locatie/${route.id}`} className="tekstlink">Kosten en activiteiten van {naam}</Link>
       </header>

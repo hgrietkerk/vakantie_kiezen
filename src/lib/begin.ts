@@ -18,8 +18,8 @@ export const laatsteVakantie = () => {
 };
 
 /**
- * Wie de app binnenkomt, begint op de kaart van de laatste vakantie, ook via een bewaard adres; zie
- * het overzicht. Herladen blijft op dezelfde pagina, net als een pagina die vanuit de app in een
+ * Wie de app binnenkomt, begint op de kaart: van de vakantie in het adres, of anders van de laatste
+ * (zie het overzicht). Herladen blijft op dezelfde pagina, net als een pagina die vanuit de app in een
  * nieuw tabblad wordt geopend.
  */
 export function beginOpKaart() {
@@ -32,6 +32,9 @@ export function beginOpKaart() {
   }
   // Na het wachtwoordscherm verwijst de pagina naar zichzelf; dat telt als binnenkomen.
   const vanuitApp = document.referrer.startsWith(location.origin + '/') && document.referrer !== location.href;
+  if (vanuitApp) return;
+  const vakantie = location.pathname.match(/^\/v\/[^/]+/)?.[0];
   // React Router leest de staat uit `usr`.
-  if (!vanuitApp) history.replaceState({ usr: { begin: true } }, '', '/');
+  if (vakantie) history.replaceState(null, '', vakantie);
+  else history.replaceState({ usr: { begin: true } }, '', '/');
 }

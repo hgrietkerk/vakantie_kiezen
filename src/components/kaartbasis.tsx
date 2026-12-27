@@ -1,4 +1,4 @@
-import { Marker, setWorkerUrl, type Map as Kaart, type StyleSpecification } from 'maplibre-gl';
+import { Marker, setWorkerUrl, type Map as Kaart, type ExpressionSpecification, type StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import werker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -10,8 +10,14 @@ setWorkerUrl(werker);
 
 export const STIJL = 'https://tiles.openfreemap.org/styles/liberty';
 
+const NAAM: ExpressionSpecification = ['coalesce', ['get', 'name:nl'], ['get', 'name:latin'], ['get', 'name']];
+
+/** Voor een kaart waar Amsterdam al een eigen label heeft. */
+export const stijlMetThuis = (_: StyleSpecification | undefined, stijl: StyleSpecification) =>
+  maakStijl(_, stijl, ['case', ['==', ['get', 'name'], 'Amsterdam'], '', NAAM]);
+
 /** De zee in de kleur van de app, Nederlandse namen, en geen winkels, haltes en wegnummers. */
-export function maakStijl(_: StyleSpecification | undefined, stijl: StyleSpecification): StyleSpecification {
+export function maakStijl(_: StyleSpecification | undefined, stijl: StyleSpecification, naam = NAAM): StyleSpecification {
   return {
     ...stijl,
     layers: stijl.layers
@@ -19,7 +25,7 @@ export function maakStijl(_: StyleSpecification | undefined, stijl: StyleSpecifi
       .map((l) =>
         l.id === 'water' && l.type === 'fill' ? { ...l, paint: { ...l.paint, 'fill-color': '#c6dfeb' } }
         : l.type === 'symbol' && ['place', 'water_name'].includes(l['source-layer'] ?? '')
-          ? { ...l, layout: { ...l.layout, 'text-field': ['coalesce', ['get', 'name:nl'], ['get', 'name:latin'], ['get', 'name']] } }
+          ? { ...l, layout: { ...l.layout, 'text-field': naam } }
           : l,
       ),
   };

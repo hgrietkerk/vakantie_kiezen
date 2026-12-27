@@ -8,7 +8,7 @@ import { NIVEAU, type Label, type Plek } from '../lib/plaatsen';
 import { usePlanner } from '../lib/planner';
 import { euro } from '../lib/tekst';
 import { Hart } from './Hart';
-import { maakStijl, Punt, STIJL, Zoomknoppen } from './kaartbasis';
+import { maakStijl, Punt, STIJL, stijlMetThuis, Zoomknoppen } from './kaartbasis';
 
 const AMSTERDAM = { lat: 52.37, lon: 4.9 };
 
@@ -90,9 +90,12 @@ export default function Wereldkaart({ klein, plek, volg, opKlik }: KaartProps) {
     const el = vak.current!;
     // De hele wereld past precies in de breedte, zoals in het ontwerp.
     const heleWereld = () => Math.log2(Math.max(el.clientWidth, 960) / 512);
-    const marge = klein ? 16 : { left: 380, right: 60, top: 40, bottom: 40 };
-    // Heeft de vakantie een gebied, dan past dat precies in beeld.
-    const minZoom = () => (klein ? 0 : (kader && k?.cameraForBounds(kader, { padding: marge })?.zoom) || heleWereld());
+    const marge = klein ? 12 : 0;
+    // Heeft de vakantie een gebied, dan kun je nog één stap verder uitzoomen dan dat gebied.
+    const minZoom = () => {
+      const zoom = klein || !kader ? undefined : k?.cameraForBounds(kader, { padding: marge })?.zoom;
+      return klein ? 0 : zoom === undefined ? heleWereld() : Math.max(heleWereld(), zoom - 1);
+    };
     let k: Kaart | undefined;
     try {
       k = new Kaart({
@@ -113,7 +116,7 @@ export default function Wereldkaart({ klein, plek, volg, opKlik }: KaartProps) {
       return;
     }
     k.setMinZoom(minZoom());
-    k.setStyle(STIJL, { transformStyle: maakStijl });
+    k.setStyle(STIJL, { transformStyle: klein ? maakStijl : stijlMetThuis });
     k.touchZoomRotate.disableRotation();
     k.keyboard.disableRotation();
     k.addControl(new AttributionControl({ compact: klein }), 'bottom-left');

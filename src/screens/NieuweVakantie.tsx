@@ -10,7 +10,7 @@ export function NieuweVakantie() {
   return (
     <VakantieFormulier
       kop="Nieuwe vakantie"
-      begin={{ naam: '', gebied: 'wereld', reis: { vertrek: '', speling: 1, dagen: 7, personen: leden.length } }}
+      begin={{ naam: '', gebied: 'wereld', reis: { vertrek: '', speling: 1, dagen: 8, personen: leden.length } }}
       bewaar={async (v) => {
         const id = await bewaar({ soort: 'vakantie', ...v });
         navigate(`/v/${id}`);

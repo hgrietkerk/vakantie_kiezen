@@ -41,7 +41,8 @@ export type Gebied = 'wereld' | 'europa' | LandId[];
 
 const EUROPA =
   'ad,al,at,ba,be,bg,by,ch,cy,cz,de,dk,ee,es,fi,fo,fr,gb,gg,gi,gr,hr,hu,ie,im,is,it,je,li,lt,lu,lv,mc,md,me,mk,mt,nl,no,pl,pt,ro,rs,se,si,sk,sm,ua,va,xk';
-const EUROPA_VAK: Kader = [-11, 35, 32, 70];
+/** Het deel waar de meeste landen liggen; IJsland en het hoge noorden vallen net buiten beeld. */
+const EUROPA_VAK: Kader = [-11, 35, 41, 62];
 
 export const isGebied = (x: unknown): x is Gebied =>
   x === 'wereld' || x === 'europa' ||
@@ -60,10 +61,11 @@ export function kaderVan(g: Gebied): Kader | null {
   if (g === 'wereld') return null;
   if (g === 'europa') return EUROPA_VAK;
   const vakken = g.map((l) => LANDEN[l].vak);
-  return [
-    Math.min(...vakken.map((v) => v[0])), Math.min(...vakken.map((v) => v[1])),
-    Math.max(...vakken.map((v) => v[2])), Math.max(...vakken.map((v) => v[3])),
-  ];
+  const zuid = Math.min(...vakken.map((v) => v[1]));
+  const noord = Math.max(...vakken.map((v) => v[3]));
+  // Bij meer landen mag er boven en onder een randje af, anders blijft de kaart te ver uitgezoomd.
+  const rand = g.length > 1 ? (noord - zuid) * 0.08 : 0;
+  return [Math.min(...vakken.map((v) => v[0])), zuid + rand, Math.max(...vakken.map((v) => v[2])), noord - rand];
 }
 
 /** Landcodes voor de zoekdienst; leeg voor de hele wereld. */

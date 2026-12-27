@@ -5,7 +5,7 @@ import { Link, useNavigate } from '../lib/nav';
 import { MAX_LANGS } from '../lib/opslag';
 import { usePlanner } from '../lib/planner';
 import { planRoute } from '../lib/route';
-import { bereikTekst, dagenTekst } from '../lib/tekst';
+import { bereikTekst, duurTekst } from '../lib/tekst';
 import { useMobiel } from '../lib/useMobiel';
 
 const UITLEG: Record<Bereik, (p: Plaats) => string> = {
@@ -73,7 +73,7 @@ export function PlaatsActies({ plaats: p }: { plaats: Plaats | Locatie }) {
                 <p>We houden de reisroute en reismethode aan zoals ingesteld.</p>
                 <small>
                   {route.stops.map((s) => s.naam).join(' – ')}
-                  {planRoute(route.stops).laatsteDag !== reis.dagen && `. Het aantal nachten passen we aan jullie reis van ${dagenTekst(reis.dagen)} aan.`}
+                  {planRoute(route.stops).laatsteDag !== reis.dagen && `. Het aantal nachten passen we aan jullie reis van ${duurTekst(reis.dagen)} aan.`}
                 </small>
               </div>
               <label className="langs">
