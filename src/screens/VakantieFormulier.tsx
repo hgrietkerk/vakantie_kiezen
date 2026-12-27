@@ -7,7 +7,7 @@ import { useGezin } from '../lib/gezin';
 import type { Vakantie } from '../lib/gezinnen';
 import { LAND_IDS, LANDEN, type Gebied, type LandId } from '../lib/gebied';
 import { MIN_DAGEN } from '../lib/opslag';
-import { aantal, dagenTekst, duurTekst, spelingTekst, vluchtPeriode } from '../lib/tekst';
+import { aantal, dagenTekst, duurTekst, nachtenTekst, spelingTekst, vluchtPeriode } from '../lib/tekst';
 
 interface Props {
   kop: string;
@@ -106,10 +106,10 @@ export function VakantieFormulier({ kop, begin, bewaar, knop, terug }: Props) {
           />
         </div>
         <div className="stapel-8">
-          <h2>Reisduur</h2>
+          <h2>Hoeveel nachten?</h2>
           <Keuze
             variant="vullend"
-            opties={[4, 7, 14, 21, 28].map((n) => ({ waarde: n, label: duurTekst(n) }))}
+            opties={[3, 7, 14, 21, 28].map((n) => ({ waarde: n + 1, label: n % 7 ? nachtenTekst(n) : aantal(n / 7, 'week', 'weken') }))}
             waarde={reis.dagen}
             kies={(dagen) => zet({ dagen })}
           />
@@ -117,9 +117,9 @@ export function VakantieFormulier({ kop, begin, bewaar, knop, terug }: Props) {
             waarde={reis.dagen}
             min={MIN_DAGEN}
             max={42}
-            tekst={dagenTekst(reis.dagen)}
-            minderLabel="Dag minder"
-            meerLabel="Dag meer"
+            tekst={duurTekst(reis.dagen)}
+            minderLabel="Nacht minder"
+            meerLabel="Nacht meer"
             zet={(dagen) => zet({ dagen })}
           />
         </div>
@@ -138,8 +138,8 @@ export function VakantieFormulier({ kop, begin, bewaar, knop, terug }: Props) {
         {reis.vertrek && (
           <div className="tip tip--4" aria-live="polite">
             <strong>{ver ? 'Vluchtdagen' : 'Reisdagen'}</strong>
+            <span>{duurTekst(reis.dagen)}, dus {dagenTekst(reis.dagen)} met de heen- en terugreis erbij</span>
             <span>Heen: {vluchtPeriode(reis, 0)}</span>
-            {/* De dag van vertrek telt mee als eerste dag. */}
             <span>Terug: {vluchtPeriode(reis, reis.dagen - 1)}</span>
             {ver && <span>Direct, of 1 overstap van maximaal 3 uur</span>}
           </div>

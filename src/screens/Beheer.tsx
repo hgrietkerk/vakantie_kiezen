@@ -8,7 +8,7 @@ import { useGezin } from '../lib/gezin';
 import { Link } from '../lib/nav';
 import { LIMIET } from '../lib/opslag';
 import { usePlanner } from '../lib/planner';
-import { aantal, dagenTekst, euro } from '../lib/tekst';
+import { aantal, duurTekst, euro } from '../lib/tekst';
 import { useMobiel } from '../lib/useMobiel';
 
 type Kolom = 'naam' | 'totaal' | 'stemmen';
@@ -216,7 +216,7 @@ export function Beheer() {
                     <td className="beheer__breed">{u ? euro(perPersoon(u)) : '–'}</td>
                     <td className="beheer__breed">{u ? euro(u.vlucht) : '–'}</td>
                     <td className="beheer__breed">
-                      {u ? `${dagenTekst(u.onderzoek.reis.dagen)}, ${aantal(u.onderzoek.reis.personen, 'persoon', 'personen')}` : '–'}
+                      {u ? `${duurTekst(u.onderzoek.reis.dagen)}, ${aantal(u.onderzoek.reis.personen, 'persoon', 'personen')}` : '–'}
                     </td>
                     <td className="beheer__stemmen">{stemmen[p.id].length}</td>
                     <td className="beheer__breed"><DoorKeuze plaats={p} /></td>

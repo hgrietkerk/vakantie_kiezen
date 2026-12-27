@@ -35,8 +35,8 @@ describe('maakPassend', () => {
 });
 
 it('beschrijft de status', () => {
-  expect(routeStatus(2)).toBe('Nog 2 dagen vrij');
-  expect(routeStatus(-1)).toBe('1 dag te veel');
+  expect(routeStatus(2)).toBe('Nog 2 nachten vrij');
+  expect(routeStatus(-1)).toBe('1 nacht te veel');
   expect(routeStatus(0)).toBe('De route past precies');
 });
 

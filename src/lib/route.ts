@@ -1,6 +1,6 @@
 import type { Stop, Vervoermiddel } from '../data/types';
 import { overlap, type Vak } from './labels';
-import { dagenTekst } from './tekst';
+import { nachtenTekst } from './tekst';
 
 export interface GeplandeStop extends Stop {
   nr: number;
@@ -19,8 +19,8 @@ export function planRoute(stops: Stop[]) {
 }
 
 export function routeStatus(over: number, past = 'De route past precies') {
-  if (over > 0) return `Nog ${dagenTekst(over)} vrij`;
-  if (over < 0) return `${dagenTekst(-over)} te veel`;
+  if (over > 0) return `Nog ${nachtenTekst(over)} vrij`;
+  if (over < 0) return `${nachtenTekst(-over)} te veel`;
   return past;
 }
 

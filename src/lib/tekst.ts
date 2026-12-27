@@ -10,8 +10,9 @@ export const aantal = (n: number, enkel: string, meer: string) => `${n} ${n === 
 export const stemmenTekst = (n: number) => aantal(n, 'stem', 'stemmen');
 export const dagenTekst = (n: number) => aantal(n, 'dag', 'dagen');
 export const spelingTekst = (n: number) => (n ? `± ${dagenTekst(n)}` : 'Exact');
-export const duurTekst = (dagen: number) =>
-  dagen % 7 ? dagenTekst(dagen) : aantal(dagen / 7, 'week', 'weken');
+export const nachtenTekst = (n: number) => aantal(n, 'nacht', 'nachten');
+/** De reisduur in nachten. Een reis is bewaard in dagen; vertrek- en terugreisdag tellen allebei mee. */
+export const duurTekst = (dagen: number) => nachtenTekst(dagen - 1);
 
 export const bereikTekst = (bereik: Bereik, { naam, land }: Pick<Plaats, 'naam' | 'land'>) =>
   ({ stad: `Alleen ${naam}`, regio: `Regio rond ${naam}`, land: `Het hele land: ${land}` })[bereik];

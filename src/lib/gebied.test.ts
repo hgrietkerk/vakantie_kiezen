@@ -21,7 +21,12 @@ it('beschrijft het gebied', () => {
   expect(gebiedTekst(['nl'])).toBe('Nederland');
   expect(landcodes(['fr', 'fr-noord', 'nl'])).toBe('fr,nl');
   expect(landcodes('wereld')).toBe('');
-  expect(kaderVan(['nl', 'be'])).toEqual([2.5, 49.4, 7.3, 53.6]);
+  expect(kaderVan(['nl'])).toEqual([3.3, 50.7, 7.3, 53.6]);
+  // Bij meer landen gaat er boven en onder een randje af.
+  const [west, zuid, oost, noord] = kaderVan(['nl', 'be'])!;
+  expect([west, oost]).toEqual([2.5, 7.3]);
+  expect(zuid).toBeCloseTo(49.74);
+  expect(noord).toBeCloseTo(53.26);
   expect(kaderVan('wereld')).toBeNull();
 });
 

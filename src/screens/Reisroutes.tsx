@@ -5,7 +5,7 @@ import type { Route } from '../data/types';
 import { Link } from '../lib/nav';
 import { usePlanner } from '../lib/planner';
 import { planRoute, routeStatus } from '../lib/route';
-import { aantal, dagenTekst, euro, stemmenTekst } from '../lib/tekst';
+import { aantal, duurTekst, euro, stemmenTekst } from '../lib/tekst';
 
 function RouteKolom({ route }: { route: Route }) {
   const { reis, plaatsen } = usePlanner();
@@ -52,7 +52,7 @@ function RouteKolom({ route }: { route: Route }) {
           </div>
         </div>
         <div className="tussen routekolom__onder">
-          <strong>{routeStatus(reis.dagen - laatsteDag, `Past in ${dagenTekst(reis.dagen)}`)}</strong>
+          <strong>{routeStatus(reis.dagen - laatsteDag, `Past in ${duurTekst(reis.dagen)}`)}</strong>
           <Link to={`/routes/${route.id}`} className="knop">Bekijk en pas aan</Link>
         </div>
       </div>
@@ -71,7 +71,7 @@ export function Reisroutes() {
         <h1 className="titel">Reisroutes vergelijken</h1>
         <span className="grijs">
           {routes.length
-            ? `Elke favoriet heeft een eigen route van maximaal ${dagenTekst(reis.dagen)}.`
+            ? `Elke favoriet heeft een eigen route van maximaal ${duurTekst(reis.dagen)}.`
             : 'Er zijn nog geen reisroutes. Laat een plaats uitzoeken, dan komt hier een voorstel.'}
         </span>
       </div>
