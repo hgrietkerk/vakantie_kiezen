@@ -1,5 +1,5 @@
 import type { Bereik, Gezinslid, Niveau, Plaats, PostId, Reis, Stop, Vervoermiddel } from '../data/types';
-import { NIVEAUS, type Uitslag, type Uitzoekstand } from './uitslag';
+import { NIVEAUS, type Uitslag, type Uitzoekstand, type Zoekvraag } from './uitslag';
 
 // Gedeeld door de app en de Netlify-functie: wat er wordt opgeslagen en welke
 // wijzigingen zijn toegestaan. Importeer hier geen afbeeldingen of React.
@@ -44,7 +44,7 @@ export type Wijziging =
   | { soort: 'reis'; reis: Reis }
   | { soort: 'plaats'; plaats: Plaats }
   | { soort: 'plaatsWeg'; ids: string[] }
-  | { soort: 'uitzoeken'; id: string; bereik: Bereik; langs?: string }
+  | ({ soort: 'uitzoeken'; id: string } & Zoekvraag)
   | { soort: 'niveau'; id: string; post: PostId; niveau: Niveau }
   /** null: weer met de keuzes per plaats. */
   | { soort: 'vergelijk'; niveau: Niveau | null }
@@ -76,7 +76,7 @@ export function pasToe(o: Opslag, w: Wijziging): Opslag {
       };
     }
     case 'uitzoeken':
-      return { ...o, uitzoeken: { ...o.uitzoeken, [w.id]: { stand: 'bezig', sinds: new Date().toISOString(), bereik: w.bereik, langs: w.langs } } };
+      return { ...o, uitzoeken: { ...o.uitzoeken, [w.id]: { stand: 'bezig', sinds: new Date().toISOString(), bereik: w.bereik, langs: w.langs, wens: w.wens } } };
     case 'niveau':
       return { ...o, niveaus: { ...o.niveaus, [w.id]: { ...o.niveaus[w.id], [w.post]: w.niveau } } };
     case 'vergelijk':
@@ -158,8 +158,12 @@ export function leesWijziging(x: unknown): Wijziging | null {
         : null;
     case 'uitzoeken':
       if (!isPlaatsId(x.id) || !isBereik(x.bereik)) return null;
-      if (x.langs === undefined) return { soort: 'uitzoeken', id: x.id, bereik: x.bereik };
-      return isTekst(x.langs, MAX_LANGS) ? { soort: 'uitzoeken', id: x.id, bereik: x.bereik, langs: x.langs } : null;
+      if (![x.langs, x.wens].every((t) => t === undefined || isTekst(t, MAX_LANGS))) return null;
+      return {
+        soort: 'uitzoeken', id: x.id, bereik: x.bereik,
+        ...(x.langs !== undefined && { langs: x.langs as string }),
+        ...(x.wens !== undefined && { wens: x.wens as string }),
+      };
     case 'niveau':
       return isPlaatsId(x.id) && isPost(x.post) && isNiveau(x.niveau)
         ? { soort: 'niveau', id: x.id, post: x.post, niveau: x.niveau }

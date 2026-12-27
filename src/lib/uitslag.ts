@@ -10,6 +10,8 @@ export interface Uitslag {
   bereik?: Bereik;
   /** Plekken waar het gezin langs wilde. */
   langs?: string;
+  /** Wat het gezin bij opnieuw doorrekenen wilde veranderen aan de ingestelde route. */
+  wens?: string;
   reisplan?: string;
   soort: string;
   activiteiten: { naam: string; type: Categorie; tekst: string; toelichting?: string; foto?: string; prijs?: number }[];
@@ -33,7 +35,16 @@ export interface Uitslag {
   bronnen: Bron[];
 }
 
-export type Uitzoekstand = { stand: 'bezig'; sinds: string; bereik: Bereik; langs?: string; betaalwijze?: Betaalwijze; begonnen?: boolean } | { stand: 'mislukt'; reden: string };
+/** Wat het gezin vraagt bij het uitzoeken. */
+export interface Zoekvraag {
+  bereik: Bereik;
+  /** Plekken waar het gezin bij een nieuwe route langs wil. */
+  langs?: string;
+  /** Aanwezig als de ingestelde route moet blijven; leeg als het gezin verder niets wil veranderen. */
+  wens?: string;
+}
+
+export type Uitzoekstand = ({ stand: 'bezig'; sinds: string; betaalwijze?: Betaalwijze; begonnen?: boolean } & Zoekvraag) | { stand: 'mislukt'; reden: string };
 
 /** Een achtergrondfunctie stopt na 15 minuten; daarna komt er geen antwoord meer. */
 const MAX_DUUR_MS = 16 * 60_000;
@@ -96,6 +107,7 @@ export function maakLocatie(p: Plaats, u: Uitslag, keuzes: Partial<Record<PostId
       reis: u.reis,
       bereik: u.bereik,
       langs: u.langs,
+      wens: u.wens,
       reisplan: u.reisplan,
       heeftRoute: !!u.route?.length,
       stopuitleg: u.stopuitleg,
