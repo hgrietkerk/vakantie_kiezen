@@ -18,10 +18,11 @@ export function planRoute(stops: Stop[]) {
   return { lijst, laatsteDag: dag };
 }
 
-export function routeStatus(over: number, past = 'De route past precies') {
+/** Leeg als de route precies past. */
+export function routeStatus(over: number) {
   if (over > 0) return `Nog ${nachtenTekst(over)} vrij`;
   if (over < 0) return `${nachtenTekst(-over)} te veel`;
-  return past;
+  return '';
 }
 
 /**

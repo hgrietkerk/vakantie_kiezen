@@ -292,8 +292,6 @@ img.foto--mobiel { height: 200px; }
 .melding { position: fixed; z-index: 4; left: 50%; bottom: 76px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: var(--hoek); background: var(--inkt); color: var(--wit); }
 
 /* Reisroutes */
-.route__kop { gap: 16px 32px; }
-.reisduur { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .status { min-height: 46px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--vlak); border-radius: var(--hoek); }
 .status strong { font-size: 18px; font-weight: 700; }
 .nummer { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--inkt); color: var(--wit); display: grid; place-items: center; font-size: 14px; font-weight: 700; }
