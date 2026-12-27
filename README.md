@@ -84,7 +84,7 @@ Het weer komt van [Open-Meteo](https://open-meteo.com): het gemiddelde van de re
 jaar, zie `src/lib/weer.ts`. De browser vraagt het zelf op, zonder sleutel. Gratis voor niet-commercieel
 gebruik; de bronvermelding onder de blokjes is verplicht.
 
-## Beheer
+## Overzicht reisdoelen
 
 Op `/beheer` staan alle plaatsen met hun kosten. Iedereen kan er de naam van een plaats wijzigen; krijgt die de naam van
 het land, dan wordt het een reis door het hele land. De beheerder van het
@@ -96,7 +96,7 @@ Bij een rondreis kan het gezin invullen waar het langs wil, ook in een ander lan
 Is er al een route, dan rekent “Zoek opnieuw uit” de ingestelde route door, met dezelfde stops en hetzelfde vervoer; wat het gezin
 verder wil veranderen kan erbij. De uitkomst vervangt daarna de aangepaste route.
 
-Bij het uitzoeken hoort een route: de stops met nachten, plek en vervoer. Die staat op de kaart bij Reisroutes.
+Bij het uitzoeken hoort een route: de stops met nachten, plek en vervoer. Die staat op de kaart bij Vergelijken reisroutes.
 Past iemand hem aan, dan wordt de eigen versie bewaard naast het voorstel; de kosten rekenen met het voorstel.
 
 ## Nog niet af

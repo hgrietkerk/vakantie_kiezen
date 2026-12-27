@@ -42,8 +42,8 @@ function Kop({ tab }: { tab: Tab }) {
       <LinkBuiten to="/" className="kop__naam" title="Alle vakanties">Vakantiekiezer</LinkBuiten>
       <nav className="kop__nav">
         <Link to="/" aria-current={actief('kaart')}>Kaart</Link>
-        <Link to="/routes" aria-current={actief('routes')}>Reisroutes</Link>
-        <Link to="/beheer" aria-current={actief('beheer')}>Beheer</Link>
+        <Link to="/beheer" aria-current={actief('beheer')}>Overzicht reisdoelen</Link>
+        <Link to="/routes" aria-current={actief('routes')}>Vergelijken reisroutes</Link>
       </nav>
       <Link to="/instellingen" className="kop__reis">
         <strong>{vakantie.naam}</strong>
@@ -83,8 +83,8 @@ export function MobielScherm({ titel, tab, children }: Props) {
       <main className="vol">{children}</main>
       <nav className="ondernav">
         <Link to="/" aria-current={actief('kaart')}>Kaart</Link>
+        <Link to="/beheer" aria-current={actief('beheer')}>Reisdoelen</Link>
         <Link to="/routes" aria-current={actief('routes')}>Reisroutes</Link>
-        <Link to="/beheer" aria-current={actief('beheer')}>Beheer</Link>
       </nav>
     </div>
   );

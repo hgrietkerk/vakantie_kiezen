@@ -74,9 +74,9 @@ function DoorKeuze({ plaats: p }: { plaats: Plaats }) {
 
 function Scherm({ children }: { children: ReactNode }) {
   return useMobiel() ? (
-    <MobielScherm titel="Beheer" tab="beheer"><div className="inhoud m-beheer">{children}</div></MobielScherm>
+    <MobielScherm titel="Overzicht reisdoelen" tab="beheer"><div className="inhoud m-beheer">{children}</div></MobielScherm>
   ) : (
-    <Pagina titel="Beheer" tab="beheer">{children}</Pagina>
+    <Pagina titel="Overzicht reisdoelen" tab="beheer">{children}</Pagina>
   );
 }
 
@@ -127,7 +127,7 @@ export function Beheer() {
   return (
     <Scherm>
       <div className="stapel-4">
-        <h1 className="titel">Beheer</h1>
+        <h1 className="titel">Overzicht reisdoelen</h1>
         <span className="grijs">
           {plaatsen.length ? 'Alle gekozen plaatsen. Klik op een plaats voor alle details.' : 'Nog geen plaatsen. Voeg er een toe op de kaart.'}
         </span>

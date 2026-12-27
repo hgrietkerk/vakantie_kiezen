@@ -69,6 +69,14 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 
 .kop__gezin .ik { background: var(--inkt); color: var(--wit); }
 
+/* Op een laptop past alles net op een regel. */
+@media (min-width: 1340px) and (max-width: 1480px) {
+  .kop { column-gap: 18px; }
+  .kop__nav, .kop__reis { font-size: 14px; }
+  .kop__nav { gap: 16px; }
+  .kop__reis { column-gap: 10px; padding-inline: 12px; }
+}
+
 /* Knoppen en velden */
 .knop { min-height: 46px; padding: 0 18px; background: var(--wit); color: var(--inkt); border: var(--lijn); border-radius: var(--hoek); font: 600 15px var(--letter); display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
 .knop--accent, .knop--accent:hover { background: var(--accent); border-color: var(--accent); color: var(--wit); }

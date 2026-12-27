@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Stop } from '../data/types';
 import { lijnNaar, schikPassend, type Labelplek, type Lijn } from '../lib/labels';
 import { maakLijnen, maakPinnen, pinVak, plaatsIconen, spreidPinnen } from '../lib/route';
-import { dagenTekst } from '../lib/tekst';
+import { nachtenTekst } from '../lib/tekst';
 import { maakStijl, Punt, STIJL, Zoomknoppen } from './kaartbasis';
 import { VervoerIcoon, VERVOERNAAM } from './Vervoer';
 
@@ -16,7 +16,7 @@ export interface RoutekaartProps {
 interface Pinplek {
   /** Null als er geen plek voor het label is; na inzoomen wel. */
   plek: Labelplek | null;
-  /** Zonder dagen. */
+  /** Zonder nachten. */
   kort: boolean;
   /** Waar het lijntje naar het label eindigt. */
   eind: { x: number; y: number } | null;
@@ -124,6 +124,8 @@ export default function Routekaart({ stops, vast }: RoutekaartProps) {
       // De kaart zet ze niet altijd in de volgorde van de pinnen.
       const elementen = [...el.querySelectorAll<HTMLElement>('[data-pin]')];
       const teksten = pinnen.map((p) => elementen.find((e) => e.dataset.pin === p.naam)!);
+      // Bij het verlaten van de pagina kunnen de pinnen al weg zijn.
+      if (teksten.includes(undefined!)) return;
       const schikMet = (kort: boolean) => {
         const punten = opKaart.map(({ x, y }, i) => {
           teksten[i].classList.toggle('routepin__label--kort', kort);
@@ -135,7 +137,7 @@ export default function Routekaart({ stops, vast }: RoutekaartProps) {
         );
         return { kort, punten, labels };
       };
-      // Op een volle of kleine kaart alleen de namen; de dagen staan ook in de lijst.
+      // Op een volle of kleine kaart alleen de namen; de nachten staan ook in de lijst.
       let indeling = schikMet(false);
       if (indeling.labels.includes(null)) indeling = schikMet(true);
       const { kort, punten, labels } = indeling;
@@ -185,7 +187,7 @@ export default function Routekaart({ stops, vast }: RoutekaartProps) {
                     style={plek ? { left: plek.dx, top: plek.dy } : { visibility: 'hidden' }}
                   >
                     <strong>{p.naam}</strong>
-                    <small>{dagenTekst(p.dagen)}</small>
+                    <small>{nachtenTekst(p.nachten)}</small>
                   </span>
                 </span>
               </Punt>
