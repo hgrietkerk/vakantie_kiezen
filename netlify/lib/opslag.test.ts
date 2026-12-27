@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { gebruikt, neemBeurt } from './opslag.mts';
+import { LIMIET, type Betaalwijze } from '../../src/lib/opslag';
+import { gebruikt, neemBeurt as neemBeurtMet } from './opslag.mts';
 
 const sleutels = vi.hoisted(() => new Set<string>());
 vi.mock('@netlify/blobs', () => ({
@@ -16,6 +17,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+const neemBeurt = (wijze: Betaalwijze, gezin: { id: string; max: number }, limiet = LIMIET[wijze]) => neemBeurtMet(wijze, gezin, limiet);
 const eerste = { id: 'eerste', max: 0 };
 const neem = async (dag: string, keer: number) => {
   vi.setSystemTime(`${dag}T12:00:00Z`);
@@ -43,4 +45,12 @@ it('geeft andere gezinnen een eigen maximum per maand', async () => {
   await neem('2027-02-01', 10);
   expect(await neemBeurt('netlify', ander)).toBe('dag');
   expect(await gebruikt(ander)).toBe(0);
+});
+
+it('houdt zich aan een ingesteld maximum', async () => {
+  vi.setSystemTime('2027-01-01T12:00:00Z');
+  const krap = { dag: 1, maand: 5 };
+  expect(await neemBeurt('eigen', eerste, krap)).toBe(null);
+  expect(await neemBeurt('eigen', eerste, krap)).toBe('dag');
+  expect(await neemBeurt('eigen', eerste, { dag: 5, maand: 1 })).toBe('maand');
 });

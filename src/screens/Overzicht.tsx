@@ -77,7 +77,7 @@ export function Overzicht() {
           </div>
           <div className="knoppen">
             <Link to="/gezin" className="knop">Gezin aanpassen</Link>
-            {hoofdbeheerder && <Link to="/gezinnen" className="knop">Gezinnen beheren</Link>}
+            {hoofdbeheerder && <Link to="/app-beheer" className="knop">App beheren</Link>}
           </div>
         </section>
       </main>

@@ -22,6 +22,27 @@ export function bewaarCode(code: string) {
   }
 }
 
+const BEHEER_SLEUTEL = 'vakantiekiezer-beheer';
+let beheer: string | null = null;
+
+/** Het bewijs dat op dit tabblad de pincode van het beheer is ingevuld. */
+const beheerbewijs = () => {
+  if (beheer !== null) return beheer;
+  try {
+    return sessionStorage.getItem(BEHEER_SLEUTEL) ?? '';
+  } catch {
+    return '';
+  }
+};
+export function bewaarBeheerbewijs(bewijs: string) {
+  beheer = bewijs;
+  try {
+    sessionStorage.setItem(BEHEER_SLEUTEL, bewijs);
+  } catch {
+    // Blijft in het geheugen.
+  }
+}
+
 /** Komt langs als de server de gezinscode niet (meer) accepteert. */
 export const CODE_NODIG = 'gezinscode-nodig';
 
@@ -33,6 +54,7 @@ export async function api(pad: string, { inhoud, lid }: { inhoud?: unknown; lid?
     headers: {
       ...(code && { 'x-gezinscode': code }),
       ...(lid && { 'x-lid': lid }),
+      ...(beheerbewijs() && { 'x-beheer': beheerbewijs() }),
       ...(inhoud !== undefined && { 'content-type': 'application/json' }),
     },
     body: inhoud === undefined ? undefined : JSON.stringify(inhoud),

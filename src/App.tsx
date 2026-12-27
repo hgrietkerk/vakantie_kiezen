@@ -5,9 +5,9 @@ import { useGezin } from './lib/gezin';
 import { Navigate as NavigateBinnen } from './lib/nav';
 import { PlannerProvider } from './lib/planner';
 import { useMobiel } from './lib/useMobiel';
+import { AppBeheer } from './screens/AppBeheer';
 import { Beheer } from './screens/Beheer';
 import { Gezin } from './screens/Gezin';
-import { Gezinnen } from './screens/Gezinnen';
 import { Instellingen } from './screens/Instellingen';
 import { Kaart } from './screens/Kaart';
 import { Locatie } from './screens/Locatie';
@@ -50,14 +50,14 @@ export function App() {
     window.scrollTo(0, 0);
   }, [pathname]);
 
-  const { ik, hoofdbeheerder } = useGezin();
+  const { ik, hoofdgezin } = useGezin();
   if (!ik) return <Gezin poort />;
   return (
     <Routes>
       <Route path="/" element={<Overzicht />} />
       <Route path="/nieuw" element={<NieuweVakantie />} />
       <Route path="/gezin" element={<Gezin />} />
-      {hoofdbeheerder && <Route path="/gezinnen" element={<Gezinnen />} />}
+      {hoofdgezin && <Route path="/app-beheer" element={<AppBeheer />} />}
       <Route path="/v/:vakantie/*" element={<VakantieSchermen />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -1,14 +1,16 @@
 import type { Store } from '@netlify/blobs';
 import type { Context } from '@netlify/functions';
 import type { Reis } from '../../src/data/types';
-import { EERSTE_GEZIN, EERSTE_VAKANTIE, isId, leesCode, STANDAARD_MAX, type Gezin, type Lid, type Vakantie } from '../../src/lib/gezinnen';
+import { EERSTE_GEZIN, EERSTE_VAKANTIE, isId, leesCode, STANDAARD_MAX, type Gezin, type GezinRegel, type Lid, type Vakantie } from '../../src/lib/gezinnen';
 import { STANDAARD_REIS } from '../../src/lib/opslag';
-import { algemeneOpslag, gezinsopslag, vakantieopslag } from './opslag.mts';
+import { algemeneOpslag, gebruikt, gezinsopslag, vakantieopslag } from './opslag.mts';
 
 // In de store met gezinnen:
 //   gezinnen/<gezin>             naam, leden, code en maximum
 //   codes/<code>                 het gezin dat bij een code hoort
 //   vakanties/<gezin>/<vakantie> naam en gebied
+//   appbeheer                    de pincode, zie pincode.mts
+//   limieten                     hoeveel er per betaalwijze uitgezocht mag worden
 
 export const leesGezin = (store: Store, id: string) => store.get(`gezinnen/${id}`, { type: 'json' }) as Promise<Gezin | null>;
 
@@ -93,6 +95,22 @@ export async function leesVakanties(context: Context, gezin: string): Promise<Va
   const { blobs } = await store.list({ prefix: `vakanties/${gezin}/` });
   const lijst = await Promise.all(blobs.map(({ key }) => store.get(key, { type: 'json' }) as Promise<Vakantie | null>));
   return lijst.filter((v) => v !== null);
+}
+
+/** Alle gezinnen, voor het beheer van de app. */
+export async function alleGezinnen(context: Context): Promise<GezinRegel[]> {
+  const store = gezinsopslag(context);
+  const { blobs } = await store.list({ prefix: 'gezinnen/' });
+  const lijst = await Promise.all(
+    blobs.map(async ({ key }): Promise<GezinRegel | null> => {
+      const gezin = await leesGezin(store, key.split('/')[1]);
+      if (!gezin) return null;
+      const [aantal, vakanties] = await Promise.all([gebruikt(gezin), leesVakanties(context, gezin.id)]);
+      return { ...gezin, hoofdgezin: gezin.id === EERSTE_GEZIN, gebruikt: aantal, vakanties: vakanties.map((v) => v.naam) };
+    }),
+  );
+  return lijst.filter((g) => g !== null)
+    .sort((a, b) => Number(b.hoofdgezin) - Number(a.hoofdgezin) || a.naam.localeCompare(b.naam, 'nl'));
 }
 
 /** De reis en het aantal plaatsen, voor het overzicht. */
