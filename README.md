@@ -86,7 +86,7 @@ gebruik; de bronvermelding onder de blokjes is verplicht.
 
 ## Overzicht reisdoelen
 
-Op `/beheer` staan alle plaatsen met hun kosten. Iedereen kan er de naam van een plaats wijzigen; krijgt die de naam van
+Op `/beheer` staan alle plaatsen met hun kosten en het aantal locaties op de route. Iedereen kan er de naam van een plaats wijzigen; krijgt die de naam van
 het land, dan wordt het een reis door het hele land. De beheerder van het
 gezin kan er meer plaatsen tegelijk verwijderen.
 

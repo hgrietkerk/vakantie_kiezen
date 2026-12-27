@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Stop } from '../data/types';
-import { maakLijnen, maakPassend, maakPinnen, metVervoer, plaatsIconen, planRoute, routeStatus, spreidPinnen, verplaats } from './route';
+import { maakLijnen, maakPassend, maakPinnen, telLocaties, metVervoer, plaatsIconen, planRoute, routeStatus, spreidPinnen, verplaats } from './route';
 
 const cr = [['San José', 1], ['La Fortuna', 4], ['Monteverde', 3], ['Santa Teresa', 6], ['Uvita', 4]].map(([naam, n]) => ({
   naam: String(naam), wat: '', nachten: Number(n), aanZee: false,
@@ -55,6 +55,9 @@ it('laat de aankomst per vliegtuig en de rit ertussen per trein', () => {
 it('voegt een plaats waar je terugkomt samen tot één pin', () => {
   const rondje = [stop('A', 0, 0, 'vliegtuig', 4), stop('B', 10, 10, 'trein', 3), stop('A', 0, 0, 'bus', 2)];
   expect(maakPinnen(rondje).map((p) => [p.naam, p.nrs, p.nachten])).toEqual([['A', [1, 3], 6], ['B', [2], 3]]);
+  // Terugkomen telt niet als een nieuwe locatie.
+  expect(telLocaties(rondje)).toEqual({ locaties: 2, gemiddeld: 4.5 });
+  expect(telLocaties([])).toEqual({ locaties: 0, gemiddeld: 0 });
   const [heen, terug] = maakLijnen(rondje);
   expect([heen.vervoer, terug.vervoer]).toEqual(['trein', 'bus']);
   expect(heen.icoon[0]).toBeCloseTo(4.2);
