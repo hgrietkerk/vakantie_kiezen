@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import type { Bereik, Gezinslid, Locatie, Niveau, Plaats, PostId, Reis, Route, Stop } from '../data/types';
+import type { Gezinslid, Locatie, Niveau, Plaats, PostId, Reis, Route, Stop } from '../data/types';
 import { GEZIN, STANDAARD_REIS, type Betaalwijze } from './opslag';
-import { allesOp, isBezig, maakLocatie } from './uitslag';
+import { allesOp, isBezig, maakLocatie, type Zoekvraag } from './uitslag';
 import { useOpslag, type Fout } from './useOpslag';
 
 interface Planner {
@@ -22,7 +22,7 @@ interface Planner {
   /** Wijzigt de naam, de plek of wie de plaats heeft toegevoegd. */
   wijzigPlaats: (id: string, deel: Partial<Omit<Plaats, 'id'>>) => void;
   verwijder: (ids: string[]) => void;
-  zoekUit: (id: string, bereik: Bereik, langs?: string) => void;
+  zoekUit: (id: string, vraag: Zoekvraag) => void;
   /** Kiest voor het hele gezin hoe eenvoudig of luxe een kostenpost wordt. */
   kiesNiveau: (id: string, post: PostId, niveau: Niveau) => void;
   /** Het niveau waarop alle plaatsen worden doorgerekend; null als de keuzes per plaats gelden. */
@@ -94,7 +94,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         ik && wijzig({ soort: 'plaats', plaats: { id, naam, land, lat, lon, door: ik } }),
       wijzigPlaats: (id, deel) => wijzig({ soort: 'plaats', plaats: { ...opslag.plaatsen[id], ...deel } }),
       verwijder: (ids) => wijzig({ soort: 'plaatsWeg', ids }),
-      zoekUit: (id, bereik, langs) => wijzig({ soort: 'uitzoeken', id, bereik, langs }),
+      zoekUit: (id, vraag) => wijzig({ soort: 'uitzoeken', id, ...vraag }),
       kiesNiveau: (id, post, niveau) => wijzig({ soort: 'niveau', id, post, niveau }),
       vergelijk: vergelijk ?? null,
       zetVergelijk: (niveau) => wijzig({ soort: 'vergelijk', niveau }),

@@ -1,8 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { Bereik, Bron, Kostendetails, Plaats, PostId, Reis, Stop, StopUitleg } from '../../src/data/types';
 import { leesStop, VERVOER, type Betaalwijze } from '../../src/lib/opslag';
+import { maakPassend } from '../../src/lib/route';
 import { datum } from '../../src/lib/tekst';
-import type { Uitslag } from '../../src/lib/uitslag';
+import type { Uitslag, Zoekvraag } from '../../src/lib/uitslag';
 import { eigenSleutel } from './opslag.mts';
 
 const MODEL = 'claude-opus-5-6';
@@ -113,19 +114,54 @@ const REIS_PER_BEREIK: Record<Bereik, (p: Plaats) => string> = {
     `Ze maken een rondreis door heel ${p.land || p.naam}${p.land ? ` en komen daarbij ook in ${p.naam}` : ''}. Kies een route die in de reisduur past. Neem de extra kosten van de grote afstanden mee, zoals binnenlandse vluchten, een huurauto die ze elders inleveren of lange treinreizen.`,
 };
 
-/** Het gezin typt dit zelf, dus het blijft tussen aanhalingstekens op één regel. */
+/** Tekst van het gezin zelf blijft tussen aanhalingstekens op één regel. */
+const citaat = (t: string) => `"${t.replace(/["\s]+/g, ' ').trim()}"`;
+
 const langsTekst = (langs: string) => `
-Het gezin wil in elk geval langs deze plekken: "${langs.replace(/["\s]+/g, ' ').trim()}".
+Het gezin wil in elk geval langs deze plekken: ${citaat(langs)}.
 Neem ze op in het reisplan en de route, als plaats om te slapen of als dagtocht, ook als ze in een andere streek of een ander land liggen. Ze gaan voor op andere stops. Reken het extra vervoer en de extra vluchten mee. Past een plek echt niet in de reisduur, laat die dan weg en noem dat in het reisplan.`;
 
-function vraag(p: Plaats, r: Reis, bereik: Bereik, langs?: string) {
+/** Wat het gezin zelf al heeft ingesteld. */
+export interface Ingesteld {
+  route: Stop[];
+  /** Namen van de gekozen activiteiten. */
+  activiteiten: string[];
+}
+
+function routeTekst({ route, activiteiten }: Ingesteld, nachten: number, wens?: string) {
+  const stops = route.map((s, i) =>
+    `${i + 1}. ${citaat(s.naam)} (${s.lat.toFixed(2)}, ${s.lon.toFixed(2)}), ${s.nachten} ${s.nachten === 1 ? 'nacht' : 'nachten'}, erheen met: ${s.vervoer}`);
+  return `Het gezin heeft de route zelf ingesteld. Reken precies deze route door, met dezelfde plaatsen, namen, volgorde en vervoermiddelen:
+${stops.join('\n')}
+Voeg geen plaatsen toe en laat er geen weg, behalve als de wens hieronder daarom vraagt. Samen moeten het ${nachten} nachten zijn. Klopt dat niet, verleng of verkort dan de verblijven waar dat het best past.${
+    wens ? `
+Het gezin wil dit nog veranderen of toevoegen: ${citaat(wens)}.
+Verwerk die wens in het reisplan en de route, ook als het om een ander land gaat. Laat de rest van de route zoveel mogelijk gelijk. Kan iets echt niet binnen de reisduur, laat het dan weg en noem dat in het reisplan.` : ''}${
+    activiteiten.length ? `
+Het gezin koos deze activiteiten: ${activiteiten.map(citaat).join(', ')}. Neem ze weer op, met precies dezelfde naam, tenzij ze niet meer bij de route passen.` : ''}`;
+}
+
+export function vraag(p: Plaats, r: Reis, { bereik, langs, wens }: Zoekvraag, ingesteld?: Ingesteld) {
   const dag = (n: number) => datum(r.vertrek, n, { day: 'numeric', month: 'long', year: 'numeric' });
   const waar = p.land ? `${p.naam} in ${p.land} (${p.lat.toFixed(2)}, ${p.lon.toFixed(2)})` : p.naam;
-  return `Zoek deze vakantie uit: ${waar}. ${REIS_PER_BEREIK[bereik](p)}${langs ? langsTekst(langs) : ''}
+  const plan = ingesteld ? routeTekst(ingesteld, r.dagen - 1, wens) : `${REIS_PER_BEREIK[bereik](p)}${langs || wens ? langsTekst((langs || wens)!) : ''}`;
+  return `Zoek deze vakantie uit: ${waar}. ${plan}
 Reis: ${r.personen} personen, van ${dag(0)} tot en met ${dag(r.dagen - 1)} (${r.dagen} dagen en ${r.dagen - 1} nachten), vertrek met ${r.speling} dagen speling, vanaf Amsterdam. Hooguit één overstap van maximaal 3 uur.`;
 }
 
-type Antwoord = Omit<Uitslag, 'op' | 'reis' | 'bereik' | 'langs' | 'kosten' | 'fotos' | 'route' | 'stopuitleg'> & {
+/** Houdt de ingestelde route aan. Zonder wens mogen alleen de nachten en de omschrijving anders zijn. */
+export function volgRoute(gevonden: Stop[], eigen: Stop[], dagen: number, wens?: string): Stop[] {
+  if (wens) {
+    return gevonden.map((s) => {
+      const zelfde = eigen.find((e) => e.naam === s.naam);
+      return zelfde ? { ...s, lat: zelfde.lat, lon: zelfde.lon } : s;
+    });
+  }
+  const gelijk = gevonden.length === eigen.length && gevonden.every((s, i) => s.naam === eigen[i].naam);
+  return gelijk ? eigen.map((e, i) => ({ ...e, nachten: gevonden[i].nachten, wat: gevonden[i].wat })) : maakPassend(eigen, dagen);
+}
+
+type Antwoord = Omit<Uitslag, 'op' | 'reis' | 'bereik' | 'langs' | 'wens' | 'kosten' | 'fotos' | 'route' | 'stopuitleg'> & {
   route: (StopUitleg & { naam: string })[];
   kosten: Record<PostId, Kostendetails['niveaus'] & { bronnen: Bron[] }>;
   fotos: string[];
@@ -134,12 +170,14 @@ type Antwoord = Omit<Uitslag, 'op' | 'reis' | 'bereik' | 'langs' | 'kosten' | 'f
 const geldig = (n: unknown, max: number) => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= max;
 
 /** Laat Claude een plaats uitzoeken. Gooit een fout als er geen bruikbaar antwoord komt. */
-export async function zoekUit(plaats: Plaats, reis: Reis, bereik: Bereik, langs?: string, betaalwijze?: Betaalwijze): Promise<Uitslag> {
+export async function zoekUit(
+  plaats: Plaats, reis: Reis, { bereik, langs, wens }: Zoekvraag, ingesteld?: Ingesteld, betaalwijze?: Betaalwijze,
+): Promise<Uitslag> {
   const sleutel = betaalwijze === 'eigen' ? eigenSleutel() : undefined;
   if (betaalwijze === 'eigen' && !sleutel) throw new Error('CLAUDE_API_KEY ontbreekt');
   // Zonder eigen sleutel vult Netlify AI Gateway de sleutel en het adres in.
   const claude = sleutel ? new Anthropic({ apiKey: sleutel, authToken: null, baseURL: 'https://api.anthropic.com' }) : new Anthropic();
-  const berichten: Anthropic.MessageParam[] = [{ role: 'user', content: vraag(plaats, reis, bereik, langs) }];
+  const berichten: Anthropic.MessageParam[] = [{ role: 'user', content: vraag(plaats, reis, { bereik, langs, wens }, ingesteld) }];
   const gezien = new Set<string>();
   const verbruik = { in: 0, cache: 0, uit: 0, zoeken: 0 };
   let container: string | undefined;
@@ -187,7 +225,8 @@ export async function zoekUit(plaats: Plaats, reis: Reis, bereik: Bereik, langs?
         return [id, { niveaus, bronnen: echt(bronnen) }];
       }),
     ) as Record<PostId, Kostendetails>;
-    const route = u.route.map(leesStop).filter((s): s is Stop => s !== null);
+    const gevonden = u.route.map(leesStop).filter((s): s is Stop => s !== null);
+    const route = ingesteld ? volgRoute(gevonden, ingesteld.route, reis.dagen, wens) : gevonden;
     const stopuitleg = Object.fromEntries(
       u.route.map(({ naam, waarom, uniek, doen, foto }): [string, StopUitleg] => [naam, { waarom, uniek, doen, foto }]),
     );
@@ -201,8 +240,10 @@ export async function zoekUit(plaats: Plaats, reis: Reis, bereik: Bereik, langs?
       bronnen: echt(u.bronnen),
       op: new Date().toISOString(),
       reis,
-      bereik,
+      // Met meer stops is het geen vast verblijf meer.
+      bereik: ingesteld && bereik === 'stad' && new Set(route.map((s) => s.naam)).size > 1 ? 'regio' : bereik,
       langs,
+      wens: wens || undefined,
     };
   }
   throw new Error('Uitzoeken duurde te lang');

@@ -61,6 +61,8 @@ export interface Onderzoek {
   bereik?: Bereik;
   /** Plekken waar het gezin langs wil, in eigen woorden. */
   langs?: string;
+  /** Wat het gezin aan de ingestelde route wilde veranderen, in eigen woorden. */
+  wens?: string;
   reisplan?: string;
   heeftRoute: boolean;
   /** Uitleg per stop uit het voorstel, op naam; ontbreekt bij oudere uitslagen. */

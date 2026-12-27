@@ -1,9 +1,19 @@
 import type { Config, Context } from '@netlify/functions';
-import type { Plaats, Reis } from '../../src/data/types';
+import type { Plaats, Reis, Stop } from '../../src/data/types';
 import { STANDAARD_REIS } from '../../src/lib/opslag';
-import type { Uitzoekstand } from '../../src/lib/uitslag';
-import { zoekUit } from '../lib/claude.mts';
+import type { Uitslag, Uitzoekstand } from '../../src/lib/uitslag';
+import { zoekUit, type Ingesteld } from '../lib/claude.mts';
 import { opslag } from '../lib/opslag.mts';
+import type { Store } from '@netlify/blobs';
+
+/** De route die het gezin nu ziet en de activiteiten die het koos. */
+async function leesIngesteld(store: Store, id: string, eigen?: Stop[]): Promise<Ingesteld | undefined> {
+  const route = eigen ?? ((await store.get(`uitslagen/${id}`, { type: 'json' })) as Uitslag | null)?.route;
+  if (!route?.length) return undefined;
+  const { blobs } = await store.list({ prefix: `activiteiten/${id}/` });
+  const namen = await Promise.all(blobs.map(({ key }) => store.get(key, { type: 'json' }) as Promise<string | null>));
+  return { route, activiteiten: namen.filter((n) => n !== null) };
+}
 
 /**
  * Zoekt op de achtergrond een plaats uit. Dat gebeurt alleen als /api/planner er een
@@ -25,9 +35,17 @@ export default async (req: Request, context: Context) => {
   if (!plaats) return;
   const reis = ((await store.get('reis', { type: 'json' })) as Reis | null) ?? STANDAARD_REIS;
   try {
-    const uitslag = await zoekUit(plaats, reis, plaats.land ? stand.bereik : 'land', stand.langs, stand.betaalwijze);
+    const aangepast = await store.getWithMetadata(`routes/${id}`, { type: 'json' });
+    const ingesteld = stand.wens === undefined ? undefined : await leesIngesteld(store, id, aangepast?.data.stops);
+    const uitslag = await zoekUit(plaats, reis, { ...stand, bereik: plaats.land ? stand.bereik : 'land' }, ingesteld, stand.betaalwijze);
     // De plaats kan intussen verwijderd zijn.
-    if (await store.get(`plaatsen/${id}`)) await store.setJSON(`uitslagen/${id}`, uitslag);
+    if (await store.get(`plaatsen/${id}`)) {
+      await store.setJSON(`uitslagen/${id}`, uitslag);
+      // De nieuwe uitslag heeft een eigen route. Is de aangepaste intussen weer gewijzigd, dan blijft die staan.
+      if (aangepast && uitslag.route?.length && (await store.getMetadata(`routes/${id}`))?.etag === aangepast.etag) {
+        await store.delete(`routes/${id}`);
+      }
+    }
     await store.delete(sleutel);
   } catch (e) {
     console.error(e);
