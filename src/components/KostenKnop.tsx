@@ -29,7 +29,7 @@ export function KostenKnop({ id, post: k }: { id: string; post: Kostenpost }) {
             <fieldset>
               <legend>
                 {vergelijk
-                  ? `Op Beheer staan nu alle plaatsen op ${NAAM[vergelijk]}. Zet daar “Per plaats” aan om hier te kiezen.`
+                  ? `Bij Overzicht reisdoelen staan nu alle plaatsen op ${NAAM[vergelijk]}. Zet daar “Per plaats” aan om hier te kiezen.`
                   : 'Kies wat bij jullie past. Het totaal verandert mee, voor het hele gezin.'}
               </legend>
               {opties.map((n) => (

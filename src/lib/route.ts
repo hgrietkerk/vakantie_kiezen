@@ -87,15 +87,15 @@ export interface Pin {
   lon: number;
   /** Meer nummers als het gezin er vaker slaapt. */
   nrs: number[];
-  dagen: number;
+  nachten: number;
 }
 
 export function maakPinnen(stops: Stop[]): Pin[] {
   const pinnen = new Map<string, Pin>();
   stops.forEach(({ naam, lat, lon, nachten }, i) => {
-    const pin = pinnen.get(naam) ?? { naam, lat, lon, nrs: [], dagen: 0 };
+    const pin = pinnen.get(naam) ?? { naam, lat, lon, nrs: [], nachten: 0 };
     pin.nrs.push(i + 1);
-    pin.dagen += nachten;
+    pin.nachten += nachten;
     pinnen.set(naam, pin);
   });
   return [...pinnen.values()];

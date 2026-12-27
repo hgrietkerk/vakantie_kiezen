@@ -61,17 +61,17 @@ function RouteKolom({ route }: { route: Route }) {
 }
 
 export function Reisroutes() {
-  const { reis, routes, plaatsen, stemmen } = usePlanner();
+  const { routes, plaatsen, stemmen } = usePlanner();
   const zonderRoute = plaatsen
     .filter((p) => !routes.some((r) => r.id === p.id))
     .sort((a, b) => stemmen[b.id].length - stemmen[a.id].length);
   return (
-    <Pagina titel="Reisroutes vergelijken" tab="routes">
+    <Pagina titel="Vergelijken reisroutes" tab="routes">
       <div className="stapel-4">
-        <h1 className="titel">Reisroutes vergelijken</h1>
+        <h1 className="titel">Vergelijken reisroutes</h1>
         <span className="grijs">
           {routes.length
-            ? `Elke favoriet heeft een eigen route van maximaal ${duurTekst(reis.dagen)}.`
+            ? 'Alle voorgestelde routes per reisdoel op een rij.'
             : 'Er zijn nog geen reisroutes. Laat een plaats uitzoeken, dan komt hier een voorstel.'}
         </span>
       </div>
