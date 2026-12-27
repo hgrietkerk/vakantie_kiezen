@@ -1,9 +1,9 @@
 import type { Store } from '@netlify/blobs';
 import type { Config, Context } from '@netlify/functions';
-import { EERSTE_GEZIN, type Gezin } from '../../src/lib/gezinnen';
+import type { Gezin } from '../../src/lib/gezinnen';
 import { isBezig, type Uitslag, type Uitzoekstand, type Zoekvraag } from '../../src/lib/uitslag';
 import { leesToegang, leesVakantie } from '../lib/gezinnen.mts';
-import { algemeneOpslag, eigenSleutel, leesBetaalwijze, neemBeurt, vakantieopslag } from '../lib/opslag.mts';
+import { leesBetaalwijze, leesLimieten, neemBeurt, vakantieopslag } from '../lib/opslag.mts';
 import { LEEG, leesWijziging, pasToe, type Opslag, type Wijziging } from '../../src/lib/opslag';
 
 // Alles van één vakantie, in de store van die vakantie. Elk gegeven heeft een eigen sleutel. Blobs kent geen transacties, dus zo
@@ -19,14 +19,14 @@ import { LEEG, leesWijziging, pasToe, type Opslag, type Wijziging } from '../../
 //   activiteiten/<id>/<…> naam van een activiteit die het gezin wil doen
 //   routes/<id>           stops en wie de route het laatst wijzigde
 
-async function lees(context: Context, store: Store): Promise<Opslag> {
-  const [{ blobs }, betaalwijze] = await Promise.all([store.list(), leesBetaalwijze(context)]);
+async function lees(store: Store): Promise<Opslag> {
+  const { blobs } = await store.list();
   const uitzoeken: Record<string, Uitzoekstand> = {};
   const uitslagen: Record<string, Uitslag> = {};
   const wijzigingen = await Promise.all(
     blobs.map(async ({ key }): Promise<unknown> => {
       const [soort, id, lid] = key.split('/');
-      if (soort === 'betaalwijze') return null; // al gelezen
+      if (soort === 'betaalwijze') return null; // hoort bij het beheer van de app
       if (soort === 'stemmen') return { soort: 'stem', locatie: id, lid, voor: true };
       const waarde = await store.get(key, { type: 'json' });
       if (waarde === null) return null; // net verwijderd
@@ -41,7 +41,7 @@ async function lees(context: Context, store: Store): Promise<Opslag> {
       return null;
     }),
   );
-  const basis = { ...LEEG, uitzoeken, uitslagen, betaalwijze, eigenSleutel: !!eigenSleutel() };
+  const basis = { ...LEEG, uitzoeken, uitslagen };
   return wijzigingen.map(leesWijziging).filter((w) => w !== null).reduce(pasToe, basis);
 }
 
@@ -54,7 +54,7 @@ async function startUitzoeken(context: Context, gezin: Gezin, store: Store, id: 
   if (!plaats) return Response.json({ fout: 'Onbekende plaats' }, { status: 404 });
   if (!isBezig(stand ?? undefined)) {
     const betaalwijze = await leesBetaalwijze(context);
-    const limiet = await neemBeurt(betaalwijze, gezin);
+    const limiet = await neemBeurt(betaalwijze, gezin, (await leesLimieten(context))[betaalwijze]);
     if (limiet) return Response.json({ limiet }, { status: 429 });
     await store.setJSON(`uitzoeken/${id}`, { stand: 'bezig', sinds: new Date().toISOString(), bereik, langs, wens, betaalwijze } satisfies Uitzoekstand);
   }
@@ -73,7 +73,7 @@ async function verwijder(store: Store, id: string) {
 const sleuteldeel = (naam: string) =>
   btoa(String.fromCharCode(...new TextEncoder().encode(naam))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-async function bewaar(store: Store, w: Exclude<Wijziging, { soort: 'uitzoeken' | 'betaalwijze' }>) {
+async function bewaar(store: Store, w: Exclude<Wijziging, { soort: 'uitzoeken' }>) {
   switch (w.soort) {
     case 'reis':
       return store.setJSON('reis', w.reis);
@@ -107,16 +107,11 @@ export default async (req: Request, context: Context) => {
   if (!vakantie) return Response.json({ fout: 'Onbekende vakantie' }, { status: 404 });
   const store = vakantieopslag(context, vakantie.id);
   if (req.method === 'GET') {
-    return Response.json(await lees(context, store), { headers: { 'cache-control': 'no-store' } });
+    return Response.json(await lees(store), { headers: { 'cache-control': 'no-store' } });
   }
   const wijziging = leesWijziging(await req.json().catch(() => null));
   if (!wijziging) return Response.json({ fout: 'Ongeldige wijziging' }, { status: 400 });
   if (wijziging.soort === 'uitzoeken') return startUitzoeken(context, gezin, store, wijziging.id, wijziging);
-  if (wijziging.soort === 'betaalwijze') {
-    if (gezin.id !== EERSTE_GEZIN) return Response.json({ fout: 'Alleen voor het eerste gezin' }, { status: 403 });
-    await algemeneOpslag(context).setJSON('betaalwijze', wijziging.betaalwijze);
-    return new Response(null, { status: 204 });
-  }
   await bewaar(store, wijziging);
   return new Response(null, { status: 204 });
 };

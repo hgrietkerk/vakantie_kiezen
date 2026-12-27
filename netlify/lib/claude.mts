@@ -5,9 +5,13 @@ import { gebiedTekst, type Gebied } from '../../src/lib/gebied';
 import { maakPassend } from '../../src/lib/route';
 import { datum } from '../../src/lib/tekst';
 import type { Uitslag, Zoekvraag } from '../../src/lib/uitslag';
-import { eigenSleutel } from './opslag.mts';
+import { bewaarMeting, eigenSleutel } from './opslag.mts';
 
 const MODEL = 'claude-opus-5-6';
+/** Dollars per miljoen tokens en per zoekopdracht op internet; alleen voor de schatting in het beheer. */
+const PRIJS = { in: 4, inCache: 5, cache: 0.2, uit: 20, zoeken: 0.01 };
+const kostenVan = (v: Record<keyof typeof PRIJS, number>) =>
+  (v.in * PRIJS.in + v.inCache * PRIJS.inCache + v.cache * PRIJS.cache + v.uit * PRIJS.uit) / 1e6 + v.zoeken * PRIJS.zoeken;
 const MAX_ZOEKOPDRACHTEN = 10;
 const MAX_HERVATTEN = 4;
 
@@ -199,72 +203,81 @@ export async function zoekUit(
   const claude = sleutel ? new Anthropic({ apiKey: sleutel, authToken: null, baseURL: 'https://api.anthropic.com' }) : new Anthropic();
   const berichten: Anthropic.MessageParam[] = [{ role: 'user', content: vraag(plaats, reis, { bereik, langs, wens }, achtergrond, ingesteld) }];
   const gezien = new Set<string>();
-  const verbruik = { in: 0, cache: 0, uit: 0, zoeken: 0 };
+  const verbruik = { aanvragen: 0, in: 0, inCache: 0, cache: 0, uit: 0, zoeken: 0 };
   let container: string | undefined;
 
-  for (let i = 0; i <= MAX_HERVATTEN; i++) {
-    const antwoord = await claude.messages
-      .stream({
-        model: MODEL,
-        max_tokens: 32000,
-        system: SYSTEEM,
-        messages: berichten,
-        cache_control: { type: 'ephemeral' },
-        tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: MAX_ZOEKOPDRACHTEN }],
-        output_config: { effort: 'medium', format: { type: 'json_schema', schema: schema(achtergrond.gebied === 'wereld') } },
-        ...(container && { container }),
-      })
-      .finalMessage();
+  try {
+    for (let i = 0; i <= MAX_HERVATTEN; i++) {
+      const antwoord = await claude.messages
+        .stream({
+          model: MODEL,
+          max_tokens: 32000,
+          system: SYSTEEM,
+          messages: berichten,
+          cache_control: { type: 'ephemeral' },
+          tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: MAX_ZOEKOPDRACHTEN }],
+          output_config: { effort: 'medium', format: { type: 'json_schema', schema: schema(achtergrond.gebied === 'wereld') } },
+          ...(container && { container }),
+        })
+        .finalMessage();
 
-    const { usage } = antwoord;
-    verbruik.in += usage.input_tokens + (usage.cache_creation_input_tokens ?? 0);
-    verbruik.cache += usage.cache_read_input_tokens ?? 0;
-    verbruik.uit += usage.output_tokens;
-    verbruik.zoeken += usage.server_tool_use?.web_search_requests ?? 0;
-    for (const blok of antwoord.content) {
-      if (blok.type === 'web_search_tool_result' && Array.isArray(blok.content)) blok.content.forEach((r) => gezien.add(r.url));
+      const { usage } = antwoord;
+      verbruik.aanvragen++;
+      verbruik.in += usage.input_tokens;
+      verbruik.inCache += usage.cache_creation_input_tokens ?? 0;
+      verbruik.cache += usage.cache_read_input_tokens ?? 0;
+      verbruik.uit += usage.output_tokens;
+      verbruik.zoeken += usage.server_tool_use?.web_search_requests ?? 0;
+      for (const blok of antwoord.content) {
+        if (blok.type === 'web_search_tool_result' && Array.isArray(blok.content)) blok.content.forEach((r) => gezien.add(r.url));
+      }
+
+      if (antwoord.stop_reason === 'pause_turn') {
+        berichten.push({ role: 'assistant', content: antwoord.content });
+        container = antwoord.container?.id ?? container;
+        continue;
+      }
+      console.log('Verbruik', JSON.stringify({ plaats: plaats.naam, bereik, betaalwijze, stop: antwoord.stop_reason, ...verbruik }));
+      if (antwoord.stop_reason !== 'end_turn') throw new Error(`Geen bruikbaar antwoord: ${antwoord.stop_reason}`);
+
+      const json = antwoord.content.findLast((b) => b.type === 'text')?.text ?? '';
+      const u = JSON.parse(json) as Antwoord;
+      if (!verbruik.zoeken) throw new Error('Claude heeft niet op internet gezocht');
+      // Alleen pagina's die Claude echt heeft gevonden.
+      const echt = (lijst: Bron[]) => lijst.filter((b) => gezien.has(b.url) && /^https?:\/\//.test(b.url));
+      const kosten = Object.fromEntries(
+        Object.entries(u.kosten).map(([id, { bronnen, ...niveaus }]) => {
+          const max = id === 'vlucht' || id === 'binnenlands' ? 15_000 : 10_000;
+          if (!Object.values(niveaus).every((n) => geldig(n.bedrag, max))) throw new Error(`Onwaarschijnlijke bedragen: ${id}`);
+          return [id, { niveaus, bronnen: echt(bronnen) }];
+        }),
+      ) as Record<PostId, Kostendetails>;
+      const gevonden = u.route.map(leesStop).filter((s): s is Stop => s !== null);
+      const route = ingesteld ? volgRoute(gevonden, ingesteld.route, reis.dagen, wens) : gevonden;
+      const stopuitleg = Object.fromEntries(
+        u.route.map(({ naam, waarom, uniek, doen, foto }): [string, StopUitleg] => [naam, { waarom, uniek, doen, foto }]),
+      );
+      return {
+        ...u,
+        activiteiten: u.activiteiten.map((a) => ({ ...a, prijs: geldig(a.prijs, 5000) ? a.prijs : undefined })),
+        route,
+        stopuitleg,
+        kosten,
+        fotos: u.fotos.slice(0, 5),
+        bronnen: echt(u.bronnen),
+        op: new Date().toISOString(),
+        reis,
+        // Met meer stops is het geen vast verblijf meer.
+        bereik: ingesteld && bereik === 'stad' && new Set(route.map((s) => s.naam)).size > 1 ? 'regio' : bereik,
+        langs,
+        wens: wens || undefined,
+      };
     }
-
-    if (antwoord.stop_reason === 'pause_turn') {
-      berichten.push({ role: 'assistant', content: antwoord.content });
-      container = antwoord.container?.id ?? container;
-      continue;
+    throw new Error('Uitzoeken duurde te lang');
+  } finally {
+    // Ook een mislukte zoekopdracht kost geld. Zonder meting gaat het uitzoeken gewoon door.
+    if (verbruik.aanvragen) {
+      await bewaarMeting(sleutel ? 'eigen' : 'netlify', { aanvragen: verbruik.aanvragen, kosten: kostenVan(verbruik) }).catch(console.error);
     }
-    console.log('Verbruik', JSON.stringify({ plaats: plaats.naam, bereik, betaalwijze, stop: antwoord.stop_reason, ...verbruik }));
-    if (antwoord.stop_reason !== 'end_turn') throw new Error(`Geen bruikbaar antwoord: ${antwoord.stop_reason}`);
-
-    const json = antwoord.content.findLast((b) => b.type === 'text')?.text ?? '';
-    const u = JSON.parse(json) as Antwoord;
-    if (!verbruik.zoeken) throw new Error('Claude heeft niet op internet gezocht');
-    // Alleen pagina's die Claude echt heeft gevonden.
-    const echt = (lijst: Bron[]) => lijst.filter((b) => gezien.has(b.url) && /^https?:\/\//.test(b.url));
-    const kosten = Object.fromEntries(
-      Object.entries(u.kosten).map(([id, { bronnen, ...niveaus }]) => {
-        const max = id === 'vlucht' || id === 'binnenlands' ? 15_000 : 10_000;
-        if (!Object.values(niveaus).every((n) => geldig(n.bedrag, max))) throw new Error(`Onwaarschijnlijke bedragen: ${id}`);
-        return [id, { niveaus, bronnen: echt(bronnen) }];
-      }),
-    ) as Record<PostId, Kostendetails>;
-    const gevonden = u.route.map(leesStop).filter((s): s is Stop => s !== null);
-    const route = ingesteld ? volgRoute(gevonden, ingesteld.route, reis.dagen, wens) : gevonden;
-    const stopuitleg = Object.fromEntries(
-      u.route.map(({ naam, waarom, uniek, doen, foto }): [string, StopUitleg] => [naam, { waarom, uniek, doen, foto }]),
-    );
-    return {
-      ...u,
-      activiteiten: u.activiteiten.map((a) => ({ ...a, prijs: geldig(a.prijs, 5000) ? a.prijs : undefined })),
-      route,
-      stopuitleg,
-      kosten,
-      fotos: u.fotos.slice(0, 5),
-      bronnen: echt(u.bronnen),
-      op: new Date().toISOString(),
-      reis,
-      // Met meer stops is het geen vast verblijf meer.
-      bereik: ingesteld && bereik === 'stad' && new Set(route.map((s) => s.naam)).size > 1 ? 'regio' : bereik,
-      langs,
-      wens: wens || undefined,
-    };
   }
-  throw new Error('Uitzoeken duurde te lang');
 }

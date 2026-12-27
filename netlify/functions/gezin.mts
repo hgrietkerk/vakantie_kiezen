@@ -1,10 +1,11 @@
 import type { Config, Context } from '@netlify/functions';
 import {
   EERSTE_GEZIN, isBeheerder, leesGezinsWijziging, MAX_GEZINNEN, MAX_VAKANTIES, STANDAARD_MAX, werkLedenBij,
-  type Gezin, type GezinRegel, type GezinsWijziging, type Overzicht, type Vakantie,
+  type Gezin, type GezinsWijziging, type Overzicht, type Vakantie,
 } from '../../src/lib/gezinnen';
 import { leesGezin, leesToegang, leesVakanties, metReis, nieuwId, vernieuwCode, verwijderVakantie, wijzigGezin } from '../lib/gezinnen.mts';
 import { gebruikt, gezinsopslag, vakantieopslag } from '../lib/opslag.mts';
+import { isAangemeld } from '../lib/pincode.mts';
 
 const json = (inhoud: unknown, status = 200) => Response.json(inhoud, { status, headers: { 'cache-control': 'no-store' } });
 const weiger = (fout: string, status: number) => json({ fout }, status);
@@ -16,21 +17,6 @@ async function overzicht(context: Context, gezin: Gezin): Promise<Overzicht> {
   ]);
   vakanties.sort((a, b) => a.reis.vertrek.localeCompare(b.reis.vertrek) || a.naam.localeCompare(b.naam, 'nl'));
   return { gezin, hoofdgezin: gezin.id === EERSTE_GEZIN, gebruikt: aantal, vakanties };
-}
-
-async function alleGezinnen(context: Context): Promise<GezinRegel[]> {
-  const store = gezinsopslag(context);
-  const { blobs } = await store.list({ prefix: 'gezinnen/' });
-  const lijst = await Promise.all(
-    blobs.map(async ({ key }): Promise<GezinRegel | null> => {
-      const gezin = await leesGezin(store, key.split('/')[1]);
-      if (!gezin) return null;
-      const [aantal, vakanties] = await Promise.all([gebruikt(gezin), leesVakanties(context, gezin.id)]);
-      return { ...gezin, hoofdgezin: gezin.id === EERSTE_GEZIN, gebruikt: aantal, vakanties: vakanties.map((v) => v.naam) };
-    }),
-  );
-  return lijst.filter((g) => g !== null)
-    .sort((a, b) => Number(b.hoofdgezin) - Number(a.hoofdgezin) || a.naam.localeCompare(b.naam, 'nl'));
 }
 
 const ALLEEN_HOOFD: GezinsWijziging['soort'][] = ['gezinNieuw', 'gezinMax', 'gezinCode', 'gezinWeg'];
@@ -86,15 +72,12 @@ export default async (req: Request, context: Context) => {
   if (!gezin) return weiger('Gezinscode nodig', 401);
   // De code bewijst het gezin. Wie van het gezin het is, zegt het apparaat zelf.
   const beheerder = isBeheerder(gezin, req.headers.get('x-lid'));
-  const hoofdbeheerder = beheerder && gezin.id === EERSTE_GEZIN;
 
-  if (req.method === 'GET') {
-    if (!new URL(req.url).searchParams.has('gezinnen')) return json(await overzicht(context, gezin));
-    return hoofdbeheerder ? json(await alleGezinnen(context)) : weiger('Alleen voor de beheerder', 403);
-  }
+  if (req.method === 'GET') return json(await overzicht(context, gezin));
   const w = leesGezinsWijziging(await req.json().catch(() => null));
   if (!w) return weiger('Ongeldige wijziging', 400);
-  if (ALLEEN_HOOFD.includes(w.soort) && !hoofdbeheerder) return weiger('Alleen voor de beheerder', 403);
+  // Andere gezinnen beheren kan alleen met de pincode; zie appbeheer.mts.
+  if (ALLEEN_HOOFD.includes(w.soort) && !(gezin.id === EERSTE_GEZIN && (await isAangemeld(req, gezinsopslag(context))))) return weiger('Alleen voor de beheerder', 403);
   if (w.soort === 'vakantieWeg' && !beheerder) return weiger('Alleen voor de beheerder', 403);
   const uit = await voerUit(context, gezin, w);
   if (uit instanceof Response) return uit;

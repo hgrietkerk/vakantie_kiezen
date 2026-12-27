@@ -22,16 +22,12 @@ export interface Opslag {
   /** Namen van de activiteiten die het gezin wil doen, per plaats. */
   activiteiten: Record<string, string[]>;
   routes: Record<string, { stops: Stop[]; door: Gezinslid }>;
-  /** Waar het uitzoeken van wordt betaald. */
-  betaalwijze?: Betaalwijze;
-  /** Of er een eigen API-sleutel is ingesteld. */
-  eigenSleutel?: boolean;
 }
 
 /** Netlify-tegoed, of rechtstreeks met een eigen API-sleutel. */
 export type Betaalwijze = 'netlify' | 'eigen';
 
-/** Zoveel plaatsen mogen alle gezinnen samen per betaalwijze laten uitzoeken. Elke keer kost geld. */
+/** Zoveel plaatsen mogen alle gezinnen samen per betaalwijze laten uitzoeken, tot het beheer iets anders instelt. */
 export const LIMIET: Record<Betaalwijze, { dag: number; maand: number }> = {
   netlify: { dag: 10, maand: 25 },
   eigen: { dag: 25, maand: 100 },
@@ -49,8 +45,7 @@ export type Wijziging =
   | { soort: 'stem'; locatie: string; lid: Gezinslid; voor: boolean }
   | { soort: 'route'; route: string; stops: Stop[]; door: Gezinslid }
   /** Terug naar de route uit het onderzoek. */
-  | { soort: 'routeWeg'; route: string }
-  | { soort: 'betaalwijze'; betaalwijze: Betaalwijze };
+  | { soort: 'routeWeg'; route: string };
 
 export const LEEG: Opslag = { stemmen: {}, plaatsen: {}, uitzoeken: {}, uitslagen: {}, niveaus: {}, activiteiten: {}, routes: {} };
 
@@ -58,8 +53,6 @@ export function pasToe(o: Opslag, w: Wijziging): Opslag {
   switch (w.soort) {
     case 'reis':
       return { ...o, reis: w.reis };
-    case 'betaalwijze':
-      return { ...o, betaalwijze: w.betaalwijze };
     case 'plaats':
       return { ...o, plaatsen: { ...o.plaatsen, [w.plaats.id]: w.plaats } };
     case 'plaatsWeg': {
@@ -189,8 +182,6 @@ export function leesWijziging(x: unknown): Wijziging | null {
     }
     case 'routeWeg':
       return isPlaatsId(x.route) ? { soort: 'routeWeg', route: x.route } : null;
-    case 'betaalwijze':
-      return x.betaalwijze === 'netlify' || x.betaalwijze === 'eigen' ? { soort: 'betaalwijze', betaalwijze: x.betaalwijze } : null;
     default:
       return null;
   }

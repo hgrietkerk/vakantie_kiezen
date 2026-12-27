@@ -35,10 +35,16 @@ Elk gezin heeft een code die op ieder apparaat één keer wordt ingevuld en met 
 zoekt daar het gezin bij en laat alleen de vakanties van dat gezin toe. Zolang het eerste gezin nog geen code heeft, komt
 iedereen zonder code daar uit; daarom kan er pas een tweede gezin bij als die code er is.
 
-De bovenste op de ledenlijst is de beheerder van het gezin en kan vakanties en plaatsen verwijderen. De beheerder van het
-eerste gezin beheert op `/gezinnen` ook de andere gezinnen. Wie van het gezin iemand is, kiest het apparaat zelf: tussen
+De bovenste op de ledenlijst is de beheerder van het gezin en kan vakanties en plaatsen verwijderen. Wie van het gezin iemand is, kiest het apparaat zelf: tussen
 gezinnen is de scheiding hard, binnen een gezin voorkomt ze alleen vergissingen. Laat daarnaast het wachtwoord op het
 Netlify-project staan.
+
+## App beheren
+
+Op `/app-beheer` staan het uitzoeken (betaalwijze, verbruik en maxima per API) en de gezinnen. Dat kan alleen vanuit het eerste
+gezin en met een pincode van zes cijfers; de server controleert die bij elke wijziging, zie `netlify/lib/pincode.mts`. De eerste
+pincode kiest de bovenste van het eerste gezin in de app. Diens naam blijft daarna de gebruikersnaam. Na vijf fouten gaat het
+aanmelden een kwartier dicht. Pincode kwijt? Verwijder in Netlify Blobs de sleutel `appbeheer` in `vakantieplanner-gezinnen`.
 
 Is de code van het eerste gezin kwijt, dan staat die in Netlify Blobs, in `vakantieplanner-gezinnen` onder `gezinnen/eerste`.
 
@@ -58,9 +64,10 @@ zonder sleutel. Nominatim staat één verzoek per seconde toe; `src/lib/plaatsen
 `netlify/functions/uitzoeken.mts` laat Claude op de achtergrond op internet zoeken naar activiteiten en
 prijzen van een toegevoegde plaats. Vooraf kiest het gezin hoe ver de reis gaat: alleen de plaats, de regio
 of het hele land. Die keuze bepaalt het reisplan en telt mee in de kosten. 
-Op `/beheer` staat waar het van betaald wordt: het Netlify-tegoed (via Netlify AI Gateway) of een eigen API-sleutel,
+Bij App beheren staat waar het van betaald wordt: het Netlify-tegoed (via Netlify AI Gateway) of een eigen API-sleutel,
 rechtstreeks bij Anthropic. Die sleutel staat als geheime omgevingsvariabele `CLAUDE_API_KEY` in Netlify, nooit in de code.
-`netlify/lib/opslag.mts` begrenst per betaalwijze het aantal plaatsen per dag en per maand voor alle gezinnen samen; de aantallen staan in `LIMIET` in `src/lib/opslag.ts`.
+`netlify/lib/opslag.mts` begrenst per betaalwijze het aantal plaatsen per dag en per maand voor alle gezinnen samen; de aantallen zijn in te stellen bij App beheren,
+met `LIMIET` in `src/lib/opslag.ts` als begin. Wat elke zoekopdracht naar schatting kost, staat in `vakantieplanner-kosten`; de tarieven staan in `netlify/lib/claude.mts`.
 Andere gezinnen dan het eerste hebben daarnaast een eigen maximum per maand. Het verbruik per
 plaats staat in de functielogs. Voor elke kostenpost geeft Claude een eenvoudige, gemiddelde en luxe variant, met
 aannames en bronnen; de keuze van het gezin telt mee in het totaal. Lokaal werkt dit alleen als het project aan Netlify is gekoppeld.

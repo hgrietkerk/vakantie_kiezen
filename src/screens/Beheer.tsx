@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Link as LinkBuiten } from 'react-router-dom';
 import { Keuze } from '../components/Keuze';
 import { NAAM } from '../components/KostenKnop';
 import { NaamWijzigen } from '../components/NaamWijzigen';
@@ -6,7 +7,6 @@ import { MobielScherm, Pagina } from '../components/Pagina';
 import type { Locatie, Plaats } from '../data/types';
 import { useGezin } from '../lib/gezin';
 import { Link } from '../lib/nav';
-import { LIMIET } from '../lib/opslag';
 import { usePlanner } from '../lib/planner';
 import { aantal, duurTekst, euro } from '../lib/tekst';
 import { useMobiel } from '../lib/useMobiel';
@@ -44,38 +44,14 @@ function PrijsKeuze({ children }: { children: ReactNode }) {
   );
 }
 
-function BetaalKeuze() {
-  const { betaalwijze, eigenSleutel, zetBetaalwijze } = usePlanner();
-  const { hoofdgezin, gezin, gebruikt = 0 } = useGezin();
-  if (!hoofdgezin) {
-    return (
-      <section className="stapel-8">
-        <h2 className="kop-20">Plaatsen uitzoeken</h2>
-        <small>Jullie kunnen maximaal {gezin.max} keer per maand een plaats laten uitzoeken. Deze maand: {gebruikt} keer.</small>
-      </section>
-    );
-  }
+/** Hoeveel er uitgezocht mag worden; het eerste gezin regelt dat in het beheer van de app. */
+function UitzoekRegel() {
+  const { hoofdgezin, hoofdbeheerder, gezin, gebruikt = 0 } = useGezin();
+  if (hoofdgezin) return hoofdbeheerder && <div><LinkBuiten to="/app-beheer" className="tekstlink">App beheren: uitzoeken, limieten en gezinnen</LinkBuiten></div>;
   return (
     <section className="stapel-8">
-      <h2 className="kop-20">Uitzoeken betalen met</h2>
-      {eigenSleutel && (
-        <Keuze
-          opties={[
-            { waarde: 'eigen', label: 'Eigen API-sleutel' },
-            { waarde: 'netlify', label: 'Netlify-tegoed' },
-          ]}
-          waarde={betaalwijze}
-          kies={zetBetaalwijze}
-        />
-      )}
-      <small>
-        {!eigenSleutel
-          ? 'Het uitzoeken gaat van het Netlify-tegoed. Er is geen eigen API-sleutel ingesteld.'
-          : betaalwijze === 'eigen'
-            ? 'De kosten gaan rechtstreeks naar het account van de sleutel, niet van het Netlify-tegoed.'
-            : 'De kosten gaan van het Netlify-tegoed. Is dat op, dan is de site niet meer bereikbaar.'}
-        {' '}Zo kunnen alle gezinnen samen maximaal {LIMIET[betaalwijze].dag} plaatsen per dag en {LIMIET[betaalwijze].maand} per maand laten uitzoeken.
-      </small>
+      <h2 className="kop-20">Plaatsen uitzoeken</h2>
+      <small>Jullie kunnen maximaal {gezin.max} keer per maand een plaats laten uitzoeken. Deze maand: {gebruikt} keer.</small>
     </section>
   );
 }
@@ -228,7 +204,7 @@ export function Beheer() {
           <small>Bedragen zijn schattingen voor het hele gezelschap, voor de reisduur waarmee de plaats is uitgezocht.</small>
         </>
       )}
-      <BetaalKeuze />
+      <UitzoekRegel />
     </Scherm>
   );
 }
