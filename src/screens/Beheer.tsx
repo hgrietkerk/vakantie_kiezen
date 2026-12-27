@@ -8,12 +8,20 @@ import type { Locatie, Plaats } from '../data/types';
 import { useGezin } from '../lib/gezin';
 import { Link } from '../lib/nav';
 import { usePlanner } from '../lib/planner';
+import { telLocaties } from '../lib/route';
 import { aantal, duurTekst, euro } from '../lib/tekst';
 import { useMobiel } from '../lib/useMobiel';
 
 type Kolom = 'naam' | 'totaal' | 'stemmen';
 
 const isUitgezocht = (p: Plaats | Locatie): p is Locatie => 'totaal' in p;
+const berekendVoor = ({ onderzoek: { reis } }: Locatie) => `${duurTekst(reis.dagen)}, ${aantal(reis.personen, 'persoon', 'personen')}`;
+const gemiddeldTekst = (n: number) => n.toLocaleString('nl-NL', { maximumFractionDigits: 1 });
+/** Wat het vaakst voorkomt. */
+const meeste = (lijst: string[]) => {
+  const keer = (t: string) => lijst.filter((x) => x === t).length;
+  return lijst.reduce((a, b) => (keer(b) > keer(a) ? b : a), lijst[0]);
+};
 const perPersoon = (p: Locatie) => Math.round(p.totaal / p.onderzoek.reis.personen);
 
 /** Het prijsniveau voor alle plaatsen, met ruimte voor een knop ernaast. */
@@ -83,7 +91,7 @@ function Scherm({ children }: { children: ReactNode }) {
 /** Alle plaatsen met hun kosten, om te vergelijken en op te ruimen. */
 export function Beheer() {
   const { beheerder: magWeg } = useGezin();
-  const { plaatsen, stemmen, zoekstand, verwijder, vergelijk } = usePlanner();
+  const { plaatsen, routes, stemmen, zoekstand, verwijder, vergelijk } = usePlanner();
   const [gekozen, setGekozen] = useState<ReadonlySet<string>>(new Set());
   const [sorteer, setSorteer] = useState<{ kolom: Kolom; af: boolean }>({ kolom: 'naam', af: false });
 
@@ -99,6 +107,8 @@ export function Beheer() {
     if (!isUitgezocht(a) || !isUitgezocht(b)) return Number(isUitgezocht(b)) - Number(isUitgezocht(a));
     return richting * (a.totaal - b.totaal);
   });
+
+  const basis = meeste(plaatsen.filter(isUitgezocht).map(berekendVoor));
 
   const wissel = (id: string) => {
     const nieuw = new Set(gekozen);
@@ -141,6 +151,7 @@ export function Beheer() {
               </button>
             )}
           </PrijsKeuze>
+          {basis && <span>Berekend voor <strong>{basis}</strong></span>}
           <table className="tabel beheer">
             <thead>
               <tr>
@@ -156,7 +167,7 @@ export function Beheer() {
                 {kop('totaal', 'Totaal')}
                 <th scope="col" className="beheer__breed">Per persoon</th>
                 <th scope="col" className="beheer__breed">Heenreis p.p.</th>
-                <th scope="col" className="beheer__breed">Berekend voor</th>
+                <th scope="col" className="beheer__breed">Locaties (nachten per locatie)</th>
                 {kop('stemmen', 'Stemmen')}
                 <th scope="col" className="beheer__breed">Toegevoegd door</th>
               </tr>
@@ -164,6 +175,8 @@ export function Beheer() {
             <tbody>
               {lijst.map((p) => {
                 const u = isUitgezocht(p) ? p : null;
+                const route = routes.find((r) => r.id === p.id);
+                const { locaties, gemiddeld } = telLocaties(route?.stops ?? []);
                 const { bezig, fout } = zoekstand(p.id);
                 const stand = bezig ? 'Wordt uitgezocht' : fout ? 'Uitzoeken mislukt' : u ? null : 'Nog niet uitgezocht';
                 return (
@@ -179,7 +192,11 @@ export function Beheer() {
                     <th scope="row">
                       <div className="beheer__naamregel"><Link to={`/locatie/${p.id}`}>{p.naam}</Link><NaamWijzigen plaats={p} /></div>
                       <small>{p.land || 'Hele land'}</small>
+                      {locaties > 0 && (
+                        <small className="beheer__smal">{aantal(locaties, 'locatie', 'locaties')} (gem. {gemiddeldTekst(gemiddeld)} {gemiddeld === 1 ? 'nacht' : 'nachten'})</small>
+                      )}
                       <span className="beheer__smal beheer__doorregel">Door <DoorKeuze plaats={p} /></span>
+                      {u && berekendVoor(u) !== basis && <small>Berekend voor {berekendVoor(u)}</small>}
                       {u && vergelijk && vergelijk !== 'gemiddeld' && !u.onderzoek.kosten[0].details && (
                         <span className="bezig">Alleen gemiddeld bekend</span>
                       )}
@@ -191,9 +208,7 @@ export function Beheer() {
                     </td>
                     <td className="beheer__breed">{u ? euro(perPersoon(u)) : '–'}</td>
                     <td className="beheer__breed">{u ? euro(u.vlucht) : '–'}</td>
-                    <td className="beheer__breed">
-                      {u ? `${duurTekst(u.onderzoek.reis.dagen)}, ${aantal(u.onderzoek.reis.personen, 'persoon', 'personen')}` : '–'}
-                    </td>
+                    <td className="beheer__breed">{locaties ? `${locaties} (gem. ${gemiddeldTekst(gemiddeld)})` : '–'}</td>
                     <td className="beheer__stemmen">{stemmen[p.id].length}</td>
                     <td className="beheer__breed"><DoorKeuze plaats={p} /></td>
                   </tr>
@@ -201,7 +216,7 @@ export function Beheer() {
               })}
             </tbody>
           </table>
-          <small>Bedragen zijn schattingen voor het hele gezelschap, voor de reisduur waarmee de plaats is uitgezocht.</small>
+          <small>Bedragen zijn schattingen voor het hele gezelschap.</small>
         </>
       )}
       <UitzoekRegel />

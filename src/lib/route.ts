@@ -101,6 +101,13 @@ export function maakPinnen(stops: Stop[]): Pin[] {
   return [...pinnen.values()];
 }
 
+/** Hoeveel verschillende plekken een route aandoet, en hoeveel nachten het gezin er gemiddeld slaapt. */
+export function telLocaties(stops: Stop[]) {
+  const pinnen = maakPinnen(stops);
+  const nachten = pinnen.reduce((som, p) => som + p.nachten, 0);
+  return { locaties: pinnen.length, gemiddeld: pinnen.length ? nachten / pinnen.length : 0 };
+}
+
 export interface Lijn {
   vervoer: Vervoermiddel;
   /** Lengte- en breedtegraad. */
