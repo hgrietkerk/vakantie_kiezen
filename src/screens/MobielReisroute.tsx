@@ -49,7 +49,7 @@ export function MobielReisroute() {
           </button>
         </div>
       )}
-      <RouteVak stops={route.stops} />
+      <RouteVak route={route} />
       <section className="m-stops">
         {lijst.map((s, i) => (
           <Fragment key={s.nr}>

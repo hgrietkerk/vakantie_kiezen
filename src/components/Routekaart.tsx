@@ -11,6 +11,8 @@ export interface RoutekaartProps {
   stops: Stop[];
   /** Een vast plaatje, zonder slepen en zoomen. */
   vast?: boolean;
+  /** Klik op een plaats. */
+  kies: (naam: string) => void;
 }
 
 interface Pinplek {
@@ -24,7 +26,7 @@ interface Pinplek {
 }
 
 /** De stops van een reis, verbonden met lijnen waarop het vervoer staat. */
-export default function Routekaart({ stops, vast }: RoutekaartProps) {
+export default function Routekaart({ stops, vast, kies }: RoutekaartProps) {
   const vak = useRef<HTMLDivElement>(null);
   const [kaart, setKaart] = useState<Kaart | null>(null);
   const [stijlKlaar, setStijlKlaar] = useState(false);
@@ -180,15 +182,29 @@ export default function Routekaart({ stops, vast }: RoutekaartProps) {
               <Punt key={p.naam} kaart={kaart} lat={p.lat} lon={p.lon} schuif={pinSchuif}>
                 <span className="routepin" style={pinSchuif ? undefined : { visibility: 'hidden' }}>
                   {eind && <span className="speld__lijn" style={{ width: Math.hypot(eind.x, eind.y), rotate: `${Math.atan2(eind.y, eind.x)}rad` }} />}
-                  <b title={plek ? undefined : p.naam}>{p.nrs.join('·')}</b>
-                  <span
+                  {/* Met het toetsenbord is het label genoeg, als dat er staat. */}
+                  <button
+                    type="button"
+                    className="routepin__nr"
+                    aria-label={p.naam}
+                    aria-haspopup="dialog"
+                    title={plek ? undefined : p.naam}
+                    tabIndex={plek ? -1 : undefined}
+                    onClick={() => kies(p.naam)}
+                  >
+                    {p.nrs.join('·')}
+                  </button>
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={() => kies(p.naam)}
                     data-pin={p.naam}
                     className={kort ? 'routepin__label routepin__label--kort' : 'routepin__label'}
                     style={plek ? { left: plek.dx, top: plek.dy } : { visibility: 'hidden' }}
                   >
                     <strong>{p.naam}</strong>
                     <small>{nachtenTekst(p.nachten)}</small>
-                  </span>
+                  </button>
                 </span>
               </Punt>
             );
