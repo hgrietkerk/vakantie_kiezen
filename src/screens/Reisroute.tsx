@@ -5,17 +5,14 @@ import { Keuze } from '../components/Keuze';
 import { Pagina } from '../components/Pagina';
 import { RouteHerkomst, StopKnoppen, StopToevoegen, VervoerKeuze } from '../components/RouteBewerken';
 import { StopKnop } from '../components/StopKnop';
-import { Teller } from '../components/Teller';
 import { Link, Navigate, useNavigate } from '../lib/nav';
-import { MIN_DAGEN } from '../lib/opslag';
 import { usePlanner } from '../lib/planner';
 import { maakPassend, planRoute, routeStatus } from '../lib/route';
-import { duurTekst, nachtenTekst } from '../lib/tekst';
 
 export function Reisroute() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { reis, zetReis, plaatsen, routes, zetStops } = usePlanner();
+  const { reis, plaatsen, routes, zetStops } = usePlanner();
   const route = routes.find((r) => r.id === id);
   if (!route) return <Navigate to="/routes" replace />;
 
@@ -25,7 +22,6 @@ export function Reisroute() {
   const { stops } = route;
   const { lijst, laatsteDag } = planRoute(stops);
   const over = reis.dagen - laatsteDag;
-  const zetDagen = (dagen: number) => zetReis({ ...reis, dagen });
 
   return (
     <Pagina titel={`Reisroute ${naam}`} tab="routes">
@@ -38,34 +34,14 @@ export function Reisroute() {
         />
         <Link to="/routes" className="tekstlink">Alle routes vergelijken</Link>
       </div>
-      <div className="tussen tussen--onder route__kop">
-        <div className="stapel-4">
-          <h1 className="titel">Reisroute {naam}</h1>
-          <RouteHerkomst route={route} />
-          <div><Link to={`/locatie/${route.id}`} className="tekstlink">Kosten en activiteiten van {naam}</Link></div>
-        </div>
-        <div className="reisduur">
-          <strong>Reisduur</strong>
-          <Keuze
-            variant="vullend"
-            opties={(reis.dagen <= 11 ? [3, 7, 10] : [14, 17, 21]).map((n) => ({ waarde: n + 1, label: nachtenTekst(n) }))}
-            waarde={reis.dagen}
-            kies={zetDagen}
-          />
-          <Teller
-            waarde={reis.dagen}
-            min={MIN_DAGEN}
-            max={42}
-            tekst={duurTekst(reis.dagen)}
-            minderLabel="Reisduur een nacht minder"
-            meerLabel="Reisduur een nacht meer"
-            zet={zetDagen}
-          />
-        </div>
+      <div className="stapel-4">
+        <h1 className="titel">Reisroute {naam}</h1>
+        <RouteHerkomst route={route} />
+        <div><Link to={`/locatie/${route.id}`} className="tekstlink">Kosten en activiteiten van {naam}</Link></div>
       </div>
-      <div className="status" aria-live="polite">
-        <strong>{routeStatus(over)}</strong>
-        {over !== 0 && (
+      {over !== 0 && (
+        <div className="status">
+          <strong>{routeStatus(over)}</strong>
           <button
             type="button"
             className="knop knop--accent"
@@ -73,8 +49,8 @@ export function Reisroute() {
           >
             Maak de route passend
           </button>
-        )}
-      </div>
+        </div>
+      )}
       <RouteVak stops={stops} />
       <section className="stapel">
         {lijst.map((s, i) => (

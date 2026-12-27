@@ -5,7 +5,7 @@ import type { Route } from '../data/types';
 import { Link } from '../lib/nav';
 import { usePlanner } from '../lib/planner';
 import { planRoute, routeStatus } from '../lib/route';
-import { aantal, duurTekst, euro, stemmenTekst } from '../lib/tekst';
+import { aantal, euro, stemmenTekst } from '../lib/tekst';
 
 function RouteKolom({ route }: { route: Route }) {
   const { reis, plaatsen } = usePlanner();
@@ -23,7 +23,7 @@ function RouteKolom({ route }: { route: Route }) {
       <RouteVak stops={route.stops} vast />
       <div className="routekolom__inhoud">
         <div className="tussen tussen--vast">
-          <h2><Link to={`/locatie/${route.id}`}>{route.naam}</Link></h2>
+          <h2><Link to={`/routes/${route.id}`}>{route.naam}</Link></h2>
           <StemKnop id={route.id} toon="stemmen" />
         </div>
         <div className="feiten">
@@ -52,7 +52,7 @@ function RouteKolom({ route }: { route: Route }) {
           </div>
         </div>
         <div className="tussen routekolom__onder">
-          <strong>{routeStatus(reis.dagen - laatsteDag, `Past in ${duurTekst(reis.dagen)}`)}</strong>
+          <strong>{routeStatus(reis.dagen - laatsteDag)}</strong>
           <Link to={`/routes/${route.id}`} className="knop">Bekijk en pas aan</Link>
         </div>
       </div>
