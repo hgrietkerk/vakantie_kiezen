@@ -1,6 +1,8 @@
 // Plaatsen opzoeken bij Nominatim, de zoekdienst van OpenStreetMap.
 // Die staat hooguit één verzoek per seconde toe en geen zoeken tijdens het typen.
 
+import { inGebied, landcodes, type Gebied } from './gebied';
+
 const API = 'https://nominatim.openstreetmap.org';
 const TUSSENPOOS_MS = 1000;
 
@@ -12,6 +14,8 @@ export interface Plek {
   land: string;
   /** Streek of gemeente, om gelijknamige plaatsen uit elkaar te houden. */
   streek: string;
+  /** Twee letters, zoals nl. */
+  landcode: string;
   lat: number;
   lon: number;
   /** West, zuid, oost, noord. */
@@ -54,6 +58,7 @@ export function leesPlek(r: Resultaat): Plek | null {
     naam: knip(naam),
     land: r.addresstype === 'country' ? '' : knip(country),
     streek,
+    landcode: r.address?.country_code ?? '',
     lat: Number(r.lat),
     lon: Number(r.lon),
     vak: [west, zuid, oost, noord],
@@ -74,11 +79,11 @@ function vraag<T>(pad: string, velden: Record<string, string | number>): Promise
   return antwoord;
 }
 
-export async function zoekPlekken(tekst: string): Promise<Plek[]> {
-  const gevonden = await vraag<Resultaat[]>('search', { q: tekst, limit: 6 });
+export async function zoekPlekken(tekst: string, gebied: Gebied = 'wereld'): Promise<Plek[]> {
+  const gevonden = await vraag<Resultaat[]>('search', { q: tekst, limit: 6, ...(gebied !== 'wereld' && { countrycodes: landcodes(gebied) }) });
   const uniek = new Map<string, Plek>();
   for (const plek of gevonden.map(leesPlek)) {
-    if (!plek) continue;
+    if (!plek || !inGebied(gebied, plek)) continue;
     const sleutel = `${plek.naam}|${plek.streek}|${plek.land}`;
     if (!uniek.has(sleutel)) uniek.set(sleutel, plek);
   }

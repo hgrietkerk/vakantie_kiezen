@@ -1,4 +1,4 @@
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { ActiviteitenUitleg, KiesActiviteit, prijsTekst } from '../components/ActiviteitKeuze';
 import { ActiviteitKnop } from '../components/ActiviteitKnop';
 import { Foto } from '../components/Foto';
@@ -6,6 +6,7 @@ import { MobielScherm } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
 import { PlaatsActies, Reisplan, Zoekmelding } from '../components/Uitzoeken';
 import { Weer } from '../components/Weer';
+import { Link, Navigate } from '../lib/nav';
 import { usePlanner } from '../lib/planner';
 import { euro } from '../lib/tekst';
 import { Bronnen, KostenNaam, Kostenuitleg } from './Locatie';

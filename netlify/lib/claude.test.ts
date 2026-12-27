@@ -4,11 +4,12 @@ import { volgRoute, vraag } from './claude.mts';
 
 const plaats: Plaats = { id: 'r1', naam: 'Turkije', land: '', lat: 39, lon: 35, door: 'A' };
 const reis: Reis = { vertrek: '2027-07-10', speling: 2, dagen: 8, personen: 4 };
+const wereld = { gebied: 'wereld', samenstelling: '' } as const;
 const stop = (naam: string, nachten: number, vervoer: Stop['vervoer']): Stop => ({ naam, wat: '', nachten, aanZee: false, lat: 1, lon: 2, vervoer });
 const eigen = [stop('Istanboel', 3, 'vliegtuig'), stop('Göreme', 2, 'bus')];
 
 it('vraagt om de ingestelde route met de wens en de gekozen activiteiten', () => {
-  const v = vraag(plaats, reis, { bereik: 'land', wens: 'ook naar\n"Bursa"' }, { route: eigen, activiteiten: ['Ballonvaart'] });
+  const v = vraag(plaats, reis, { bereik: 'land', wens: 'ook naar\n"Bursa"' }, wereld, { route: eigen, activiteiten: ['Ballonvaart'] });
   expect(v).toContain('2. "Göreme" (1.00, 2.00), 2 nachten, erheen met: bus');
   expect(v).toContain('Samen moeten het 7 nachten zijn');
   expect(v).toContain('toevoegen: "ook naar Bursa"');
@@ -17,7 +18,7 @@ it('vraagt om de ingestelde route met de wens en de gekozen activiteiten', () =>
 });
 
 it('vraagt zonder ingestelde route om een nieuwe', () => {
-  const v = vraag(plaats, reis, { bereik: 'land', langs: 'Bursa' });
+  const v = vraag(plaats, reis, { bereik: 'land', langs: 'Bursa' }, wereld);
   expect(v).toContain('Kies een route');
   expect(v).toContain('langs deze plekken: "Bursa"');
 });
@@ -33,4 +34,12 @@ it('houdt zonder wens plaatsen en vervoer vast', () => {
 it('laat met een wens de route veranderen', () => {
   const uit = volgRoute([stop('Istanboel', 3, 'vliegtuig'), stop('Bursa', 2, 'bus'), stop('Göreme', 2, 'bus')], eigen, 8, 'ook Bursa');
   expect(uit.map((s) => s.naam)).toEqual(['Istanboel', 'Bursa', 'Göreme']);
+});
+
+it('blijft binnen het gebied en houdt rekening met wie er meegaan', () => {
+  const v = vraag(plaats, reis, { bereik: 'land' }, { gebied: ['nl', 'be', 'fr-noord'], samenstelling: 'kinderen van 4\nen "7"' });
+  expect(v).toContain('binnen dit gebied: Nederland, België en Noord-Frankrijk');
+  expect(v).toContain('eigen auto');
+  expect(v).toContain('eigen woorden: "kinderen van 4 en 7"');
+  expect(vraag(plaats, reis, { bereik: 'land' }, wereld)).not.toMatch(/gebied|eigen auto|meegaan/);
 });

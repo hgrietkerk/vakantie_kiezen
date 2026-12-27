@@ -1,8 +1,17 @@
 import { useState, type FormEvent } from 'react';
+import { gebiedTekst, type Gebied } from '../lib/gebied';
 import { zoekPlekken, type Plek } from '../lib/plaatsen';
 import { ZOEKFOUT } from '../lib/usePlaatsKiezen';
 
-export function Zoeken({ kies, begin, label = 'Klik op de kaart of zoek een plaats' }: { kies: (plek: Plek) => void; begin: () => void; label?: string }) {
+interface Props {
+  kies: (plek: Plek) => void;
+  begin: () => void;
+  label?: string;
+  /** Zoekt alleen hierbinnen. */
+  gebied?: Gebied;
+}
+
+export function Zoeken({ kies, begin, label = 'Klik op de kaart of zoek een plaats', gebied = 'wereld' }: Props) {
   const [vraag, setVraag] = useState('');
   const [bezig, setBezig] = useState(false);
   const [plekken, setPlekken] = useState<Plek[] | null>(null);
@@ -16,7 +25,7 @@ export function Zoeken({ kies, begin, label = 'Klik op de kaart of zoek een plaa
     setFout(false);
     setPlekken(null);
     try {
-      setPlekken(await zoekPlekken(vraag.trim()));
+      setPlekken(await zoekPlekken(vraag.trim(), gebied));
     } catch (f) {
       console.error(f);
       setFout(true);
@@ -24,7 +33,7 @@ export function Zoeken({ kies, begin, label = 'Klik op de kaart of zoek een plaa
     setBezig(false);
   };
 
-  const tekst = bezig ? 'Zoeken…' : fout ? ZOEKFOUT : plekken?.length === 0 ? 'Niets gevonden. Controleer de spelling.' : '';
+  const tekst = bezig ? 'Zoeken…' : fout ? ZOEKFOUT : plekken?.length === 0 ? (gebied === 'wereld' ? 'Niets gevonden. Controleer de spelling.' : `Niets gevonden in ${gebiedTekst(gebied)}. Controleer de spelling, of wijzig het gebied van de vakantie.`) : '';
 
   return (
     <form className="zoek" role="search" onSubmit={zoek}>

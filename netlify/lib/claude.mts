@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { Bereik, Bron, Kostendetails, Plaats, PostId, Reis, Stop, StopUitleg } from '../../src/data/types';
 import { leesStop, VERVOER, type Betaalwijze } from '../../src/lib/opslag';
+import { gebiedTekst, type Gebied } from '../../src/lib/gebied';
 import { maakPassend } from '../../src/lib/route';
 import { datum } from '../../src/lib/tekst';
 import type { Uitslag, Zoekvraag } from '../../src/lib/uitslag';
@@ -32,7 +33,8 @@ const post = (wat: string, eenvoudig: string, gemiddeld: string, luxe: string) =
     bronnen: POSTBRONNEN,
   });
 
-const SCHEMA = object({
+/** Bij een vakantie dicht bij huis kan het gezin ook met de auto of de trein. */
+const schema = (ver: boolean) => object({
   soort: tekst('Soort vakantie in een of twee woorden, zoals Rondreis, Stedentrip of Strandvakantie.'),
   reisplan: tekst('Twee of drie korte zinnen: waar jullie slapen, in welke volgorde en met hoeveel nachten, en hoe jullie reizen.'),
   route: {
@@ -54,7 +56,7 @@ const SCHEMA = object({
   },
   activiteiten: {
     type: 'array',
-    description: 'Zes tot acht activiteiten, de leukste voor tieners eerst.',
+    description: 'Zes tot acht activiteiten, de leukste voor dit gezin eerst.',
     items: object({
       naam: tekst('Korte naam, hooguit 30 tekens, zoals "Raften op de Pacuare".'),
       type: { type: 'string', enum: ['Avontuur', 'Strand', 'Natuur', 'Cultuur'] },
@@ -66,12 +68,17 @@ const SCHEMA = object({
   },
   periode: tekst('Twee korte zinnen over weer en drukte in de reisperiode.'),
   kosten: object({
-    vlucht: post(
-      'Retourvlucht vanaf Amsterdam, per persoon.',
-      'goedkoopste redelijke vlucht, met overstap en weinig bagage', 'economy met ruimbagage', 'premium economy, of rechtstreeks als dat kan',
-    ),
+    vlucht: ver
+      ? post(
+          'Retourvlucht vanaf Amsterdam, per persoon.',
+          'goedkoopste redelijke vlucht, met overstap en weinig bagage', 'economy met ruimbagage', 'premium economy, of rechtstreeks als dat kan',
+        )
+      : post(
+          'Heen- en terugreis vanaf Amsterdam met het vervoermiddel van `heenreis`, per persoon. Bij de eigen auto: brandstof, tol en overtocht samen, gedeeld door het aantal personen.',
+          'goedkoopste redelijke manier', 'gewone tickets met bagage, of de eigen auto', 'comfortabelste tickets, of de auto met een extra stop onderweg',
+        ),
     binnenlands: object({
-      gemiddeld: niveau('Alle vluchten tijdens de reis samen, naast de retourvlucht vanaf Amsterdam, per persoon. 0 als het reisplan die niet heeft.'),
+      gemiddeld: niveau('Alle vluchten tijdens de reis samen, naast de heen- en terugreis vanaf Amsterdam, per persoon. 0 als het reisplan die niet heeft.'),
       bronnen: POSTBRONNEN,
     }),
     overnachten: post(
@@ -79,7 +86,7 @@ const SCHEMA = object({
       'hostel, eenvoudig pension of klein appartement', 'goed hotel met drie sterren of ruim appartement', 'hotel met vier of vijf sterren',
     ),
     vervoer: post(
-      'Vervoer over land en water voor het hele gezelschap, gemiddeld per dag over de hele reis. Zonder vluchten.',
+      'Vervoer over land en water voor het hele gezelschap, gemiddeld per dag over de hele reis. Zonder vluchten en zonder de heen- en terugreis vanaf Amsterdam.',
       'zoveel mogelijk bus, trein en metro', 'wat het best bij het reisplan past, zoals een huurauto met brandstof, tol en verzekering',
       'ruime huurauto of privévervoer met chauffeur',
     ),
@@ -89,9 +96,10 @@ const SCHEMA = object({
     ),
   }),
   toelichting: tekst('Een of twee zinnen: waarop de bedragen zijn gebaseerd en wat onzeker is.'),
-  traject: tekst('Vluchttraject, zoals "Amsterdam – San José".'),
-  overstap: tekst('Voor de gemiddelde vlucht, zoals "Direct" of "Meestal 1 overstap".'),
-  bestemming: tekst('Stad van de luchthaven van aankomst.'),
+  ...(!ver && { heenreis: { type: 'string', enum: VERVOER, description: 'Hoe jullie van Amsterdam naar de eerste plaats gaan en aan het eind weer naar huis.' } }),
+  traject: tekst(ver ? 'Vluchttraject, zoals "Amsterdam – San José".' : 'Traject van de heenreis, zoals "Amsterdam – Trier".'),
+  overstap: tekst(ver ? 'Voor de gemiddelde vlucht, zoals "Direct" of "Meestal 1 overstap".' : 'Hoe lang de heenreis duurt en of jullie overstappen, zoals "Ongeveer 4 uur rijden".'),
+  bestemming: tekst(ver ? 'Stad van de luchthaven van aankomst.' : 'Eerste plaats waar jullie aankomen.'),
   fotos: {
     type: 'array',
     description:
@@ -101,7 +109,7 @@ const SCHEMA = object({
   bronnen: bronnen('Drie tot zes pagina’s uit je zoekresultaten over de activiteiten, het weer en het reisplan.'),
 });
 
-const SYSTEEM = `Je zoekt vakantiebestemmingen uit voor een Nederlands gezin met tieners.
+const SYSTEEM = `Je zoekt vakantiebestemmingen uit voor een Nederlands gezin.
 Zoek op internet naar actuele gegevens en schrijf in gewoon, kort Nederlands. Spreek het gezin aan met jullie.
 Bedragen zijn realistische prijzen voor de opgegeven periode, niet de laagste lokprijs. Vind je een bedrag niet, schat het dan en zeg dat in de aanname.
 Reisplan, route, activiteiten en bedragen horen bij elkaar: reken de kosten uit voor precies dit reisplan. Eenvoudig, gemiddeld en luxe gaan over dezelfde route, met ander comfort.
@@ -141,12 +149,24 @@ Verwerk die wens in het reisplan en de route, ook als het om een ander land gaat
 Het gezin koos deze activiteiten: ${activiteiten.map(citaat).join(', ')}. Neem ze weer op, met precies dezelfde naam, tenzij ze niet meer bij de route passen.` : ''}`;
 }
 
-export function vraag(p: Plaats, r: Reis, { bereik, langs, wens }: Zoekvraag, ingesteld?: Ingesteld) {
+/** Wat er over de vakantie en het gezin bekend is. */
+export interface Achtergrond {
+  gebied: Gebied;
+  /** Wie er meegaan, in eigen woorden. */
+  samenstelling: string;
+}
+
+export function vraag(p: Plaats, r: Reis, { bereik, langs, wens }: Zoekvraag, { gebied, samenstelling }: Achtergrond, ingesteld?: Ingesteld) {
   const dag = (n: number) => datum(r.vertrek, n, { day: 'numeric', month: 'long', year: 'numeric' });
   const waar = p.land ? `${p.naam} in ${p.land} (${p.lat.toFixed(2)}, ${p.lon.toFixed(2)})` : p.naam;
   const plan = ingesteld ? routeTekst(ingesteld, r.dagen - 1, wens) : `${REIS_PER_BEREIK[bereik](p)}${langs || wens ? langsTekst((langs || wens)!) : ''}`;
   return `Zoek deze vakantie uit: ${waar}. ${plan}
-Reis: ${r.personen} personen, van ${dag(0)} tot en met ${dag(r.dagen - 1)} (${r.dagen} dagen en ${r.dagen - 1} nachten), vertrek met ${r.speling} dagen speling, vanaf Amsterdam. Hooguit één overstap van maximaal 3 uur.`;
+Reis: ${r.personen} personen, van ${dag(0)} tot en met ${dag(r.dagen - 1)} (${r.dagen} dagen en ${r.dagen - 1} nachten), vertrek met ${r.speling} dagen speling, vanaf Amsterdam. ${
+    gebied === 'wereld'
+      ? 'Hooguit één overstap van maximaal 3 uur.'
+      : `Ze kunnen met de eigen auto, de trein, de bus, de boot of het vliegtuig; kies wat het best past bij de afstand en de reisduur. Met het vliegtuig hooguit één overstap van maximaal 3 uur.
+Deze vakantie blijft binnen dit gebied: ${gebiedTekst(gebied)}. Kies geen plaatsen daarbuiten, behalve als het gezin er zelf om vraagt.`
+  }${samenstelling ? `\nWie er meegaan, in hun eigen woorden: ${citaat(samenstelling)}. Stem de activiteiten, overnachtingen en het reistempo daarop af.` : ''}`;
 }
 
 /** Houdt de ingestelde route aan. Zonder wens mogen alleen de nachten en de omschrijving anders zijn. */
@@ -171,13 +191,13 @@ const geldig = (n: unknown, max: number) => typeof n === 'number' && Number.isFi
 
 /** Laat Claude een plaats uitzoeken. Gooit een fout als er geen bruikbaar antwoord komt. */
 export async function zoekUit(
-  plaats: Plaats, reis: Reis, { bereik, langs, wens }: Zoekvraag, ingesteld?: Ingesteld, betaalwijze?: Betaalwijze,
+  plaats: Plaats, reis: Reis, { bereik, langs, wens }: Zoekvraag, achtergrond: Achtergrond, ingesteld?: Ingesteld, betaalwijze?: Betaalwijze,
 ): Promise<Uitslag> {
   const sleutel = betaalwijze === 'eigen' ? eigenSleutel() : undefined;
   if (betaalwijze === 'eigen' && !sleutel) throw new Error('CLAUDE_API_KEY ontbreekt');
   // Zonder eigen sleutel vult Netlify AI Gateway de sleutel en het adres in.
   const claude = sleutel ? new Anthropic({ apiKey: sleutel, authToken: null, baseURL: 'https://api.anthropic.com' }) : new Anthropic();
-  const berichten: Anthropic.MessageParam[] = [{ role: 'user', content: vraag(plaats, reis, { bereik, langs, wens }, ingesteld) }];
+  const berichten: Anthropic.MessageParam[] = [{ role: 'user', content: vraag(plaats, reis, { bereik, langs, wens }, achtergrond, ingesteld) }];
   const gezien = new Set<string>();
   const verbruik = { in: 0, cache: 0, uit: 0, zoeken: 0 };
   let container: string | undefined;
@@ -191,7 +211,7 @@ export async function zoekUit(
         messages: berichten,
         cache_control: { type: 'ephemeral' },
         tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: MAX_ZOEKOPDRACHTEN }],
-        output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
+        output_config: { effort: 'medium', format: { type: 'json_schema', schema: schema(achtergrond.gebied === 'wereld') } },
         ...(container && { container }),
       })
       .finalMessage();

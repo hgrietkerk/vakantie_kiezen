@@ -1,10 +1,11 @@
 import { Fragment } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { RouteVak } from '../components/KaartVak';
 import { Keuze } from '../components/Keuze';
 import { MobielScherm } from '../components/Pagina';
 import { RouteHerkomst, StopKnoppen, StopToevoegen, VervoerKeuze } from '../components/RouteBewerken';
 import { StopKnop } from '../components/StopKnop';
+import { Link, Navigate, useNavigate } from '../lib/nav';
 import { usePlanner } from '../lib/planner';
 import { maakPassend, planRoute, routeStatus } from '../lib/route';
 import { dagenTekst } from '../lib/tekst';
@@ -12,11 +13,13 @@ import { dagenTekst } from '../lib/tekst';
 export function MobielReisroute() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { reis, routes, zetStops } = usePlanner();
+  const { reis, plaatsen, routes, zetStops } = usePlanner();
   const route = routes.find((r) => r.id === id);
   if (!route) return <Navigate to="/routes" replace />;
 
   const { naam } = route;
+  const plaats = plaatsen.find((p) => p.id === route.id);
+  const terug = plaats && 'totaal' in plaats && plaats.onderzoek.heenreis !== 'vliegtuig' ? 'Terugreis' : 'Terugvlucht';
   const { lijst, laatsteDag } = planRoute(route.stops);
   const over = reis.dagen - laatsteDag;
 
@@ -71,7 +74,7 @@ export function MobielReisroute() {
               <strong>Naar huis</strong>
               <span>Dag {laatsteDag}</span>
             </span>
-            <span className="grijs">Terugvlucht</span>
+            <span className="grijs">{terug}</span>
           </div>
         </article>
       </section>

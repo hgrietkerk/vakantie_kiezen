@@ -1,6 +1,9 @@
-import type { Bereik, Plaats, Reis } from '../data/types';
+import type { Bereik, Plaats, Reis, Vervoermiddel } from '../data/types';
 
 export const euro = (bedrag: number) => '€ ' + bedrag.toLocaleString('nl-NL');
+
+/** Een gezinscode in twee groepjes, zodat die makkelijker over te typen is. */
+export const codeTekst = (code: string) => `${code.slice(0, 5)}-${code.slice(5)}`;
 
 export const aantal = (n: number, enkel: string, meer: string) => `${n} ${n === 1 ? enkel : meer}`;
 
@@ -26,3 +29,6 @@ export function vluchtPeriode({ vertrek, speling }: Reis, plusDagen: number) {
     ? `tussen ${dag(plusDagen - speling)} en ${dag(plusDagen + speling)}`
     : `precies op ${dag(plusDagen)}`;
 }
+
+/** Hoe de prijs van de heen- en terugreis heet. */
+export const reisTekst = (heenreis: Vervoermiddel) => (heenreis === 'vliegtuig' ? 'Vlucht' : 'Reis');

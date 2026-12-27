@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { Keuze } from '../components/Keuze';
 import { Pagina } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
@@ -10,7 +10,8 @@ import { KostenKnop } from '../components/KostenKnop';
 import { PlaatsActies, Reisplan, Zoekmelding } from '../components/Uitzoeken';
 import { Weer } from '../components/Weer';
 import type { Categorie, Kostenpost, Locatie as LocatieType, Onderzoek } from '../data/types';
-import { GEZIN } from '../lib/opslag';
+import { Link, Navigate } from '../lib/nav';
+import { useGezin } from '../lib/gezin';
 import { initiaal, usePlanner } from '../lib/planner';
 import { euro } from '../lib/tekst';
 import { Plaats } from './Plaats';
@@ -49,16 +50,17 @@ function Activiteiten({ id, onderzoek }: { id: string; onderzoek: Onderzoek }) {
 
 export function Stemmen({ id }: { id: string }) {
   const { stemmen, naam } = usePlanner();
+  const { leden } = useGezin();
   const stemmers = stemmen[id];
   return (
     <section className="blok stapel-14">
       <div className="tussen tussen--vast">
         <h2>Wie wil hierheen?</h2>
-        <strong aria-live="polite">{stemmers.length} van {GEZIN.length}</strong>
+        <strong aria-live="polite">{stemmers.length} van {leden.length}</strong>
       </div>
       <div className="tussen">
         <div className="gezin">
-          {GEZIN.map((g) => {
+          {leden.map(({ id: g }) => {
             const gestemd = stemmers.includes(g);
             return (
               <span
@@ -160,7 +162,7 @@ function Uitgezocht({ locatie: l }: { locatie: LocatieType }) {
         <Stemmen id={l.id} />
         <Kosten id={l.id} onderzoek={o} />
         <section className="blok stapel-12">
-          <h2>Vlucht</h2>
+          <h2>{o.heenreis === 'vliegtuig' ? 'Vlucht' : 'Heen- en terugreis'}</h2>
           <div className="vluchtregel">
             <span className="stapel">
               <strong>{o.vlucht.traject}</strong>

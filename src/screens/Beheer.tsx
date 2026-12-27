@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { Keuze } from '../components/Keuze';
 import { NAAM } from '../components/KostenKnop';
 import { NaamWijzigen } from '../components/NaamWijzigen';
 import { MobielScherm, Pagina } from '../components/Pagina';
-import type { Gezinslid, Locatie, Plaats } from '../data/types';
-import { GEZIN, LIMIET } from '../lib/opslag';
+import type { Locatie, Plaats } from '../data/types';
+import { useGezin } from '../lib/gezin';
+import { Link } from '../lib/nav';
+import { LIMIET } from '../lib/opslag';
 import { usePlanner } from '../lib/planner';
 import { aantal, dagenTekst, euro } from '../lib/tekst';
 import { useMobiel } from '../lib/useMobiel';
@@ -36,7 +37,7 @@ function PrijsKeuze({ children }: { children: ReactNode }) {
       </div>
       <small>
         {vergelijk
-          ? `Vlucht, overnachten, vervoer en eten staan voor elke plaats op ${NAAM[vergelijk]}, in de hele app en voor het hele gezin. Jullie keuzes per plaats blijven bewaard.`
+          ? `Heenreis, overnachten, vervoer en eten staan voor elke plaats op ${NAAM[vergelijk]}, in de hele app en voor het hele gezin. Jullie keuzes per plaats blijven bewaard.`
           : 'Elke plaats telt met wat jullie daar zelf kozen. Is er niets gekozen, dan is dat gemiddeld.'}
       </small>
     </section>
@@ -45,6 +46,15 @@ function PrijsKeuze({ children }: { children: ReactNode }) {
 
 function BetaalKeuze() {
   const { betaalwijze, eigenSleutel, zetBetaalwijze } = usePlanner();
+  const { hoofdgezin, gezin, gebruikt = 0 } = useGezin();
+  if (!hoofdgezin) {
+    return (
+      <section className="stapel-8">
+        <h2 className="kop-20">Plaatsen uitzoeken</h2>
+        <small>Jullie kunnen maximaal {gezin.max} keer per maand een plaats laten uitzoeken. Deze maand: {gebruikt} keer.</small>
+      </section>
+    );
+  }
   return (
     <section className="stapel-8">
       <h2 className="kop-20">Uitzoeken betalen met</h2>
@@ -64,7 +74,7 @@ function BetaalKeuze() {
           : betaalwijze === 'eigen'
             ? 'De kosten gaan rechtstreeks naar het account van de sleutel, niet van het Netlify-tegoed.'
             : 'De kosten gaan van het Netlify-tegoed. Is dat op, dan is de site niet meer bereikbaar.'}
-        {' '}Zo kunnen jullie maximaal {LIMIET[betaalwijze].dag} plaatsen per dag en {LIMIET[betaalwijze].maand} per maand laten uitzoeken.
+        {' '}Zo kunnen alle gezinnen samen maximaal {LIMIET[betaalwijze].dag} plaatsen per dag en {LIMIET[betaalwijze].maand} per maand laten uitzoeken.
       </small>
     </section>
   );
@@ -73,11 +83,14 @@ function BetaalKeuze() {
 /** Wie de plaats heeft toegevoegd, om te corrigeren als iemand op een ander apparaat zat. */
 function DoorKeuze({ plaats: p }: { plaats: Plaats }) {
   const { naam, wijzigPlaats } = usePlanner();
+  const { gezin, leden } = useGezin();
+  // Wie niet meer meedoet, blijft staan bij wat die eerder toevoegde.
+  const opties = gezin.leden.filter((l) => l.id === p.door || leden.includes(l));
   return (
     <label>
       <span className="verborgen">{p.naam} toegevoegd door</span>
-      <select className="beheer__door" value={p.door} onChange={(e) => wijzigPlaats(p.id, { door: e.target.value as Gezinslid })}>
-        {GEZIN.map((lid) => <option key={lid} value={lid}>{naam(lid)}</option>)}
+      <select className="beheer__door" value={p.door} onChange={(e) => wijzigPlaats(p.id, { door: e.target.value })}>
+        {opties.map(({ id }) => <option key={id} value={id}>{naam(id)}</option>)}
       </select>
     </label>
   );
@@ -93,12 +106,11 @@ function Scherm({ children }: { children: ReactNode }) {
 
 /** Alle plaatsen met hun kosten, om te vergelijken en op te ruimen. */
 export function Beheer() {
-  const { ik, plaatsen, stemmen, zoekstand, verwijder, vergelijk } = usePlanner();
+  const { beheerder: magWeg } = useGezin();
+  const { plaatsen, stemmen, zoekstand, verwijder, vergelijk } = usePlanner();
   const [gekozen, setGekozen] = useState<ReadonlySet<string>>(new Set());
   const [sorteer, setSorteer] = useState<{ kolom: Kolom; af: boolean }>({ kolom: 'naam', af: false });
 
-  // Alleen het eerste gezinslid ruimt op. Dat voorkomt vergissingen; iedereen kan zichzelf kiezen, dus het is geen beveiliging.
-  const magWeg = ik === GEZIN[0];
   // Een ander gezinslid kan intussen een gekozen plaats hebben verwijderd.
   const weg = plaatsen.filter((p) => gekozen.has(p.id));
   const alles = plaatsen.length > 0 && weg.length === plaatsen.length;
@@ -167,7 +179,7 @@ export function Beheer() {
                 {kop('naam', 'Plaats')}
                 {kop('totaal', 'Totaal')}
                 <th scope="col" className="beheer__breed">Per persoon</th>
-                <th scope="col" className="beheer__breed">Vlucht p.p.</th>
+                <th scope="col" className="beheer__breed">Heenreis p.p.</th>
                 <th scope="col" className="beheer__breed">Berekend voor</th>
                 {kop('stemmen', 'Stemmen')}
                 <th scope="col" className="beheer__breed">Toegevoegd door</th>

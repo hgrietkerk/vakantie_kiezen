@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { GEZIN } from '../lib/opslag';
+import { Link as LinkBuiten, useLocation } from 'react-router-dom';
+import { useGezin } from '../lib/gezin';
+import { Link } from '../lib/nav';
 import { initiaal, usePlanner } from '../lib/planner';
 import { aantal, datum, duurTekst, spelingTekst } from '../lib/tekst';
 
@@ -12,29 +13,47 @@ export function useTitel(titel: string) {
   }, [titel]);
 }
 
+/** De initialen van het gezin, met de weg naar wie je bent. */
+function Gezinsleden() {
+  const { ik, naam, leden } = useGezin();
+  const { pathname } = useLocation();
+  return (
+    <LinkBuiten to="/gezin" state={{ terug: pathname }} className="kop__gezin" aria-label={`Gezin. Jij bent ${ik && naam(ik)}`}>
+      {leden.map(({ id }) => (
+        <span key={id} title={naam(id)} className={id === ik ? 'ik' : undefined}>{initiaal(naam(id))}</span>
+      ))}
+    </LinkBuiten>
+  );
+}
+
+/** Voor de schermen die niet bij één vakantie horen. */
+export const AlgemeneKop = () => (
+  <header className="kop kop--algemeen">
+    <LinkBuiten to="/" className="kop__naam">Vakantiekiezer</LinkBuiten>
+    <Gezinsleden />
+  </header>
+);
+
 function Kop({ tab }: { tab: Tab }) {
-  const { reis, ik, naam } = usePlanner();
+  const { vakantie, reis } = usePlanner();
   const actief = (t: Tab) => (t === tab ? ('page' as const) : undefined);
   return (
     <header className="kop">
-      <Link to="/" className="kop__naam">Vakantiekiezer</Link>
+      <LinkBuiten to="/" className="kop__naam" title="Alle vakanties">Vakantiekiezer</LinkBuiten>
       <nav className="kop__nav">
         <Link to="/" aria-current={actief('kaart')}>Kaart</Link>
         <Link to="/routes" aria-current={actief('routes')}>Reisroutes</Link>
         <Link to="/beheer" aria-current={actief('beheer')}>Beheer</Link>
       </nav>
       <Link to="/instellingen" className="kop__reis">
-        <strong>{datum(reis.vertrek, 0, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</strong>
+        <strong>{vakantie.naam}</strong>
+        <span>{datum(reis.vertrek, 0, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</span>
         <span>{spelingTekst(reis.speling)}</span>
         <span>{duurTekst(reis.dagen)}</span>
         <span>{aantal(reis.personen, 'reiziger', 'reizigers')}</span>
         <u>Wijzig</u>
       </Link>
-      <Link to="/gezin" className="kop__gezin" aria-label={`Gezin. Jij bent ${ik && naam(ik)}`}>
-        {GEZIN.map((g) => (
-          <span key={g} title={naam(g)} className={g === ik ? 'ik' : undefined}>{initiaal(naam(g))}</span>
-        ))}
-      </Link>
+      <Gezinsleden />
     </header>
   );
 }
