@@ -58,6 +58,7 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 .tekstlink { padding: 10px 0; }
 
 .kop { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 14px 24px; border-bottom: var(--lijn); }
+.kop--algemeen { justify-content: space-between; }
 .kop__naam { font-size: 22px; font-weight: 700; text-decoration: none; }
 .kop__nav { display: flex; gap: 20px; }
 .kop__nav a { padding: 10px 0; text-decoration: none; }
@@ -154,6 +155,7 @@ button { color: var(--inkt); background: var(--wit); cursor: pointer; }
 .locaties h2 { font-size: 19px; }
 .locaties .tussen { gap: 10px 24px; }
 .kaartjes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; }
+.kaartjes--vast { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
 .kaartje { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 14px 16px; border: var(--lijn); border-radius: var(--hoek); }
 .kaartje__link { display: flex; justify-content: space-between; gap: 12px; text-decoration: none; }
 .kaartje__naam { font-size: 17px; }
@@ -254,11 +256,19 @@ img.foto--mobiel { height: 200px; }
 .instellingen h1 { font-size: 30px; }
 .instellingen h2 { font-size: 16px; font-weight: 600; }
 .instellingen label { font-weight: 600; }
+.instellingen label small { font-weight: 400; }
 .instellingen .veld { height: 48px; font: 600 16px var(--letter); }
 
+.landen { padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0 12px; }
+.landen label { min-height: 44px; display: flex; align-items: center; gap: 10px; font-weight: 400; }
+.landen input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.instellingen .veld--code { letter-spacing: 0.1em; text-transform: uppercase; }
+.code { letter-spacing: 0.08em; white-space: nowrap; }
+.smal { max-width: 720px; }
 .ik-regel { margin-top: -20px; font-size: 14px; color: var(--grijs); }
 .leden { padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .leden .gebied { align-items: center; }
+.leden .vierkant { flex: none; }
 .leden .gebied input[type='radio'] { margin: 0; }
 .laden { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
 .melding { position: fixed; z-index: 4; left: 50%; bottom: 76px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: var(--hoek); background: var(--inkt); color: var(--wit); }
@@ -325,7 +335,8 @@ img.foto--mobiel { height: 200px; }
 
 .m-kop { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
 .m-kop h1 { font-size: 22px; }
-.m-kop a { min-height: 44px; padding: 0 14px; border: var(--lijn); border-radius: var(--hoek); display: flex; align-items: center; justify-content: space-between; text-decoration: none; }
+.m-kop__alle { flex: none; padding: 10px 0; font-size: 14px; }
+.m-kop__reis { min-height: 44px; padding: 0 14px; border: var(--lijn); border-radius: var(--hoek); display: flex; align-items: center; justify-content: space-between; text-decoration: none; }
 .m-wereld { position: relative; flex: none; box-sizing: content-box; height: 330px; overflow: hidden; background: var(--zee); border-block: var(--lijn); }
 .speldje { display: block; padding: 11px 0; text-decoration: none; }
 .speldje__label { display: block; padding: 3px 7px; border: var(--lijn); border-radius: var(--hoek); background: var(--wit); font-size: 13px; font-weight: 600; white-space: nowrap; }

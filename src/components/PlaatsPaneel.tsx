@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '../lib/nav';
 import type { Plek } from '../lib/plaatsen';
 import { usePlanner } from '../lib/planner';
 import type { Keuzestap } from '../lib/usePlaatsKiezen';

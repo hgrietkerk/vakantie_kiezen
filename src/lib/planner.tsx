@@ -1,15 +1,16 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { Gezinslid, Locatie, Niveau, Plaats, PostId, Reis, Route, Stop } from '../data/types';
-import { GEZIN, STANDAARD_REIS, type Betaalwijze } from './opslag';
+import { useGezin } from './gezin';
+import type { Vakantie } from './gezinnen';
+import { STANDAARD_REIS, type Betaalwijze } from './opslag';
 import { allesOp, isBezig, maakLocatie, type Zoekvraag } from './uitslag';
 import { useOpslag, type Fout } from './useOpslag';
 
 interface Planner {
-  /** Het gezinslid dat dit apparaat gebruikt; null zolang dat niet gekozen is. */
+  vakantie: Vakantie;
+  /** Het gezinslid dat dit apparaat gebruikt. */
   ik: Gezinslid | null;
-  kiesIk: (lid: Gezinslid) => void;
   naam: (lid: Gezinslid) => string;
-  zetNaam: (lid: Gezinslid, naam: string) => void;
   reis: Reis;
   zetReis: (reis: Reis) => void;
   stemmen: Record<string, Gezinslid[]>;
@@ -45,44 +46,27 @@ const MELDING: Record<Fout, string> = {
   bewaren: 'Je laatste wijziging is niet bewaard. Probeer het opnieuw.',
   limietDag: 'Het maximum aantal plaatsen voor vandaag is uitgezocht. Morgen kan het weer.',
   limietMaand: 'Het maximum aantal plaatsen voor deze maand is uitgezocht. Volgende maand kan het weer.',
+  limietGezin: 'Jullie maximum voor deze maand is bereikt. Volgende maand kan het weer.',
 };
 
 const PlannerContext = createContext<Planner | null>(null);
 
-const IK_SLEUTEL = 'waarheen-ik';
-
-function leesIk(): Gezinslid | null {
-  try {
-    return GEZIN.find((lid) => lid === localStorage.getItem(IK_SLEUTEL)) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export function PlannerProvider({ children }: { children: ReactNode }) {
-  const { opslag, fout, wijzig, ververs } = useOpslag();
-  const [ik, setIk] = useState(leesIk);
+export function PlannerProvider({ vakantie, children }: { vakantie: Vakantie; children: ReactNode }) {
+  const { opslag, fout, wijzig, ververs } = useOpslag(vakantie.id);
+  const { ik, naam, leden } = useGezin();
 
   const planner = useMemo<Planner | null>(() => {
     if (!opslag) return null;
-    const naam = (lid: Gezinslid) => opslag.namen[lid] || lid;
+    const doetMee = (lid: Gezinslid) => leden.some((l) => l.id === lid);
     const { vergelijk } = opslag;
     const plaatsen = Object.values(opslag.plaatsen)
       .map((p) => (opslag.uitslagen[p.id] ? maakLocatie(p, opslag.uitslagen[p.id], vergelijk ? allesOp(vergelijk) : opslag.niveaus[p.id], opslag.activiteiten[p.id]) : p))
       .sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
-    const stemmen = Object.fromEntries(plaatsen.map((l) => [l.id, opslag.stemmen[l.id] ?? []]));
+    const stemmen = Object.fromEntries(plaatsen.map((l) => [l.id, (opslag.stemmen[l.id] ?? []).filter(doetMee)]));
     return {
+      vakantie,
       ik,
-      kiesIk: (lid) => {
-        setIk(lid);
-        try {
-          localStorage.setItem(IK_SLEUTEL, lid);
-        } catch {
-          // Zonder opslag in de browser geldt de keuze tot het herladen.
-        }
-      },
       naam,
-      zetNaam: (lid, nieuw) => wijzig({ soort: 'naam', lid, naam: nieuw }),
       reis: opslag.reis ?? STANDAARD_REIS,
       zetReis: (reis) => wijzig({ soort: 'reis', reis }),
       stemmen,
@@ -117,7 +101,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       eigenSleutel: !!opslag.eigenSleutel,
       zetBetaalwijze: (betaalwijze) => wijzig({ soort: 'betaalwijze', betaalwijze }),
     };
-  }, [opslag, ik, wijzig]);
+  }, [opslag, vakantie, ik, naam, leden, wijzig]);
 
   if (!planner) {
     return (

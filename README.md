@@ -18,14 +18,34 @@ npm run dev
 
 ## Opslag
 
-Namen, stemmen, reisinstellingen, routes en toegevoegde plaatsen staan in Netlify Blobs. De functie
-`netlify/functions/planner.mts` leest en bewaart ze via `/api/planner`; `src/lib/opslag.ts` bepaalt welke
-wijzigingen geldig zijn. Elk gegeven heeft een eigen sleutel, zodat gelijktijdige wijzigingen elkaar niet
-overschrijven. Productie gebruikt de store `vakantieplanner`; previews hebben een eigen store.
-Stores ontstaan vanzelf bij de eerste keer bewaren. `npm run dev` gebruikt een lokale store in `.netlify/`.
+Alles staat in Netlify Blobs. Elk gegeven heeft een eigen sleutel, zodat gelijktijdige wijzigingen elkaar niet
+overschrijven. Stores ontstaan vanzelf bij de eerste keer bewaren:
 
-De API heeft geen eigen inlog: wie de site kan openen, kan alles lezen en wijzigen. Zet daarom een
-wachtwoord op het Netlify-project.
+- `vakantieplanner-gezinnen` – gezinnen met hun deelnemers en code, en welke vakanties ze hebben
+- `vakantieplanner` – de eerste vakantie; die gebruikt de store van voordat er meer vakanties waren
+- `vakantieplanner-v-<id>` – elke volgende vakantie
+
+`/api/gezin` (`netlify/functions/gezin.mts`) gaat over gezinnen en vakanties, `/api/planner` over de plaatsen, stemmen en
+routes van één vakantie. Welke wijzigingen geldig zijn staat in `src/lib/gezinnen.ts` en `src/lib/opslag.ts`. Previews hebben
+eigen stores. `npm run dev` gebruikt lokale stores in `.netlify/`.
+
+## Gezinnen en toegang
+
+Elk gezin heeft een code die op ieder apparaat één keer wordt ingevuld en met elk verzoek meegaat. `netlify/lib/gezinnen.mts`
+zoekt daar het gezin bij en laat alleen de vakanties van dat gezin toe. Zolang het eerste gezin nog geen code heeft, komt
+iedereen zonder code daar uit; daarom kan er pas een tweede gezin bij als die code er is.
+
+De bovenste op de ledenlijst is de beheerder van het gezin en kan vakanties en plaatsen verwijderen. De beheerder van het
+eerste gezin beheert op `/gezinnen` ook de andere gezinnen. Wie van het gezin iemand is, kiest het apparaat zelf: tussen
+gezinnen is de scheiding hard, binnen een gezin voorkomt ze alleen vergissingen. Laat daarnaast het wachtwoord op het
+Netlify-project staan.
+
+Is de code van het eerste gezin kwijt, dan staat die in Netlify Blobs, in `vakantieplanner-gezinnen` onder `gezinnen/eerste`.
+
+## Gebied
+
+Een vakantie gaat over de hele wereld, Europa of gekozen landen, zie `src/lib/gebied.ts`. Dat bepaalt wat de kaart laat zien,
+waarbinnen het zoeken blijft en welke opdracht er naar het uitzoeken gaat. Buiten “hele wereld” kan de reis ook met de auto of trein.
 
 ## Kaart en zoeken
 
@@ -40,7 +60,8 @@ prijzen van een toegevoegde plaats. Vooraf kiest het gezin hoe ver de reis gaat:
 of het hele land. Die keuze bepaalt het reisplan en telt mee in de kosten. 
 Op `/beheer` staat waar het van betaald wordt: het Netlify-tegoed (via Netlify AI Gateway) of een eigen API-sleutel,
 rechtstreeks bij Anthropic. Die sleutel staat als geheime omgevingsvariabele `CLAUDE_API_KEY` in Netlify, nooit in de code.
-`netlify/lib/opslag.mts` begrenst per betaalwijze het aantal plaatsen per dag en per maand; de aantallen staan in `LIMIET` in `src/lib/opslag.ts`. Het verbruik per
+`netlify/lib/opslag.mts` begrenst per betaalwijze het aantal plaatsen per dag en per maand voor alle gezinnen samen; de aantallen staan in `LIMIET` in `src/lib/opslag.ts`.
+Andere gezinnen dan het eerste hebben daarnaast een eigen maximum per maand. Het verbruik per
 plaats staat in de functielogs. Voor elke kostenpost geeft Claude een eenvoudige, gemiddelde en luxe variant, met
 aannames en bronnen; de keuze van het gezin telt mee in het totaal. Lokaal werkt dit alleen als het project aan Netlify is gekoppeld.
 
@@ -59,9 +80,8 @@ gebruik; de bronvermelding onder de blokjes is verplicht.
 ## Beheer
 
 Op `/beheer` staan alle plaatsen met hun kosten. Iedereen kan er de naam van een plaats wijzigen; krijgt die de naam van
-het land, dan wordt het een reis door het hele land. Het eerste gezinslid op de lijst kan er meer plaatsen
-tegelijk verwijderen; bij de anderen ontbreekt die knop. Dat voorkomt vergissingen en is geen beveiliging: iedereen met het
-wachtwoord van de site kan zichzelf als dat gezinslid kiezen.
+het land, dan wordt het een reis door het hele land. De beheerder van het
+gezin kan er meer plaatsen tegelijk verwijderen.
 
 ## Reisroutes
 

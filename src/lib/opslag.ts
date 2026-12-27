@@ -6,12 +6,9 @@ import { NIVEAUS, type Uitslag, type Uitzoekstand, type Zoekvraag } from './uits
 
 export const STANDAARD_REIS: Reis = { vertrek: '2027-07-10', speling: 2, dagen: 21, personen: 4 };
 
-export const GEZIN: Gezinslid[] = ['A', 'B', 'C', 'D'];
-
-/** Alles wat het gezin heeft vastgelegd. Wat ontbreekt, is nog niet gekozen. */
+/** Alles wat het gezin over één vakantie heeft vastgelegd. Wat ontbreekt, is nog niet gekozen. */
 export interface Opslag {
   reis?: Reis;
-  namen: Partial<Record<Gezinslid, string>>;
   stemmen: Record<string, Gezinslid[]>;
   /** Plaatsen die het gezin zelf heeft toegevoegd. */
   plaatsen: Record<string, Plaats>;
@@ -34,7 +31,7 @@ export interface Opslag {
 /** Netlify-tegoed, of rechtstreeks met een eigen API-sleutel. */
 export type Betaalwijze = 'netlify' | 'eigen';
 
-/** Zoveel plaatsen mag het gezin per betaalwijze laten uitzoeken. Elke keer kost geld. */
+/** Zoveel plaatsen mogen alle gezinnen samen per betaalwijze laten uitzoeken. Elke keer kost geld. */
 export const LIMIET: Record<Betaalwijze, { dag: number; maand: number }> = {
   netlify: { dag: 10, maand: 25 },
   eigen: { dag: 25, maand: 100 },
@@ -49,14 +46,13 @@ export type Wijziging =
   /** null: weer met de keuzes per plaats. */
   | { soort: 'vergelijk'; niveau: Niveau | null }
   | { soort: 'activiteit'; id: string; naam: string; kies: boolean }
-  | { soort: 'naam'; lid: Gezinslid; naam: string }
   | { soort: 'stem'; locatie: string; lid: Gezinslid; voor: boolean }
   | { soort: 'route'; route: string; stops: Stop[]; door: Gezinslid }
   /** Terug naar de route uit het onderzoek. */
   | { soort: 'routeWeg'; route: string }
   | { soort: 'betaalwijze'; betaalwijze: Betaalwijze };
 
-export const LEEG: Opslag = { namen: {}, stemmen: {}, plaatsen: {}, uitzoeken: {}, uitslagen: {}, niveaus: {}, activiteiten: {}, routes: {} };
+export const LEEG: Opslag = { stemmen: {}, plaatsen: {}, uitzoeken: {}, uitslagen: {}, niveaus: {}, activiteiten: {}, routes: {} };
 
 export function pasToe(o: Opslag, w: Wijziging): Opslag {
   switch (w.soort) {
@@ -85,8 +81,6 @@ export function pasToe(o: Opslag, w: Wijziging): Opslag {
       const andere = (o.activiteiten[w.id] ?? []).filter((naam) => naam !== w.naam);
       return { ...o, activiteiten: { ...o.activiteiten, [w.id]: w.kies ? [...andere, w.naam] : andere } };
     }
-    case 'naam':
-      return { ...o, namen: { ...o.namen, [w.lid]: w.naam } };
     case 'stem': {
       const anderen = (o.stemmen[w.locatie] ?? []).filter((lid) => lid !== w.lid);
       return { ...o, stemmen: { ...o.stemmen, [w.locatie]: w.voor ? [...anderen, w.lid].sort() : anderen } };
@@ -101,12 +95,12 @@ export function pasToe(o: Opslag, w: Wijziging): Opslag {
 }
 
 type Onbekend = Record<string, unknown>;
-const isObject = (x: unknown): x is Onbekend => typeof x === 'object' && x !== null && !Array.isArray(x);
-const isTekst = (x: unknown, max: number): x is string => typeof x === 'string' && x.length <= max;
+export const isObject = (x: unknown): x is Onbekend => typeof x === 'object' && x !== null && !Array.isArray(x);
+export const isTekst = (x: unknown, max: number): x is string => typeof x === 'string' && x.length <= max;
 const isGetal = (x: unknown, min: number, max: number): x is number =>
   typeof x === 'number' && x >= min && x <= max;
-const isGeheel = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && isGetal(x, min, max);
-const isLid = (x: unknown): x is Gezinslid => GEZIN.includes(x as Gezinslid);
+export const isGeheel = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && isGetal(x, min, max);
+export const isLid = (x: unknown): x is Gezinslid => typeof x === 'string' && /^[A-Z]$/.test(x);
 const isBereik = (x: unknown): x is Bereik => x === 'stad' || x === 'regio' || x === 'land';
 const POSTEN: PostId[] = ['vlucht', 'binnenlands', 'overnachten', 'vervoer', 'eten'];
 const isPost = (x: unknown): x is PostId => POSTEN.includes(x as PostId);
@@ -115,6 +109,16 @@ export const MAX_LANGS = 300;
 export const VERVOER: Vervoermiddel[] = ['auto', 'trein', 'bus', 'boot', 'vliegtuig'];
 const isDatum = (x: unknown): x is string =>
   typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x));
+
+export const MIN_DAGEN = 2;
+
+export function leesReis(x: unknown): Reis | null {
+  if (!isObject(x)) return null;
+  const { vertrek, speling, dagen, personen } = x;
+  return isDatum(vertrek) && isGeheel(speling, 0, 3) && isGeheel(dagen, MIN_DAGEN, 42) && isGeheel(personen, 1, 9)
+    ? { vertrek, speling, dagen, personen }
+    : null;
+}
 
 /** Eigen plaatsen heten naar hun nummer in OpenStreetMap, zoals r287667. */
 const isPlaatsId = (x: unknown): x is string => typeof x === 'string' && /^[nwr]\d{1,15}$/.test(x);
@@ -142,11 +146,8 @@ export function leesWijziging(x: unknown): Wijziging | null {
   if (!isObject(x)) return null;
   switch (x.soort) {
     case 'reis': {
-      if (!isObject(x.reis)) return null;
-      const { vertrek, speling, dagen, personen } = x.reis;
-      return isDatum(vertrek) && isGeheel(speling, 0, 3) && isGeheel(dagen, 3, 42) && isGeheel(personen, 1, 9)
-        ? { soort: 'reis', reis: { vertrek, speling, dagen, personen } }
-        : null;
+      const reis = leesReis(x.reis);
+      return reis && { soort: 'reis', reis };
     }
     case 'plaats': {
       const plaats = leesPlaats(x.plaats);
@@ -174,8 +175,6 @@ export function leesWijziging(x: unknown): Wijziging | null {
       return isPlaatsId(x.id) && isTekst(x.naam, 100) && x.naam !== '' && typeof x.kies === 'boolean'
         ? { soort: 'activiteit', id: x.id, naam: x.naam, kies: x.kies }
         : null;
-    case 'naam':
-      return isLid(x.lid) && isTekst(x.naam, 30) ? { soort: 'naam', lid: x.lid, naam: x.naam.trim() } : null;
     case 'stem':
       return isPlaatsId(x.locatie) && isLid(x.lid) && typeof x.voor === 'boolean'
         ? { soort: 'stem', locatie: x.locatie, lid: x.lid, voor: x.voor }

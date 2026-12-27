@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import type { Bereik, Locatie, Onderzoek, Plaats, Reis } from '../data/types';
+import { Link, useNavigate } from '../lib/nav';
 import { MAX_LANGS } from '../lib/opslag';
 import { usePlanner } from '../lib/planner';
 import { planRoute } from '../lib/route';

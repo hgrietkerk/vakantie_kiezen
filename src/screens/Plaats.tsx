@@ -1,9 +1,9 @@
-import { Link } from 'react-router-dom';
 import { MobielScherm, Pagina } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
 import { PlaatsActies, Zoekmelding } from '../components/Uitzoeken';
 import { Weer } from '../components/Weer';
 import type { Plaats as PlaatsType } from '../data/types';
+import { Link } from '../lib/nav';
 import { usePlanner } from '../lib/planner';
 import { useMobiel } from '../lib/useMobiel';
 import { Stemmen } from './Locatie';

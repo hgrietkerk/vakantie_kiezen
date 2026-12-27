@@ -18,7 +18,6 @@ describe('leesWijziging', () => {
     { soort: 'activiteit', id: 'r41977', naam: 'Fietsen door La Boca', kies: true },
     { soort: 'vergelijk', niveau: 'eenvoudig' },
     { soort: 'vergelijk', niveau: null },
-    { soort: 'naam', lid: 'A', naam: 'Test' },
     { soort: 'route', route: 'r41977', stops: [STOP], door: 'C' },
     { soort: 'routeWeg', route: 'r41977' },
     { soort: 'betaalwijze', betaalwijze: 'eigen' },
@@ -43,11 +42,12 @@ describe('leesWijziging', () => {
     { soort: 'niveau', id: 'r41977', post: 'hotel', niveau: 'luxe' },
     { soort: 'niveau', id: 'r41977', post: 'eten', niveau: 'duur' },
     { soort: 'stem', locatie: '../reis', lid: 'A', voor: true },
-    { soort: 'stem', locatie: 'r41977', lid: 'E', voor: true },
+    { soort: 'stem', locatie: 'r41977', lid: 'EE', voor: true },
     // Van de voorbeelden die er vroeger in zaten; staat nog in de opslag.
     { soort: 'stem', locatie: 'vn', lid: 'A', voor: true },
     { soort: 'route', route: 'cr', stops: [STOP], door: 'A' },
-    { soort: 'naam', lid: 'A', naam: 'x'.repeat(31) },
+    // Namen horen bij het gezin.
+    { soort: 'naam', lid: 'A', naam: 'Test' },
     { soort: 'reis', reis: { ...REIS, vertrek: '2027-99-99' } },
     { soort: 'reis', reis: { ...REIS, dagen: 2.5 } },
     { soort: 'route', route: 'r41977', stops: [], door: 'A' },
@@ -58,9 +58,8 @@ describe('leesWijziging', () => {
   ])('weigert %j', (w) => expect(leesWijziging(w)).toBeNull());
 
   it('laat onbekende velden weg', () => {
-    expect(leesWijziging({ soort: 'naam', lid: 'A', naam: ' Test ', extra: 1 })).toEqual({
-      soort: 'naam', lid: 'A', naam: 'Test',
-    });
+    const stem = { soort: 'stem', locatie: 'r41977', lid: 'A', voor: true };
+    expect(leesWijziging({ ...stem, extra: 1 })).toEqual(stem);
   });
 });
 

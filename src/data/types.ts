@@ -1,4 +1,5 @@
-export type Gezinslid = 'A' | 'B' | 'C' | 'D';
+/** De letter van een deelnemer binnen het gezin; de namen staan bij het gezin. */
+export type Gezinslid = string;
 
 export type Categorie = 'Avontuur' | 'Strand' | 'Natuur' | 'Cultuur';
 
@@ -54,6 +55,8 @@ export interface Onderzoek {
   kosten: Kostenpost[];
   kostenToelichting: string;
   vlucht: { traject: string; vertrek: string; overstap: string };
+  /** Hoe het gezin er vanuit huis komt. */
+  heenreis: Vervoermiddel;
   bestemming: string;
   /** De reis waarvoor de bedragen gelden. */
   reis: Reis;

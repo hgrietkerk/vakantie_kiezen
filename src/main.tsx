@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
 import { beginOpKaart } from './lib/begin';
-import { PlannerProvider } from './lib/planner';
+import { GezinProvider } from './lib/gezin';
 import './styles.css';
 
 beginOpKaart();
@@ -15,9 +15,9 @@ beginOpKaart();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <PlannerProvider>
+      <GezinProvider>
         <App />
-      </PlannerProvider>
+      </GezinProvider>
     </BrowserRouter>
   </StrictMode>,
 );

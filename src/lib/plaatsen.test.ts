@@ -3,7 +3,7 @@ import { hernoemd, leesPlek, metLabel, type Resultaat } from './plaatsen';
 
 const fortuna: Resultaat = {
   osm_type: 'relation', osm_id: 6362231, category: 'boundary', addresstype: 'village', name: 'La Fortuna',
-  lat: '10.47', lon: '-84.64', address: { county: 'San Carlos', state: 'Alajuela', country: 'Costa Rica' },
+  lat: '10.47', lon: '-84.64', address: { county: 'San Carlos', state: 'Alajuela', country: 'Costa Rica', country_code: 'cr' },
   boundingbox: ['10.3', '10.5', '-84.7', '-84.5'],
 };
 
@@ -11,7 +11,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 it('leest een plaats met land en streek', () => {
   expect(leesPlek(fortuna)).toEqual({
-    id: 'r6362231', naam: 'La Fortuna', land: 'Costa Rica', streek: 'Alajuela',
+    id: 'r6362231', naam: 'La Fortuna', land: 'Costa Rica', streek: 'Alajuela', landcode: 'cr',
     lat: 10.47, lon: -84.64, vak: [-84.7, 10.3, -84.5, 10.5],
   });
 });

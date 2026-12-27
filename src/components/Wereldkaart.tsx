@@ -1,8 +1,9 @@
 import { AttributionControl, Map as Kaart } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import type { Locatie, Plaats } from '../data/types';
+import { kaderVan, type Gebied } from '../lib/gebied';
 import { lijnNaar, schikLabels, type Labelplek, type Vak } from '../lib/labels';
+import { Link } from '../lib/nav';
 import { NIVEAU, type Label, type Plek } from '../lib/plaatsen';
 import { usePlanner } from '../lib/planner';
 import { euro } from '../lib/tekst';
@@ -71,7 +72,7 @@ export interface KaartProps {
 }
 
 export default function Wereldkaart({ klein, plek, volg, opKlik }: KaartProps) {
-  const { plaatsen, stemmen } = usePlanner();
+  const { vakantie, plaatsen, stemmen } = usePlanner();
   const vak = useRef<HTMLDivElement>(null);
   const [kaart, setKaart] = useState<Kaart | null>(null);
   const [mislukt, setMislukt] = useState(false);
@@ -81,18 +82,24 @@ export default function Wereldkaart({ klein, plek, volg, opKlik }: KaartProps) {
     klik.current = opKlik;
   }, [opKlik]);
 
+  // Als tekst, zodat verversen de kaart niet opnieuw opbouwt.
+  const gebied = JSON.stringify(vakantie.gebied);
+
   useEffect(() => {
+    const kader = kaderVan(JSON.parse(gebied) as Gebied);
     const el = vak.current!;
     // De hele wereld past precies in de breedte, zoals in het ontwerp.
     const heleWereld = () => Math.log2(Math.max(el.clientWidth, 960) / 512);
-    const minZoom = () => (klein ? 0 : heleWereld());
-    let k: Kaart;
+    const marge = klein ? 16 : { left: 380, right: 60, top: 40, bottom: 40 };
+    // Heeft de vakantie een gebied, dan past dat precies in beeld.
+    const minZoom = () => (klein ? 0 : (kader && k?.cameraForBounds(kader, { padding: marge })?.zoom) || heleWereld());
+    let k: Kaart | undefined;
     try {
       k = new Kaart({
         container: el,
         center: klein ? [67, 6.5] : [11.2, 22.5],
         zoom: klein ? 0.97 : heleWereld(),
-        minZoom: minZoom(),
+        ...(kader && { bounds: kader, fitBoundsOptions: { padding: marge } }),
         maxZoom: 16,
         dragRotate: false,
         pitchWithRotate: false,
@@ -105,6 +112,7 @@ export default function Wereldkaart({ klein, plek, volg, opKlik }: KaartProps) {
       setMislukt(true);
       return;
     }
+    k.setMinZoom(minZoom());
     k.setStyle(STIJL, { transformStyle: maakStijl });
     k.touchZoomRotate.disableRotation();
     k.keyboard.disableRotation();
@@ -148,7 +156,7 @@ export default function Wereldkaart({ klein, plek, volg, opKlik }: KaartProps) {
       k.remove();
       setKaart(null);
     };
-  }, [klein]);
+  }, [klein, gebied]);
 
   useEffect(() => {
     if (!kaart || !plek || !volg) return;

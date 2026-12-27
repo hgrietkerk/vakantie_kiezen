@@ -1,11 +1,13 @@
 import { Fragment } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { RouteVak } from '../components/KaartVak';
 import { Keuze } from '../components/Keuze';
 import { Pagina } from '../components/Pagina';
 import { RouteHerkomst, StopKnoppen, StopToevoegen, VervoerKeuze } from '../components/RouteBewerken';
 import { StopKnop } from '../components/StopKnop';
 import { Teller } from '../components/Teller';
+import { Link, Navigate, useNavigate } from '../lib/nav';
+import { MIN_DAGEN } from '../lib/opslag';
 import { usePlanner } from '../lib/planner';
 import { maakPassend, planRoute, routeStatus } from '../lib/route';
 import { dagenTekst } from '../lib/tekst';
@@ -13,11 +15,13 @@ import { dagenTekst } from '../lib/tekst';
 export function Reisroute() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { reis, zetReis, routes, zetStops } = usePlanner();
+  const { reis, zetReis, plaatsen, routes, zetStops } = usePlanner();
   const route = routes.find((r) => r.id === id);
   if (!route) return <Navigate to="/routes" replace />;
 
   const { naam } = route;
+  const plaats = plaatsen.find((p) => p.id === route.id);
+  const terug = plaats && 'totaal' in plaats && plaats.onderzoek.heenreis !== 'vliegtuig' ? 'Terugreis' : 'Terugvlucht';
   const { stops } = route;
   const { lijst, laatsteDag } = planRoute(stops);
   const over = reis.dagen - laatsteDag;
@@ -44,13 +48,13 @@ export function Reisroute() {
           <strong>Reisduur</strong>
           <Keuze
             variant="vullend"
-            opties={[14, 17, 21].map((n) => ({ waarde: n, label: dagenTekst(n) }))}
+            opties={(reis.dagen <= 10 ? [4, 7, 10] : [14, 17, 21]).map((n) => ({ waarde: n, label: dagenTekst(n) }))}
             waarde={reis.dagen}
             kies={zetDagen}
           />
           <Teller
             waarde={reis.dagen}
-            min={7}
+            min={MIN_DAGEN}
             max={42}
             tekst={dagenTekst(reis.dagen)}
             minderLabel="Reisduur een dag minder"
@@ -92,7 +96,7 @@ export function Reisroute() {
           <span className="stop__dagen">Dag {laatsteDag}</span>
           <div className="stapel">
             <h2>Naar huis</h2>
-            <span>Terugvlucht</span>
+            <span>{terug}</span>
           </div>
         </article>
         <StopToevoegen route={route} />

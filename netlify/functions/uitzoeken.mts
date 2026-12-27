@@ -3,7 +3,8 @@ import type { Plaats, Reis, Stop } from '../../src/data/types';
 import { STANDAARD_REIS } from '../../src/lib/opslag';
 import type { Uitslag, Uitzoekstand } from '../../src/lib/uitslag';
 import { zoekUit, type Ingesteld } from '../lib/claude.mts';
-import { opslag } from '../lib/opslag.mts';
+import { leesToegang, leesVakantie } from '../lib/gezinnen.mts';
+import { vakantieopslag } from '../lib/opslag.mts';
 import type { Store } from '@netlify/blobs';
 
 /** De route die het gezin nu ziet en de activiteiten die het koos. */
@@ -22,7 +23,10 @@ async function leesIngesteld(store: Store, id: string, eigen?: Stop[]): Promise<
 export default async (req: Request, context: Context) => {
   const { id } = (await req.json().catch(() => ({}))) as { id?: unknown };
   if (typeof id !== 'string' || !/^[nwr]\d{1,15}$/.test(id)) return;
-  const store = opslag(context);
+  const gezin = await leesToegang(req, context);
+  const vakantie = gezin && (await leesVakantie(req, context, gezin));
+  if (!vakantie) return;
+  const store = vakantieopslag(context, vakantie.id);
   const sleutel = `uitzoeken/${id}`;
 
   const nu = await store.getWithMetadata(sleutel, { type: 'json' });
@@ -37,7 +41,8 @@ export default async (req: Request, context: Context) => {
   try {
     const aangepast = await store.getWithMetadata(`routes/${id}`, { type: 'json' });
     const ingesteld = stand.wens === undefined ? undefined : await leesIngesteld(store, id, aangepast?.data.stops);
-    const uitslag = await zoekUit(plaats, reis, { ...stand, bereik: plaats.land ? stand.bereik : 'land' }, ingesteld, stand.betaalwijze);
+    const uitslag = await zoekUit(plaats, reis, { ...stand, bereik: plaats.land ? stand.bereik : 'land' },
+      { gebied: vakantie.gebied, samenstelling: gezin.samenstelling }, ingesteld, stand.betaalwijze);
     // De plaats kan intussen verwijderd zijn.
     if (await store.get(`plaatsen/${id}`)) {
       await store.setJSON(`uitslagen/${id}`, uitslag);

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Keuze } from '../components/Keuze';
 import { Pagina } from '../components/Pagina';
 import { PlaatsPaneel } from '../components/PlaatsPaneel';
@@ -7,8 +6,9 @@ import { StemKnop } from '../components/StemKnop';
 import { KaartVak } from '../components/KaartVak';
 import { Zoeken } from '../components/Zoeken';
 import type { Locatie, Plaats } from '../data/types';
+import { Link } from '../lib/nav';
 import { initiaal, usePlanner } from '../lib/planner';
-import { aantal, euro } from '../lib/tekst';
+import { aantal, euro, reisTekst } from '../lib/tekst';
 import { usePlaatsKiezen } from '../lib/usePlaatsKiezen';
 
 function Kaartje({ plaats: p }: { plaats: Plaats | Locatie }) {
@@ -19,7 +19,7 @@ function Kaartje({ plaats: p }: { plaats: Plaats | Locatie }) {
       <Link to={`/locatie/${p.id}`} className="kaartje__link">
         <span className="stapel-2">
           <strong className="kaartje__naam">{p.naam}</strong>
-          <small>{bekend ? `Vlucht ${euro(p.vlucht)} p.p.` : p.land || 'Hele land'}</small>
+          <small>{bekend ? `${reisTekst(p.onderzoek.heenreis)} ${euro(p.vlucht)} p.p.` : p.land || 'Hele land'}</small>
           <small>Toegevoegd door {naam(p.door)}</small>
         </span>
         {bekend ? <strong className="kaartje__prijs">{euro(p.totaal)}</strong> : <span className="bezig">{zoekstand(p.id).bezig ? 'Wordt uitgezocht' : 'Nog niet uitgezocht'}</span>}
@@ -33,8 +33,8 @@ function Kaartje({ plaats: p }: { plaats: Plaats | Locatie }) {
 }
 
 export function Kaart() {
-  const { stemmen, plaatsen } = usePlanner();
-  const { stand, plek, volg, klik, kies, sluit } = usePlaatsKiezen();
+  const { vakantie, stemmen, plaatsen } = usePlanner();
+  const { stand, plek, volg, klik, kies, sluit } = usePlaatsKiezen(vakantie.gebied);
   const [sorteer, setSorteer] = useState<'prijs' | 'stem'>('prijs');
 
   // Plaatsen zonder prijs staan achteraan.
@@ -49,7 +49,7 @@ export function Kaart() {
       <div className="wereld">
         <KaartVak plek={plek} volg={volg} opKlik={klik} />
         <div className="wereld__zij">
-          <Zoeken kies={kies} begin={sluit} />
+          <Zoeken gebied={vakantie.gebied} kies={kies} begin={sluit} />
           <PlaatsPaneel stand={stand} sluit={sluit} />
         </div>
       </div>

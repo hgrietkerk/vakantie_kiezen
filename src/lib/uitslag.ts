@@ -1,4 +1,4 @@
-import type { Bereik, Bron, Categorie, Kostendetails, Kostenpost, Locatie, Niveau, Plaats, PostId, Reis, Stop, StopUitleg } from '../data/types';
+import type { Bereik, Bron, Categorie, Kostendetails, Kostenpost, Locatie, Niveau, Plaats, PostId, Reis, Stop, StopUitleg, Vervoermiddel } from '../data/types';
 import type { Betaalwijze } from './opslag';
 import { datum } from './tekst';
 
@@ -31,6 +31,8 @@ export interface Uitslag {
   toelichting: string;
   traject: string;
   overstap: string;
+  /** Hoe het gezin er vanuit huis komt; zonder dit veld is dat vliegen. */
+  heenreis?: Vervoermiddel;
   bestemming: string;
   bronnen: Bron[];
 }
@@ -72,7 +74,8 @@ export function maakLocatie(p: Plaats, u: Uitslag, keuzes: Partial<Record<PostId
     const bedrag = details ? details.niveaus[niveau]!.bedrag : (u[OUD_VELD[post]] ?? 0);
     return { post, naam, bedrag, per, aantal, eenheid, niveau, details };
   };
-  const vlucht = maakPost('vlucht', 'Vlucht', 'p.p.', personen, 'personen');
+  const heenreis = u.heenreis ?? 'vliegtuig';
+  const vlucht = maakPost('vlucht', heenreis === 'vliegtuig' ? 'Vlucht' : 'Heen- en terugreis', 'p.p.', personen, 'personen');
   const activiteiten = u.activiteiten.map((a) => ({ ...a, gekozen: a.prijs !== undefined && gekozen.includes(a.naam) }));
   const activiteitenPost: Kostenpost = {
     post: 'activiteiten', naam: 'Activiteiten', per: 'p.p.', aantal: personen, eenheid: 'personen', niveau: 'gemiddeld',
@@ -103,6 +106,7 @@ export function maakLocatie(p: Plaats, u: Uitslag, keuzes: Partial<Record<PostId
         vertrek: `Richtprijs voor vertrek rond ${datum(vertrek, 0, { day: 'numeric', month: 'long' })}`,
         overstap: u.overstap,
       },
+      heenreis,
       bestemming: u.bestemming,
       reis: u.reis,
       bereik: u.bereik,

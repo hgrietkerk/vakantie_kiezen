@@ -1,8 +1,8 @@
-import { Link } from 'react-router-dom';
 import { RouteVak } from '../components/KaartVak';
 import { Pagina } from '../components/Pagina';
 import { StemKnop } from '../components/StemKnop';
 import type { Route } from '../data/types';
+import { Link } from '../lib/nav';
 import { usePlanner } from '../lib/planner';
 import { planRoute, routeStatus } from '../lib/route';
 import { aantal, dagenTekst, euro, stemmenTekst } from '../lib/tekst';
