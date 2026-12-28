@@ -2,9 +2,6 @@ import type { Bereik, Plaats, Reis, Vervoermiddel } from '../data/types';
 
 export const euro = (bedrag: number) => '€ ' + bedrag.toLocaleString('nl-NL');
 
-/** Een gezinscode in twee groepjes, zodat die makkelijker over te typen is. */
-export const codeTekst = (code: string) => `${code.slice(0, 5)}-${code.slice(5)}`;
-
 export const aantal = (n: number, enkel: string, meer: string) => `${n} ${n === 1 ? enkel : meer}`;
 
 export const stemmenTekst = (n: number) => aantal(n, 'stem', 'stemmen');

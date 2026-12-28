@@ -1,11 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { bewaarCode, bewaardeCode } from '../lib/api';
+import { bewaardeCode, meldAanBijGezin } from '../lib/api';
 import { leesCode } from '../lib/gezinnen';
+
+const FOUTEN = {
+  verlopen: 'De code van je gezin is veranderd. Vraag de nieuwe code aan de beheerder.',
+  fout: 'Deze code werkt niet. Vraag de code aan de beheerder.',
+  dicht: 'Er is te vaak een verkeerde code ingevuld. Probeer het over een uur nog eens.',
+  storing: 'Aanmelden lukt nu niet. Probeer het zo nog eens.',
+};
 
 /** Eén keer per apparaat de code van het gezin invullen. */
 export function Codescherm({ ververs }: { ververs: () => Promise<void> }) {
   // Was er al een code, dan klopt die niet meer.
-  const [fout, setFout] = useState(bewaardeCode() !== '');
+  const [fout, setFout] = useState<keyof typeof FOUTEN | null>(bewaardeCode() ? 'verlopen' : null);
   const [code, setCode] = useState('');
   const [bezig, setBezig] = useState(false);
   useEffect(() => {
@@ -16,11 +23,11 @@ export function Codescherm({ ververs }: { ververs: () => Promise<void> }) {
     e.preventDefault();
     if (!leesCode(code) || bezig) return;
     setBezig(true);
-    bewaarCode(code);
-    await ververs();
-    // Klopt de code, dan is dit scherm nu weg.
+    const uit = await meldAanBijGezin(code).catch(() => 'storing' as const);
+    // Klopt de code, dan is dit scherm na het verversen weg.
+    if (uit === 'gelukt') await ververs();
     setBezig(false);
-    setFout(true);
+    setFout(uit === 'gelukt' ? 'storing' : uit);
   };
 
   return (
@@ -39,16 +46,17 @@ export function Codescherm({ ververs }: { ververs: () => Promise<void> }) {
             autoCapitalize="characters"
             spellCheck={false}
             maxLength={20}
+            placeholder="Bijvoorbeeld KRT47"
             required
             value={code}
             onChange={(e) => {
               setCode(e.target.value);
-              setFout(false);
+              setFout(null);
             }}
           />
         </label>
         <p role="alert" className={fout ? undefined : 'verborgen'}>
-          {fout && 'Deze code werkt niet. Vraag de code aan de beheerder.'}
+          {fout && FOUTEN[fout]}
         </p>
         <div className="knoppen">
           <button type="submit" className="knop knop--accent knop--groei" disabled={bezig}>{bezig ? 'Controleren…' : 'Verder'}</button>

@@ -1,6 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 'react';
+import type { Route } from '../data/types';
 import { VERVOER } from '../lib/opslag';
+import { planRoute } from '../lib/route';
 import type { RoutekaartProps } from './Routekaart';
+import { StopVenster } from './StopKnop';
 import { VervoerIcoon, VERVOERNAAM } from './Vervoer';
 import type { KaartProps } from './Wereldkaart';
 
@@ -31,14 +34,17 @@ export const KaartVak = (props: KaartProps) => (
 );
 
 /** De routekaart met uitleg van de iconen. Bestaat alleen als hij in beeld is: een browser kan maar weinig kaarten tegelijk aan. */
-export function RouteVak({ stops, vast }: RoutekaartProps) {
+export function RouteVak({ route, vast }: { route: Route; vast?: boolean }) {
+  const { stops } = route;
   const vak = useRef<HTMLDivElement>(null);
+  const [gekozen, setGekozen] = useState<string | null>(null);
   const [inBeeld, setInBeeld] = useState(false);
   useEffect(() => {
     const kijker = new IntersectionObserver(([e]) => setInBeeld(e.isIntersecting), { rootMargin: '100px' });
     kijker.observe(vak.current!);
     return () => kijker.disconnect();
   }, []);
+  const opPlek = planRoute(stops).lijst.filter((s) => s.naam === gekozen);
   const gebruikt = VERVOER.filter((v) => stops.slice(1).some((s) => s.vervoer === v));
 
   return (
@@ -46,7 +52,7 @@ export function RouteVak({ stops, vast }: RoutekaartProps) {
       <div ref={vak} className="wereld">
         {inBeeld && (
           <Suspense fallback={laden}>
-            <Routekaart stops={stops} vast={vast} />
+            <Routekaart stops={stops} vast={vast} kies={setGekozen} />
           </Suspense>
         )}
       </div>
@@ -54,6 +60,10 @@ export function RouteVak({ stops, vast }: RoutekaartProps) {
         <ul className="routekaart__uitleg" aria-label="Vervoer op de kaart">
           {gebruikt.map((v) => <li key={v}><VervoerIcoon vervoer={v} />{VERVOERNAAM[v]}</li>)}
         </ul>
+      )}
+      {opPlek.length > 0 && (
+        // Wie snel een andere plaats kiest, houdt dat venster open als het vorige nog sluit.
+        <StopVenster key={gekozen} route={route} stops={opPlek} sluit={() => setGekozen((nu) => (nu === gekozen ? null : nu))} />
       )}
     </div>
   );

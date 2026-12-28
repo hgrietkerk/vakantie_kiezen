@@ -51,7 +51,7 @@ export function Reisroute() {
           </button>
         </div>
       )}
-      <RouteVak stops={stops} />
+      <RouteVak route={route} />
       <section className="stapel">
         {lijst.map((s, i) => (
           <Fragment key={s.nr}>

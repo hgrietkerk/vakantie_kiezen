@@ -20,7 +20,7 @@ function RouteKolom({ route }: { route: Route }) {
 
   return (
     <article className="routekolom">
-      <RouteVak stops={route.stops} vast />
+      <RouteVak route={route} vast />
       <div className="routekolom__inhoud">
         <div className="tussen tussen--vast">
           <h2><Link to={`/routes/${route.id}`}>{route.naam}</Link></h2>

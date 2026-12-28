@@ -6,8 +6,9 @@ import { STANDAARD_REIS } from '../../src/lib/opslag';
 import { algemeneOpslag, gebruikt, gezinsopslag, vakantieopslag } from './opslag.mts';
 
 // In de store met gezinnen:
-//   gezinnen/<gezin>             naam, leden, code en maximum
-//   codes/<code>                 het gezin dat bij een code hoort
+//   gezinnen/<gezin>             naam, leden, code, sleutel en maximum
+//   codes/<code of sleutel>      het gezin dat erbij hoort
+//   missers                      hoeveel verkeerde codes er het laatste uur zijn ingevuld
 //   vakanties/<gezin>/<vakantie> naam en gebied
 //   appbeheer                    de pincode, zie pincode.mts
 //   limieten                     hoeveel er per betaalwijze uitgezocht mag worden
@@ -15,6 +16,9 @@ import { algemeneOpslag, gebruikt, gezinsopslag, vakantieopslag } from './opslag
 export const leesGezin = (store: Store, id: string) => store.get(`gezinnen/${id}`, { type: 'json' }) as Promise<Gezin | null>;
 
 const TEKENS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+// Zonder klinkers, zodat er geen woorden ontstaan, en zonder tekens die op een cijfer lijken.
+const LETTERS = 'BCDFGHJKMNPQRSTVWXYZ';
+const CIJFERS = '23456789';
 const willekeurig = (tekens: string, lengte: number) => {
   let uit = '';
   // Waarden boven het grootste veelvoud vallen af, anders komen de eerste tekens vaker voor.
@@ -26,18 +30,70 @@ const willekeurig = (tekens: string, lengte: number) => {
 };
 export const nieuwId = () => willekeurig('abcdefghijklmnopqrstuvwxyz0123456789', 10);
 
-/** Geeft een gezin een nieuwe code; de oude werkt daarna niet meer. */
+/** Legt een vrije korte code vast voor het gezin, bijvoorbeeld KRT47. */
+async function reserveerCode(store: Store, id: string) {
+  for (let poging = 0; poging < 10; poging++) {
+    const code = willekeurig(LETTERS, 3) + willekeurig(CIJFERS, 2);
+    const { modified } = await store.setJSON(`codes/${code}`, id, { onlyIfNew: true });
+    if (modified) return code;
+  }
+  throw new Error('Geen vrije gezinscode gevonden');
+}
+
+/** Geeft een gezin een nieuwe code en sleutel; met de oude komt geen enkel apparaat er nog in. */
 export async function vernieuwCode(store: Store, id: string) {
-  const code = willekeurig(TEKENS, 10);
-  await store.setJSON(`codes/${code}`, id);
-  let oud: string | undefined;
+  const code = await reserveerCode(store, id);
+  const sleutel = willekeurig(TEKENS, 24);
+  await store.setJSON(`codes/${sleutel}`, id);
+  let oud: (string | undefined)[] = [];
   const gelukt = await wijzigGezin(store, id, (g) => {
-    oud = g.code;
-    return { ...g, code };
+    oud = [g.code, g.sleutel];
+    return { ...g, code, sleutel };
   });
-  if (!gelukt) await store.delete(`codes/${code}`);
-  else if (oud) await store.delete(`codes/${oud}`);
+  for (const k of gelukt ? oud : [code, sleutel]) if (k) await store.delete(`codes/${k}`);
   return gelukt;
+}
+
+/**
+ * Voorheen was er één lange code, die ook op de apparaten staat. Die wordt de sleutel, zodat
+ * iedereen aangemeld blijft; om door te geven komt er een korte code bij.
+ */
+async function metKorteCode(store: Store, gezin: Gezin): Promise<Gezin> {
+  if (!gezin.code || gezin.sleutel) return gezin;
+  const code = await reserveerCode(store, gezin.id);
+  const na = await wijzigGezin(store, gezin.id, (g) => (g.sleutel || !g.code ? g : { ...g, code, sleutel: g.code }));
+  if (na?.code !== code) await store.delete(`codes/${code}`);
+  return na ?? gezin;
+}
+
+const zoekGezin = async (store: Store, code: string) => {
+  const id = (await store.get(`codes/${code}`, { type: 'json' })) as string | null;
+  const gezin = id && (await leesGezin(store, id));
+  return gezin ? metKorteCode(store, gezin) : null;
+};
+
+const MAX_MISSERS = 10;
+const VENSTER_MS = 3600_000;
+
+/**
+ * Wisselt de korte code in voor de sleutel van het gezin. Een korte code is te raden, dus na tien
+ * fouten in een uur kan niemand zich aanmelden. Apparaten met een sleutel merken daar niets van.
+ */
+export async function meldGezinAan(store: Store, code: string): Promise<{ sleutel: string } | 'fout' | 'dicht'> {
+  const gezin = await zoekGezin(store, code);
+  const goed = gezin && (gezin.code === code || gezin.sleutel === code) ? gezin.sleutel : undefined;
+  for (let poging = 0; poging < 5; poging++) {
+    const nu = await store.getWithMetadata('missers', { type: 'json' });
+    const vorige = nu?.data as { sinds: number; aantal: number } | undefined;
+    const stand = vorige && vorige.sinds > Date.now() - VENSTER_MS ? vorige : { sinds: Date.now(), aantal: 0 };
+    if (stand.aantal >= MAX_MISSERS) return 'dicht';
+    // Pas antwoorden als de stand is bewaard, anders kan iemand er veel tegelijk proberen.
+    const { modified } = await store.setJSON(
+      'missers', goed ? stand : { ...stand, aantal: stand.aantal + 1 }, nu?.etag ? { onlyIfMatch: nu.etag } : { onlyIfNew: true },
+    );
+    if (modified) return goed ? { sleutel: goed } : 'fout';
+  }
+  return 'dicht';
 }
 
 /** Leest, wijzigt en bewaart een gezin. Was iemand anders net eerder, dan opnieuw. */
@@ -69,19 +125,17 @@ async function eersteGezin(context: Context): Promise<Gezin> {
 }
 
 /**
- * Het gezin dat bij de code in het verzoek hoort, of null. Zolang het eerste gezin nog geen code
+ * Het gezin dat bij de sleutel in het verzoek hoort, of null. De korte code telt hier niet. Zolang het eerste gezin nog geen code
  * heeft, komt iedereen zonder code daar uit; andere gezinnen kunnen er dan nog niet zijn.
  */
 export async function leesToegang(req: Request, context: Context): Promise<Gezin | null> {
-  const code = leesCode(req.headers.get('x-gezinscode'));
-  if (!code) {
+  const sleutel = leesCode(req.headers.get('x-gezinscode'));
+  if (!sleutel) {
     const eerste = await eersteGezin(context);
     return eerste.code ? null : eerste;
   }
-  const store = gezinsopslag(context);
-  const id = (await store.get(`codes/${code}`, { type: 'json' })) as string | null;
-  const gezin = id && (await leesGezin(store, id));
-  return gezin && gezin.code === code ? gezin : null;
+  const gezin = await zoekGezin(gezinsopslag(context), sleutel);
+  return gezin?.sleutel === sleutel ? gezin : null;
 }
 
 /** De vakantie uit het adres, alleen als die van dit gezin is. */
@@ -103,8 +157,9 @@ export async function alleGezinnen(context: Context): Promise<GezinRegel[]> {
   const { blobs } = await store.list({ prefix: 'gezinnen/' });
   const lijst = await Promise.all(
     blobs.map(async ({ key }): Promise<GezinRegel | null> => {
-      const gezin = await leesGezin(store, key.split('/')[1]);
-      if (!gezin) return null;
+      const ruw = await leesGezin(store, key.split('/')[1]);
+      if (!ruw) return null;
+      const { sleutel: _, ...gezin } = await metKorteCode(store, ruw);
       const [aantal, vakanties] = await Promise.all([gebruikt(gezin), leesVakanties(context, gezin.id)]);
       return { ...gezin, hoofdgezin: gezin.id === EERSTE_GEZIN, gebruikt: aantal, vakanties: vakanties.map((v) => v.naam) };
     }),

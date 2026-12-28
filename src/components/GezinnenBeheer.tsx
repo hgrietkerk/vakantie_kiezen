@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Teller } from './Teller';
 import { actief, MAX_GEZINNEN, type GezinRegel, type GezinsWijziging } from '../lib/gezinnen';
-import { codeTekst } from '../lib/tekst';
 
 type Doe = (w: GezinsWijziging) => Promise<boolean>;
 
@@ -25,7 +24,7 @@ function GezinBlok({ gezin: g, doe, bezig }: { gezin: GezinRegel; doe: Doe; bezi
         <small>{g.vakanties.length ? g.vakanties.join(', ') : 'Nog geen vakanties'}</small>
       </div>
       <div className="tussen">
-        <span>{g.code ? <>Gezinscode: <strong className="code">{codeTekst(g.code)}</strong></> : 'Nog geen gezinscode'}</span>
+        <span>{g.code ? <>Gezinscode: <strong className="code">{g.code}</strong></> : 'Nog geen gezinscode'}</span>
         <button type="button" className={g.code ? 'knop' : 'knop knop--accent'} disabled={bezig} onClick={nieuweCode}>{g.code ? 'Nieuwe code' : 'Maak een code'}</button>
       </div>
       {!g.hoofdgezin && (
@@ -69,7 +68,7 @@ export function GezinnenBeheer({ gezinnen, doe, bezig }: { gezinnen: GezinRegel[
                 <span>Naam van het gezin</span>
                 <input className="veld" type="text" autoComplete="off" maxLength={40} required value={naam} onChange={(e) => setNaam(e.target.value)} />
               </label>
-              <small>Geef daarna het wachtwoord van de site en de gezinscode door. De deelnemers vult het gezin zelf in.</small>
+              <small>Geef daarna het adres van de site en de gezinscode door. De deelnemers vult het gezin zelf in.</small>
               <div><button type="submit" className="knop knop--accent" disabled={bezig}>Gezin toevoegen</button></div>
             </>
           ) : (
