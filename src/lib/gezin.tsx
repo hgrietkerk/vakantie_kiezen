@@ -39,7 +39,7 @@ export function GezinProvider({ children }: { children: ReactNode }) {
   const [gekozen, setGekozen] = useState<Record<string, Gezinslid>>({});
 
   const neemOver = useCallback((o: Overzicht) => {
-    if (o.gezin.code) bewaarCode(o.gezin.code);
+    if (o.gezin.sleutel) bewaarCode(o.gezin.sleutel);
     setOverzicht(o);
     setStand('klaar');
   }, []);

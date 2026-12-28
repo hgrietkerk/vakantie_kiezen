@@ -31,13 +31,15 @@ eigen stores. `npm run dev` gebruikt lokale stores in `.netlify/`.
 
 ## Gezinnen en toegang
 
-Elk gezin heeft een code die op ieder apparaat één keer wordt ingevuld en met elk verzoek meegaat. `netlify/lib/gezinnen.mts`
-zoekt daar het gezin bij en laat alleen de vakanties van dat gezin toe. Zolang het eerste gezin nog geen code heeft, komt
+Elk gezin heeft een korte code, drie letters en twee cijfers, die op ieder apparaat één keer wordt ingevuld. `/api/aanmelden`
+wisselt die in voor een lange sleutel, die het apparaat bewaart en met elk verzoek meestuurt. Na tien verkeerde codes in een uur
+kan niemand zich aanmelden; aangemelde apparaten merken daar niets van. `netlify/lib/gezinnen.mts` zoekt bij de sleutel het
+gezin en laat alleen de vakanties van dat gezin toe. Een nieuwe code vervangt ook de sleutel. Zolang het eerste gezin nog geen code heeft, komt
 iedereen zonder code daar uit; daarom kan er pas een tweede gezin bij als die code er is.
 
 De bovenste op de ledenlijst is de beheerder van het gezin en kan vakanties en plaatsen verwijderen. Wie van het gezin iemand is, kiest het apparaat zelf: tussen
-gezinnen is de scheiding hard, binnen een gezin voorkomt ze alleen vergissingen. Laat daarnaast het wachtwoord op het
-Netlify-project staan.
+gezinnen is de scheiding hard, binnen een gezin voorkomt ze alleen vergissingen. Heeft het eerste
+gezin een code, dan is een wachtwoord op de productiesite niet nodig. Laat het wel op de previews staan: die beginnen zonder code.
 
 ## App beheren
 

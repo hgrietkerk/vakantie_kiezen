@@ -20,6 +20,8 @@ export interface Gezin {
   samenstelling: string;
   /** Ontbreekt alleen bij het eerste gezin, tot de beheerder er een maakt. */
   code?: string;
+  /** Wat aangemelde apparaten bewaren en meesturen; komt er samen met de code. */
+  sleutel?: string;
   /** Hoeveel plaatsen dit gezin per maand mag laten uitzoeken. Geldt niet voor het eerste gezin. */
   max: number;
 }
@@ -41,7 +43,7 @@ export interface Overzicht {
 }
 
 /** Wat de overkoepelende beheerder van een gezin ziet. */
-export type GezinRegel = Gezin & { hoofdgezin: boolean; gebruikt?: number; vakanties: string[] };
+export type GezinRegel = Omit<Gezin, 'sleutel'> & { hoofdgezin: boolean; gebruikt?: number; vakanties: string[] };
 
 export const EERSTE_GEZIN = 'eerste';
 export const EERSTE_VAKANTIE = 'eerste';
@@ -86,7 +88,7 @@ export function werkLedenBij(oud: Lid[], nieuw: Pick<Lid, 'id' | 'naam'>[]): Lid
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-/** Een code mag met kleine letters, spaties of zonder streepje worden ingetypt. */
+/** Een code mag met kleine letters, spaties of een streepje worden ingetypt. */
 export const leesCode = (x: string | null | undefined) => (x ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 /** Controleert invoer van buiten en laat onbekende velden weg; null als iets niet klopt. */

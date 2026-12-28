@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTitel } from '../components/Pagina';
-import { codeTekst } from '../lib/tekst';
 import { useGezin } from '../lib/gezin';
 import { MAX_LEDEN, volgendeLetter } from '../lib/gezinnen';
 
@@ -106,7 +105,7 @@ export function Gezin({ poort }: { poort?: boolean }) {
         </label>
         {gezin.code && !poort && (
           <div className="tip tip--4">
-            <strong>Gezinscode: <span className="code">{codeTekst(gezin.code)}</span></strong>
+            <strong>Gezinscode: <span className="code">{gezin.code}</span></strong>
             <span>Nodig om op een ander apparaat mee te doen. Geef de code alleen aan je eigen gezin.</span>
           </div>
         )}

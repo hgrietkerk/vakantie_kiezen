@@ -4,6 +4,7 @@ const CODE_SLEUTEL = 'vakantiekiezer-code';
 /** Voor browsers zonder opslag: dan geldt de code tot het herladen. */
 let geheugen: string | null = null;
 
+/** De sleutel waarmee dit apparaat bij het gezin hoort. */
 export function bewaardeCode(): string {
   if (geheugen !== null) return geheugen;
   try {
@@ -45,6 +46,20 @@ export function bewaarBeheerbewijs(bewijs: string) {
 
 /** Komt langs als de server de gezinscode niet (meer) accepteert. */
 export const CODE_NODIG = 'gezinscode-nodig';
+
+/** Meldt dit apparaat aan met de korte code van het gezin. */
+export async function meldAanBijGezin(code: string): Promise<'gelukt' | 'fout' | 'dicht'> {
+  const antwoord = await fetch('/api/aanmelden', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ code }),
+  });
+  if (antwoord.status === 429) return 'dicht';
+  if (antwoord.status === 400 || antwoord.status === 422) return 'fout';
+  if (!antwoord.ok) throw new Error(`Aanmelden mislukt (${antwoord.status})`);
+  bewaarCode(((await antwoord.json()) as { sleutel: string }).sleutel);
+  return 'gelukt';
+}
 
 /** Een verzoek namens het gezin van dit apparaat; met `inhoud` is het een wijziging. */
 export async function api(pad: string, { inhoud, lid }: { inhoud?: unknown; lid?: string | null } = {}): Promise<Response> {

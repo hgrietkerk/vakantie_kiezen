@@ -2,6 +2,7 @@ import type { Context } from '@netlify/functions';
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { AppAntwoord } from '../../src/lib/appbeheer';
 import type { Overzicht } from '../../src/lib/gezinnen';
+import aanmeldApi from '../functions/aanmelden.mts';
 import appApi from '../functions/appbeheer.mts';
 import gezinApi from '../functions/gezin.mts';
 import plannerApi from '../functions/planner.mts';
@@ -42,6 +43,10 @@ const app = async (inhoud: unknown, wie: { code?: string; lid?: string; bewijs?:
   const r = await vraag(appApi, '/api/appbeheer', { ...wie, inhoud });
   return { status: r.status, bewijs: ((await r.json()) as { bewijs?: string }).bewijs };
 };
+const meldAan = async (code: string) => {
+  const r = await vraag(aanmeldApi, '/api/aanmelden', { inhoud: { code } });
+  return { status: r.status, sleutel: ((await r.json()) as { sleutel?: string }).sleutel };
+};
 const lees = async (wie: { code?: string; lid?: string; bewijs?: string } = {}) => (await (await vraag(appApi, '/api/appbeheer', wie)).json()) as AppAntwoord;
 /** Kiest een pincode en geeft het bewijs van aanmelden. */
 const kiesPin = async () => (await app({ soort: 'pinNieuw', pin: '123456' }, { lid: 'A' })).bewijs!;
@@ -67,8 +72,12 @@ it('maakt van de bestaande gegevens de eerste vakantie', async () => {
 it('houdt gezinnen gescheiden', async () => {
   const bewijs = await kiesPin();
   expect((await doe({ soort: 'gezinNieuw', naam: 'Buren' }, { bewijs })).status).toBe(409);
-  const code = (await doe({ soort: 'gezinCode', id: 'eerste' }, { bewijs })).overzicht.gezin.code!;
-  expect(code).toMatch(/^[A-Z2-9]{10}$/);
+  const eerste = (await doe({ soort: 'gezinCode', id: 'eerste' }, { bewijs })).overzicht.gezin;
+  expect(eerste.code).toMatch(/^[A-Z]{3}[2-9]{2}$/);
+  const code = eerste.sleutel!;
+  expect(await meldAan(` ${eerste.code!.toLowerCase()} `)).toEqual({ status: 200, sleutel: code });
+  // De korte code zelf geeft geen toegang, anders is die buiten het aanmelden om te raden.
+  expect((await vraag(gezinApi, '/api/gezin', { code: eerste.code })).status).toBe(401);
 
   // Nu komt niemand er meer in zonder code.
   expect((await vraag(gezinApi, '/api/gezin')).status).toBe(401);
@@ -80,8 +89,10 @@ it('houdt gezinnen gescheiden', async () => {
   expect((await doe({ soort: 'gezinNieuw', naam: 'Buren' }, { code, lid: 'A' })).status).toBe(403);
   const { nieuw } = await doe({ soort: 'gezinNieuw', naam: 'Buren' }, { code, bewijs });
   const beheer = await lees({ code, bewijs });
-  const buren = beheer.stand === 'open' && beheer.gegevens.gezinnen.find((g) => g.id === nieuw)!.code;
-  if (!buren) throw new Error('Geen code');
+  const burenCode = beheer.stand === 'open' && beheer.gegevens.gezinnen.find((g) => g.id === nieuw)!.code;
+  if (!burenCode) throw new Error('Geen code');
+  expect(JSON.stringify(beheer)).not.toContain('sleutel"');
+  const buren = (await meldAan(burenCode)).sleutel!;
 
   // Een bewijs van het eerste gezin helpt een ander gezin niet.
   const ander = { code: buren, lid: 'A', bewijs };
@@ -110,10 +121,40 @@ it('houdt gezinnen gescheiden', async () => {
 
 it('laat na een nieuwe code de oude niet meer toe', async () => {
   const bewijs = await kiesPin();
-  const een = (await doe({ soort: 'gezinCode', id: 'eerste' }, { bewijs })).overzicht.gezin.code!;
-  const twee = (await doe({ soort: 'gezinCode', id: 'eerste' }, { code: een, bewijs })).overzicht.gezin.code!;
-  expect((await vraag(gezinApi, '/api/gezin', { code: een })).status).toBe(401);
-  expect((await vraag(gezinApi, '/api/gezin', { code: twee })).status).toBe(200);
+  const een = (await doe({ soort: 'gezinCode', id: 'eerste' }, { bewijs })).overzicht.gezin;
+  const twee = (await doe({ soort: 'gezinCode', id: 'eerste' }, { code: een.sleutel, bewijs })).overzicht.gezin;
+  expect((await vraag(gezinApi, '/api/gezin', { code: een.sleutel })).status).toBe(401);
+  expect((await meldAan(een.code!)).status).toBe(422);
+  expect((await vraag(gezinApi, '/api/gezin', { code: twee.sleutel })).status).toBe(200);
+});
+
+it('maakt van een oude lange code een sleutel met een korte code', async () => {
+  await vraag(gezinApi, '/api/gezin');
+  const store = stores.get('vakantieplanner-gezinnen')!;
+  const oud = 'ABCDEFGH23';
+  const gezin = JSON.parse(store.get('gezinnen/eerste')!.waarde);
+  store.set('gezinnen/eerste', { waarde: JSON.stringify({ ...gezin, code: oud }), etag: '1' });
+  store.set(`codes/${oud}`, { waarde: '"eerste"', etag: '1' });
+
+  // Twee apparaten tegelijk: allebei blijven aangemeld en er komt één code.
+  const [a, b] = await Promise.all([1, 2].map(async () => ((await (await vraag(gezinApi, '/api/gezin', { code: oud })).json()) as Overzicht).gezin));
+  expect(a).toMatchObject({ sleutel: oud, code: b.code });
+  expect(a.code).toMatch(/^[A-Z]{3}[2-9]{2}$/);
+  expect([...store.keys()].filter((k) => k.startsWith('codes/')).sort()).toEqual([`codes/${a.code}`, `codes/${oud}`].sort());
+  expect(await meldAan('abcde-fgh23')).toEqual({ status: 200, sleutel: oud });
+});
+
+it('sluit het aanmelden een uur na tien verkeerde codes', async () => {
+  const { code, sleutel } = (await doe({ soort: 'gezinCode', id: 'eerste' }, { bewijs: await kiesPin() })).overzicht.gezin;
+  for (let i = 0; i < 9; i++) expect((await meldAan('AAA11')).status).toBe(422);
+  expect((await meldAan(code!)).status).toBe(200);
+  expect((await meldAan('AAA11')).status).toBe(422);
+  expect((await meldAan(code!)).status).toBe(429);
+  // Wie al aangemeld was, merkt er niets van.
+  expect((await vraag(gezinApi, '/api/gezin', { code: sleutel })).status).toBe(200);
+  vi.useFakeTimers({ now: Date.now() + 61 * 60_000, toFake: ['Date'] });
+  expect((await meldAan(code!)).status).toBe(200);
+  vi.useRealTimers();
 });
 
 it('verwijdert de eerste vakantie zonder de betaalwijze, en maakt die niet opnieuw', async () => {

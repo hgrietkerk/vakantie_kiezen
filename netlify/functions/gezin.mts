@@ -59,7 +59,7 @@ async function voerUit(context: Context, gezin: Gezin, w: GezinsWijziging): Prom
       const weg = w.id !== EERSTE_GEZIN && (await leesGezin(store, w.id));
       if (!weg) return weiger('Onbekend gezin', 404);
       // Eerst de code, zodat niemand er tijdens het verwijderen nog in kan.
-      if (weg.code) await store.delete(`codes/${weg.code}`);
+      for (const k of [weg.code, weg.sleutel]) if (k) await store.delete(`codes/${k}`);
       for (const v of await leesVakanties(context, w.id)) await verwijderVakantie(context, w.id, v.id);
       await store.delete(`gezinnen/${w.id}`);
       return;
