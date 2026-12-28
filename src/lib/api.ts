@@ -61,6 +61,15 @@ export async function meldAanBijGezin(code: string): Promise<'gelukt' | 'fout' |
   return 'gelukt';
 }
 
+/**
+ * Een pagina van voor de korte codes bewaart de korte code in plaats van de sleutel, en wordt
+ * daarna geweigerd. Wissel die alsnog in, zodat niemand opnieuw de code hoeft op te zoeken.
+ */
+export async function herstelSleutel() {
+  const code = bewaardeCode();
+  if (/^[A-Z]{3}[0-9]{2}$/.test(code) && (await meldAanBijGezin(code)) === 'fout') bewaarCode('');
+}
+
 /** Een verzoek namens het gezin van dit apparaat; met `inhoud` is het een wijziging. */
 export async function api(pad: string, { inhoud, lid }: { inhoud?: unknown; lid?: string | null } = {}): Promise<Response> {
   const code = bewaardeCode();
