@@ -1,4 +1,4 @@
-import type { Bereik, Bron, Categorie, Kostendetails, Kostenpost, Locatie, Niveau, Plaats, PostId, Reis, Stop, StopUitleg, Vervoermiddel } from '../data/types';
+import type { Bereik, Bron, Categorie, Kostendetails, Kostenpost, Locatie, Niveau, Plaats, PostId, Reis, Rit, Stop, StopUitleg, Vervoermiddel } from '../data/types';
 import type { Betaalwijze } from './opslag';
 import { datum } from './tekst';
 
@@ -17,6 +17,8 @@ export interface Uitslag {
   activiteiten: { naam: string; type: Categorie; tekst: string; toelichting?: string; foto?: string; prijs?: number }[];
   /** De stops van het reisplan; ontbreekt bij oudere uitslagen. */
   route?: Stop[];
+  /** De autorit van de laatste stop naar huis, als het gezin met de eigen auto gaat. */
+  terugrit?: Rit;
   /** Uitleg per stop, op naam. Los van de route, zodat die ook klopt als het gezin de route aanpast. */
   stopuitleg?: Record<string, StopUitleg>;
   periode: string;
@@ -114,6 +116,7 @@ export function maakLocatie(p: Plaats, u: Uitslag, keuzes: Partial<Record<PostId
       wens: u.wens,
       reisplan: u.reisplan,
       heeftRoute: !!u.route?.length,
+      terugrit: u.terugrit,
       stopuitleg: u.stopuitleg,
       fotos: u.fotos ?? [],
       bronnen: u.bronnen,

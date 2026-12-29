@@ -1,7 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
-import type { Bereik, Bron, Kostendetails, Plaats, PostId, Reis, Stop, StopUitleg } from '../../src/data/types';
+import type { Bereik, Bron, Kostendetails, Plaats, PostId, Reis, Rit, Stop, StopUitleg } from '../../src/data/types';
 import { leesStop, VERVOER, type Betaalwijze } from '../../src/lib/opslag';
 import { gebiedTekst, type Gebied } from '../../src/lib/gebied';
+import { leesRit, maxRijuren, ritNaar, ritNaarHuis, THUIS } from '../../src/lib/rit';
 import { maakPassend } from '../../src/lib/route';
 import { datum } from '../../src/lib/tekst';
 import type { Uitslag, Zoekvraag } from '../../src/lib/uitslag';
@@ -56,6 +57,8 @@ const schema = (ver: boolean) => object({
       lat: { type: 'number', description: 'Breedtegraad van de plaats, twee decimalen.' },
       lon: { type: 'number', description: 'Lengtegraad van de plaats, twee decimalen.' },
       vervoer: { type: 'string', enum: VERVOER, description: 'Hoe jullie hier komen vanaf de vorige plaats; bij de eerste vanaf Amsterdam.' },
+      km: { type: 'integer', description: 'Kilometers over de weg vanaf de vorige plaats, of vanaf Amsterdam bij de eerste. 0 als het vervoer geen auto is.' },
+      rijuren: { type: 'number', description: 'Rijtijd in uren van die autorit, zonder pauzes, met één decimaal. Reken met de echte wegen en veerboten. 0 als het vervoer geen auto is.' },
     }),
   },
   activiteiten: {
@@ -100,7 +103,11 @@ const schema = (ver: boolean) => object({
     ),
   }),
   toelichting: tekst('Een of twee zinnen: waarop de bedragen zijn gebaseerd en wat onzeker is.'),
-  ...(!ver && { heenreis: { type: 'string', enum: VERVOER, description: 'Hoe jullie van Amsterdam naar de eerste plaats gaan en aan het eind weer naar huis.' } }),
+  ...(!ver && {
+    heenreis: { type: 'string', enum: VERVOER, description: 'Hoe jullie van Amsterdam naar de eerste plaats gaan en aan het eind weer naar huis.' },
+    terugKm: { type: 'integer', description: 'Kilometers over de weg van de laatste plaats naar Amsterdam. 0 als ze niet met de eigen auto gaan.' },
+    terugRijuren: { type: 'number', description: 'Rijtijd in uren van die rit, zonder pauzes. 0 als ze niet met de eigen auto gaan.' },
+  }),
   traject: tekst(ver ? 'Vluchttraject, zoals "Amsterdam – San José".' : 'Traject van de heenreis, zoals "Amsterdam – Trier".'),
   overstap: tekst(ver ? 'Voor de gemiddelde vlucht, zoals "Direct" of "Meestal 1 overstap".' : 'Hoe lang de heenreis duurt en of jullie overstappen, zoals "Ongeveer 4 uur rijden".'),
   bestemming: tekst(ver ? 'Stad van de luchthaven van aankomst.' : 'Eerste plaats waar jullie aankomen.'),
@@ -140,12 +147,12 @@ export interface Ingesteld {
   activiteiten: string[];
 }
 
-function routeTekst({ route, activiteiten }: Ingesteld, nachten: number, wens?: string) {
+function routeTekst({ route, activiteiten }: Ingesteld, nachten: number, rijuren: number, wens?: string) {
   const stops = route.map((s, i) =>
     `${i + 1}. ${citaat(s.naam)} (${s.lat.toFixed(2)}, ${s.lon.toFixed(2)}), ${s.nachten} ${s.nachten === 1 ? 'nacht' : 'nachten'}, erheen met: ${s.vervoer}`);
   return `Het gezin heeft de route zelf ingesteld. Reken precies deze route door, met dezelfde plaatsen, namen, volgorde en vervoermiddelen:
 ${stops.join('\n')}
-Voeg geen plaatsen toe en laat er geen weg, behalve als de wens hieronder daarom vraagt. Samen moeten het ${nachten} nachten zijn. Klopt dat niet, verleng of verkort dan de verblijven waar dat het best past.${
+Voeg geen plaatsen toe en laat er geen weg, behalve als de wens hieronder daarom vraagt. Alleen waar een autorit langer is dan ${rijuren} uur, voeg je overnachtingen onderweg toe; bij de eigen auto ook op de rit van en naar huis. Samen moeten het ${nachten} nachten zijn. Klopt dat niet, verleng of verkort dan de verblijven waar dat het best past.${
     wens ? `
 Het gezin wil dit nog veranderen of toevoegen: ${citaat(wens)}.
 Verwerk die wens in het reisplan en de route, ook als het om een ander land gaat. Laat de rest van de route zoveel mogelijk gelijk. Kan iets echt niet binnen de reisduur, laat het dan weg en noem dat in het reisplan.` : ''}${
@@ -163,30 +170,50 @@ export interface Achtergrond {
 export function vraag(p: Plaats, r: Reis, { bereik, langs, wens }: Zoekvraag, { gebied, samenstelling }: Achtergrond, ingesteld?: Ingesteld) {
   const dag = (n: number) => datum(r.vertrek, n, { day: 'numeric', month: 'long', year: 'numeric' });
   const waar = p.land ? `${p.naam} in ${p.land} (${p.lat.toFixed(2)}, ${p.lon.toFixed(2)})` : p.naam;
-  const plan = ingesteld ? routeTekst(ingesteld, r.dagen - 1, wens) : `${REIS_PER_BEREIK[bereik](p)}${langs || wens ? langsTekst((langs || wens)!) : ''}`;
+  const plan = ingesteld ? routeTekst(ingesteld, r.dagen - 1, maxRijuren(r), wens) : `${REIS_PER_BEREIK[bereik](p)}${langs || wens ? langsTekst((langs || wens)!) : ''}`;
   return `Zoek deze vakantie uit: ${waar}. ${plan}
 Reis: ${r.personen} personen, van ${dag(0)} tot en met ${dag(r.dagen - 1)} (${r.dagen} dagen en ${r.dagen - 1} nachten), vertrek met ${r.speling} dagen speling, vanaf Amsterdam. ${
     gebied === 'wereld'
       ? 'Hooguit één overstap van maximaal 3 uur.'
       : `Ze kunnen met de eigen auto, de trein, de bus, de boot of het vliegtuig; kies wat het best past bij de afstand en de reisduur. Met het vliegtuig hooguit één overstap van maximaal 3 uur.
 Deze vakantie blijft binnen dit gebied: ${gebiedTekst(gebied)}. Kies geen plaatsen daarbuiten, behalve als het gezin er zelf om vraagt.`
+  }
+Met de auto rijden ze hooguit ${maxRijuren(r)} uur op een dag, zonder pauzes. Elke rit tussen twee overnachtingen blijft daaronder; is de afstand groter, zet dan een overnachting onderweg in de route. Plan niet elke dag een lange rit.${
+    gebied === 'wereld' ? '' : ` Gaan ze met de eigen auto, dan geldt dat ook van en naar huis: zet ook de overnachtingen op de heenweg en de terugweg in de route. De heenreis is dan de rit naar de eerste overnachting en de terugreis die vanaf de laatste; de ritten ertussen horen bij vervoer. Kost het rijden te veel van de reisduur, kies dan iets anders, zoals vliegen en daar een auto huren, en leg dat uit in het reisplan.`
   }${samenstelling ? `\nWie er meegaan, in hun eigen woorden: ${citaat(samenstelling)}. Stem de activiteiten, overnachtingen en het reistempo daarop af.` : ''}`;
 }
 
-/** Houdt de ingestelde route aan. Zonder wens mogen alleen de nachten en de omschrijving anders zijn. */
-export function volgRoute(gevonden: Stop[], eigen: Stop[], dagen: number, wens?: string): Stop[] {
+/** Zet eigen stops terug in de gevonden route; null als er een mist of als er een stop bij kwam waar dat niet nodig is. */
+function metTussenstops(gevonden: Stop[], eigen: Stop[], rijuren: number): Stop[] | null {
+  const teLang = (rit: Rit | null) => !!rit && rit.uren > rijuren;
+  const uit: Stop[] = [];
+  let i = 0;
+  for (const s of gevonden) {
+    const e = eigen[i];
+    if (e?.naam === s.naam) {
+      uit.push({ ...e, nachten: s.nachten, wat: s.wat, rit: e.vervoer === s.vervoer ? s.rit : undefined });
+      i++;
+    } else if (teLang(e ? ritNaar(e, eigen[i - 1]) : ritNaarHuis(eigen))) uit.push(s);
+    else return null;
+  }
+  return i === eigen.length ? uit : null;
+}
+
+/** Houdt de ingestelde route aan. Zonder wens komen er alleen overnachtingen bij waar een autorit te lang is. */
+export function volgRoute(gevonden: Stop[], eigen: Stop[], reis: Reis, wens?: string): Stop[] {
   if (wens) {
     return gevonden.map((s) => {
       const zelfde = eigen.find((e) => e.naam === s.naam);
       return zelfde ? { ...s, lat: zelfde.lat, lon: zelfde.lon } : s;
     });
   }
-  const gelijk = gevonden.length === eigen.length && gevonden.every((s, i) => s.naam === eigen[i].naam);
-  return gelijk ? eigen.map((e, i) => ({ ...e, nachten: gevonden[i].nachten, wat: gevonden[i].wat })) : maakPassend(eigen, dagen);
+  return metTussenstops(gevonden, eigen, maxRijuren(reis)) ?? maakPassend(eigen, reis.dagen);
 }
 
-type Antwoord = Omit<Uitslag, 'op' | 'reis' | 'bereik' | 'langs' | 'wens' | 'kosten' | 'fotos' | 'route' | 'stopuitleg'> & {
-  route: (StopUitleg & { naam: string })[];
+type Antwoord = Omit<Uitslag, 'op' | 'reis' | 'bereik' | 'langs' | 'wens' | 'kosten' | 'fotos' | 'route' | 'stopuitleg' | 'terugrit'> & {
+  route: (StopUitleg & { naam: string; km: number; rijuren: number })[];
+  terugKm?: number;
+  terugRijuren?: number;
   kosten: Record<PostId, Kostendetails['niveaus'] & { bronnen: Bron[] }>;
   fotos: string[];
 };
@@ -241,7 +268,7 @@ export async function zoekUit(
       if (antwoord.stop_reason !== 'end_turn') throw new Error(`Geen bruikbaar antwoord: ${antwoord.stop_reason}`);
 
       const json = antwoord.content.findLast((b) => b.type === 'text')?.text ?? '';
-      const u = JSON.parse(json) as Antwoord;
+      const { terugKm, terugRijuren, ...u } = JSON.parse(json) as Antwoord;
       if (!verbruik.zoeken) throw new Error('Claude heeft niet op internet gezocht');
       // Alleen pagina's die Claude echt heeft gevonden.
       const echt = (lijst: Bron[]) => lijst.filter((b) => gezien.has(b.url) && /^https?:\/\//.test(b.url));
@@ -252,8 +279,10 @@ export async function zoekUit(
           return [id, { niveaus, bronnen: echt(bronnen) }];
         }),
       ) as Record<PostId, Kostendetails>;
-      const gevonden = u.route.map(leesStop).filter((s): s is Stop => s !== null);
-      const route = ingesteld ? volgRoute(gevonden, ingesteld.route, reis.dagen, wens) : gevonden;
+      const gevonden = u.route
+        .map((s, i) => leesStop({ ...s, rit: { van: u.route[i - 1]?.naam ?? THUIS.naam, km: s.km, uren: s.rijuren } }))
+        .filter((s): s is Stop => s !== null);
+      const route = ingesteld ? volgRoute(gevonden, ingesteld.route, reis, wens) : gevonden;
       const stopuitleg = Object.fromEntries(
         u.route.map(({ naam, waarom, uniek, doen, foto }): [string, StopUitleg] => [naam, { waarom, uniek, doen, foto }]),
       );
@@ -261,6 +290,7 @@ export async function zoekUit(
         ...u,
         activiteiten: u.activiteiten.map((a) => ({ ...a, prijs: geldig(a.prijs, 5000) ? a.prijs : undefined })),
         route,
+        terugrit: leesRit({ van: route[route.length - 1]?.naam, km: terugKm, uren: terugRijuren }),
         stopuitleg,
         kosten,
         fotos: u.fotos.slice(0, 5),

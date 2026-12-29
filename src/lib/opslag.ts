@@ -1,4 +1,5 @@
 import type { Bereik, Gezinslid, Niveau, Plaats, PostId, Reis, Stop, Vervoermiddel } from '../data/types';
+import { leesRit, MAX_RIJUREN, MIN_RIJUREN } from './rit';
 import { NIVEAUS, type Uitslag, type Uitzoekstand, type Zoekvraag } from './uitslag';
 
 // Gedeeld door de app en de Netlify-functie: wat er wordt opgeslagen en welke
@@ -107,9 +108,10 @@ export const MIN_DAGEN = 2;
 
 export function leesReis(x: unknown): Reis | null {
   if (!isObject(x)) return null;
-  const { vertrek, speling, dagen, personen } = x;
-  return isDatum(vertrek) && isGeheel(speling, 0, 3) && isGeheel(dagen, MIN_DAGEN, 42) && isGeheel(personen, 1, 9)
-    ? { vertrek, speling, dagen, personen }
+  const { vertrek, speling, dagen, personen, rijuren } = x;
+  return isDatum(vertrek) && isGeheel(speling, 0, 3) && isGeheel(dagen, MIN_DAGEN, 42) && isGeheel(personen, 1, 9) &&
+    (rijuren === undefined || isGeheel(rijuren, MIN_RIJUREN, MAX_RIJUREN))
+    ? { vertrek, speling, dagen, personen, ...(rijuren !== undefined && { rijuren }) }
     : null;
 }
 
@@ -128,9 +130,10 @@ function leesPlaats(x: unknown): Plaats | null {
 export function leesStop(x: unknown): Stop | null {
   if (!isObject(x)) return null;
   const { naam, wat, nachten, aanZee, lat, lon, vervoer } = x;
+  const rit = leesRit(x.rit);
   return isTekst(naam, 100) && naam !== '' && isTekst(wat, 300) && isGeheel(nachten, 1, 99) && typeof aanZee === 'boolean' &&
     isGetal(lat, -90, 90) && isGetal(lon, -180, 180) && VERVOER.includes(vervoer as Vervoermiddel)
-    ? { naam, wat, nachten, aanZee, lat, lon, vervoer: vervoer as Vervoermiddel }
+    ? { naam, wat, nachten, aanZee, lat, lon, vervoer: vervoer as Vervoermiddel, ...(rit && { rit }) }
     : null;
 }
 

@@ -7,6 +7,7 @@ import { useGezin } from '../lib/gezin';
 import type { Vakantie } from '../lib/gezinnen';
 import { LAND_IDS, LANDEN, type Gebied, type LandId } from '../lib/gebied';
 import { MIN_DAGEN } from '../lib/opslag';
+import { MAX_RIJUREN, maxRijuren, MIN_RIJUREN, urenTekst } from '../lib/rit';
 import { aantal, dagenTekst, duurTekst, nachtenTekst, spelingTekst, vluchtPeriode } from '../lib/tekst';
 
 interface Props {
@@ -134,6 +135,19 @@ export function VakantieFormulier({ kop, begin, bewaar, knop, terug }: Props) {
             meerLabel="Reiziger meer"
             zet={(personen) => zet({ personen })}
           />
+        </div>
+        <div className="stapel-8">
+          <h2>Hoelang wil je hooguit rijden op een dag?</h2>
+          <Teller
+            waarde={maxRijuren(reis)}
+            min={MIN_RIJUREN}
+            max={MAX_RIJUREN}
+            tekst={urenTekst(maxRijuren(reis))}
+            minderLabel="Uur minder rijden"
+            meerLabel="Uur meer rijden"
+            zet={(rijuren) => zet({ rijuren })}
+          />
+          <small>Zonder pauzes, voor de eigen auto en een huurauto. Is een rit langer, dan zoekt Vakantiekiezer een overnachting onderweg.</small>
         </div>
         {reis.vertrek && (
           <div className="tip tip--4" aria-live="polite">

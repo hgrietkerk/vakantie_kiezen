@@ -1,5 +1,6 @@
 import type { Stop, Vervoermiddel } from '../data/types';
 import { overlap, type Vak } from './labels';
+import { afstand } from './rit';
 import { nachtenTekst } from './tekst';
 
 export interface GeplandeStop extends Stop {
@@ -47,13 +48,6 @@ export function maakPassend(stops: Stop[], reisdagen: number): Stop[] {
 }
 
 const RAD = Math.PI / 180;
-
-/** Afstand hemelsbreed in kilometers. */
-function afstand(a: Stop, b: Stop) {
-  const h = Math.sin(((b.lat - a.lat) * RAD) / 2) ** 2 +
-    Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(((b.lon - a.lon) * RAD) / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(h));
-}
 
 /** Tot hoeveel kilometer hemelsbreed een rit zonder vliegtuig voor de hand ligt. */
 const verste = (v: Vervoermiddel) => (v === 'trein' ? 900 : 500);
