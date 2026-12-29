@@ -307,6 +307,10 @@ img.foto--mobiel { height: 200px; }
 .m-stops .stop__knoppen { padding-top: 10px; justify-content: space-between; }
 .vervoerkeuze { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-left: 5px; }
 .vervoerkeuze select { min-height: 44px; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.vervoerregel { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 44px; }
+.vervoerregel > svg { margin-left: 5px; }
+.rit { display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--grijs); }
+.rit strong { color: var(--inkt); }
 .stopzoeker { max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
 .tekstknop { padding: 0; text-align: left; border: 0; background: none; font: inherit; text-decoration: underline; }
 .stop__nachten, .stop__volgorde { display: flex; align-items: center; gap: 6px; }
@@ -338,7 +342,7 @@ img.foto--mobiel { height: 200px; }
 .routekolom .nummer { width: 26px; height: 26px; font-size: 13px; }
 .routekolom__inhoud { flex: 1; padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
 .routekolom__onder { margin-top: auto; }
-.feiten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.feiten { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 12px; }
 .feiten div { display: flex; flex-direction: column; }
 .feiten strong { font-size: 18px; font-weight: 700; }
 .stopregel { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; padding: 9px 0; border-top: 1px solid var(--haarlijn); }
@@ -386,8 +390,10 @@ img.foto--mobiel { height: 200px; }
 .m-routekop h1 { font-size: 26px; line-height: 1.15; }
 .m-status { margin: 0 16px 14px; padding: 14px; background: var(--vlak); border-radius: var(--hoek); display: flex; flex-direction: column; gap: 10px; }
 .m-status strong { font-size: 17px; font-weight: 700; }
+.vol > .tip { margin: 0 16px 14px; }
 .m-stops { flex: 1; padding: 8px 16px 0; }
 .m-stops > article { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--haarlijn); }
+.m-stops .vervoerregel .rit { flex-basis: 100%; padding: 0 0 8px 40px; }
 .m-stops__regel { display: flex; justify-content: space-between; gap: 8px; }
 .m-stops__regel strong { font-size: 17px; }
 .m-stops__regel span { white-space: nowrap; }

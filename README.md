@@ -102,6 +102,10 @@ Bij het uitzoeken hoort een route: de stops met nachten, plek en vervoer. Die st
 plaats op die kaart of in de lijst opent de uitleg over die stop.
 Past iemand hem aan, dan wordt de eigen versie bewaard naast het voorstel; de kosten rekenen met het voorstel.
 
+Per vakantie staat vast hoeveel uur het gezin hooguit rijdt op een dag, standaard 6. Het uitzoeken plant daar overnachtingen onderweg
+voor, met de eigen auto ook op de weg van en naar huis. De route toont per autorit de afstand en de rijtijd uit het onderzoek; is de
+volgorde veranderd of de route ouder, dan is dat een schatting op basis van de afstand hemelsbreed, zie `src/lib/rit.ts`.
+
 ## Nog niet af
 
 Vluchtprijzen zijn schattingen.

@@ -68,6 +68,8 @@ export interface Onderzoek {
   wens?: string;
   reisplan?: string;
   heeftRoute: boolean;
+  /** De autorit van de laatste stop naar huis. */
+  terugrit?: Rit;
   /** Uitleg per stop uit het voorstel, op naam; ontbreekt bij oudere uitslagen. */
   stopuitleg?: Record<string, StopUitleg>;
   /** Wikipedia-artikelen met een passende foto, de beste eerst. */
@@ -95,6 +97,20 @@ export interface Locatie extends Plaats {
 
 export type Vervoermiddel = 'auto' | 'trein' | 'bus' | 'boot' | 'vliegtuig';
 
+export interface Plek {
+  naam: string;
+  lat: number;
+  lon: number;
+}
+
+/** Een autorit vanaf een andere plek. */
+export interface Rit {
+  van: string;
+  km: number;
+  /** Rijtijd zonder pauzes. */
+  uren: number;
+}
+
 export interface Stop {
   naam: string;
   wat: string;
@@ -104,6 +120,8 @@ export interface Stop {
   lon: number;
   /** Hoe het gezin hier komt vanaf de vorige stop. */
   vervoer: Vervoermiddel;
+  /** Hoe ver dat rijden is, volgens het onderzoek. */
+  rit?: Rit;
 }
 
 /** Waarom het gezin bij een stop komt. */
@@ -129,4 +147,6 @@ export interface Reis {
   speling: number;
   dagen: number;
   personen: number;
+  /** Hoeveel uur het gezin hooguit rijdt op een dag. */
+  rijuren?: number;
 }

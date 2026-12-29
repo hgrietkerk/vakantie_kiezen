@@ -2,8 +2,10 @@ import { useState } from 'react';
 import type { Route, Stop, Vervoermiddel } from '../data/types';
 import { VERVOER } from '../lib/opslag';
 import { usePlanner } from '../lib/planner';
+import { ritNaar } from '../lib/rit';
 import { metVervoer, verplaats } from '../lib/route';
 import { aantal } from '../lib/tekst';
+import { RitTekst } from './Ritregel';
 import { VervoerIcoon, VERVOERNAAM } from './Vervoer';
 import { Zoeken } from './Zoeken';
 
@@ -47,17 +49,21 @@ export function StopKnoppen({ route: { id, stops }, i }: { route: Route; i: numb
 export function VervoerKeuze({ route: { id, stops }, i }: { route: Route; i: number }) {
   const { zetStops } = usePlanner();
   const { naam, vervoer } = stops[i];
+  const rit = ritNaar(stops[i], stops[i - 1]);
   return (
-    <label className="vervoerkeuze">
-      <VervoerIcoon vervoer={vervoer} />
-      <span className="verborgen">Vervoer naar {naam}</span>
-      <select
-        value={vervoer}
-        onChange={(e) => zetStops(id, stops.map((s, j) => (j === i ? { ...s, vervoer: e.target.value as Vervoermiddel } : s)))}
-      >
-        {VERVOER.map((v) => <option key={v} value={v}>{VERVOERNAAM[v]}</option>)}
-      </select>
-    </label>
+    <div className="vervoerregel">
+      <label className="vervoerkeuze">
+        <VervoerIcoon vervoer={vervoer} />
+        <span className="verborgen">Vervoer naar {naam}</span>
+        <select
+          value={vervoer}
+          onChange={(e) => zetStops(id, stops.map((s, j) => (j === i ? { ...s, vervoer: e.target.value as Vervoermiddel } : s)))}
+        >
+          {VERVOER.map((v) => <option key={v} value={v}>{VERVOERNAAM[v]}</option>)}
+        </select>
+      </label>
+      {rit && <RitTekst rit={rit} />}
+    </div>
   );
 }
 

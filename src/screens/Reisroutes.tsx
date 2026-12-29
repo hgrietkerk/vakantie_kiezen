@@ -4,6 +4,7 @@ import { StemKnop } from '../components/StemKnop';
 import type { Route } from '../data/types';
 import { Link } from '../lib/nav';
 import { usePlanner } from '../lib/planner';
+import { alleRitten, maxRijuren, urenTekst } from '../lib/rit';
 import { planRoute, routeStatus } from '../lib/route';
 import { aantal, euro, stemmenTekst } from '../lib/tekst';
 
@@ -12,10 +13,12 @@ function RouteKolom({ route }: { route: Route }) {
   const plaats = plaatsen.find((p) => p.id === route.id);
   const { lijst, laatsteDag } = planRoute(route.stops);
   const nachtenAanZee = route.stops.reduce((som, s) => som + (s.aanZee ? s.nachten : 0), 0);
+  const langste = Math.max(0, ...alleRitten(route.stops, plaats && 'totaal' in plaats ? plaats.onderzoek.terugrit : undefined).map((r) => r.uren));
   const feiten = [
     ['Totaal', plaats && 'totaal' in plaats ? euro(plaats.totaal) : 'Onbekend'],
     ['Plaatsen', new Set(route.stops.map((s) => s.naam)).size],
     ['Aan zee', aantal(nachtenAanZee, 'nacht', 'nachten')],
+    ...(langste ? [['Langste rit', urenTekst(langste)]] : []),
   ];
 
   return (
@@ -52,7 +55,7 @@ function RouteKolom({ route }: { route: Route }) {
           </div>
         </div>
         <div className="tussen routekolom__onder">
-          <strong>{routeStatus(reis.dagen - laatsteDag)}</strong>
+          <strong>{[routeStatus(reis.dagen - laatsteDag), langste > maxRijuren(reis) && 'Rit te lang voor één dag'].filter(Boolean).join('. ')}</strong>
           <Link to={`/routes/${route.id}`} className="knop">Bekijk en pas aan</Link>
         </div>
       </div>

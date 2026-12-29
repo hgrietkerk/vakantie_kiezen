@@ -4,9 +4,11 @@ import { RouteVak } from '../components/KaartVak';
 import { Keuze } from '../components/Keuze';
 import { Pagina } from '../components/Pagina';
 import { RouteHerkomst, StopKnoppen, StopToevoegen, VervoerKeuze } from '../components/RouteBewerken';
+import { RitTekst, RittenMelding, RitVanHuis } from '../components/Ritregel';
 import { StopKnop } from '../components/StopKnop';
 import { Link, Navigate, useNavigate } from '../lib/nav';
 import { usePlanner } from '../lib/planner';
+import { ritNaar, ritNaarHuis } from '../lib/rit';
 import { maakPassend, planRoute, routeStatus } from '../lib/route';
 
 export function Reisroute() {
@@ -18,9 +20,12 @@ export function Reisroute() {
 
   const { naam } = route;
   const plaats = plaatsen.find((p) => p.id === route.id);
-  const terug = plaats && 'totaal' in plaats && plaats.onderzoek.heenreis !== 'vliegtuig' ? 'Terugreis' : 'Terugvlucht';
   const { stops } = route;
   const { lijst, laatsteDag } = planRoute(stops);
+  const terugrit = plaats && 'totaal' in plaats ? plaats.onderzoek.terugrit : undefined;
+  const vanHuis = ritNaar(stops[0], undefined);
+  const naarHuis = ritNaarHuis(stops, terugrit);
+  const vliegt = !naarHuis && !(plaats && 'totaal' in plaats && plaats.onderzoek.heenreis !== 'vliegtuig');
   const over = reis.dagen - laatsteDag;
 
   return (
@@ -51,11 +56,12 @@ export function Reisroute() {
           </button>
         </div>
       )}
+      <RittenMelding route={route} terug={terugrit} />
       <RouteVak route={route} />
       <section className="stapel">
         {lijst.map((s, i) => (
           <Fragment key={s.nr}>
-            {i > 0 && <VervoerKeuze route={route} i={i} />}
+            {i > 0 ? <VervoerKeuze route={route} i={i} /> : vanHuis && <RitVanHuis rit={vanHuis} />}
             <article className="stop">
               <span className="nummer">{s.nr}</span>
               <span className="stop__dagen">{s.dagen}</span>
@@ -72,7 +78,8 @@ export function Reisroute() {
           <span className="stop__dagen">Dag {laatsteDag}</span>
           <div className="stapel">
             <h2>Naar huis</h2>
-            <span>{terug}</span>
+            <span>{vliegt ? 'Terugvlucht' : 'Terugreis'}</span>
+            {naarHuis && <RitTekst rit={naarHuis} />}
           </div>
         </article>
         <StopToevoegen route={route} />
