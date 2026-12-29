@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Codescherm } from '../screens/Codescherm';
 import type { Gezinslid } from '../data/types';
-import { api, bewaarCode, CODE_NODIG } from './api';
+import { api, bewaarCode, CODE_NODIG, herstelSleutel } from './api';
 import { actief, EERSTE_GEZIN, isBeheerder, type GezinsWijziging, type Lid, type Overzicht } from './gezinnen';
 
 interface GezinContext extends Overzicht {
@@ -46,6 +46,7 @@ export function GezinProvider({ children }: { children: ReactNode }) {
 
   const ververs = useCallback(async () => {
     try {
+      await herstelSleutel();
       const antwoord = await api('/api/gezin');
       if (antwoord.status === 401) return; // zie CODE_NODIG
       if (!antwoord.ok) throw new Error(`Ophalen mislukt (${antwoord.status})`);
